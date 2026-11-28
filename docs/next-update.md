@@ -31,7 +31,7 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | 608PD-Journal: Aufruf und sichtbarer Inhalt | Das gespeicherte Lade-/Powerbankjournal zuverlässig und gut auffindbar öffnen; je Vorgang zeigen, welcher Lader welches Ziel/Akku wann und mit welcher Energiemenge geladen hat. Bei Ladezustand, fehlenden Einträgen, Offlinebetrieb oder Fehlern immer verständliche Rückmeldung; gespeicherte Historie auch ohne aktuellen Bluetooth-Empfang anzeigen. | Neue Praxisrückmeldung am 28.11.2026: Der Aufruf am Vortag zeigte laut Tim nichts. Einstieg und Leseweg sind im Code vorhanden; konkrete Ursache am Gerät noch nicht belegt. Als Fehlerbehebung prüfen, nicht als bereits repariert darstellen. |
 | Tageswetter-Kachel: Temperatur und vollständigeres Wetter | In der vorhandenen Tageswetter-/Solarvorschau Temperaturminimum/-maximum direkt je Tag anzeigen; Wetterzustand/Bewölkung, Niederschlag und Wind ergänzen. Sonnenstunden, Solarertrag und Akkubalken erhalten; weitere Details beim Antippen, übersichtliche Darstellung mit einzeln wählbarem Temperaturmittel, Minimum, Maximum und weiteren Wetterbestandteilen je Kachel. | Neu am 28.11.2026 gesammelt, noch nicht implementiert. Temperatur, Temperaturminimum und -maximum werden bereits abgerufen und im Tagescache gespeichert, fehlen aber in der kompakten Tageskachel. Weitere Wettergrößen benötigen passende Datenfelder und deren durchgängige Übernahme. |
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
-| Ortslücken trotz dauerhaftem Aufenthalt | Mit einem plausibel angenommenen Aufenthalt vorläufig weiterrechnen und parallel „Warst du weiterhin hier?“ anbieten. Gleicher GPS-Ort vor und nach einer Lücke stützt die Annahme; Ja bestätigt sie, Nein erlaubt eine gezielte Orts-/Zeitkorrektur mit entsprechender Ergebnisanpassung. GPS-Alter, Annahme und bestätigten Aufenthalt getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
+| Ortslücken trotz dauerhaftem Aufenthalt | Kurze GPS-Aussetzer bis etwa einer Stunde ohne Rückfrage als angenommenen Aufenthalt überbrücken und weiterrechnen. Nur bei größeren oder widersprüchlichen, für die Orts-/Wetterzuordnung relevanten Lücken parallel „Warst du weiterhin hier?“ anbieten. Ja bestätigt, Nein ermöglicht eine gezielte Orts-/Zeitkorrektur und Ergebnisanpassung. GPS-Alter, Annahme und Bestätigung getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
 
 Vor dem Bau einmal abstimmen: **gesammelte Punkte im gemeinsamen Update** oder
 **einen ausdrücklich gewählten Akutfix vorziehen**. Einen
@@ -949,21 +949,29 @@ Persönliche Ortsnamen, Koordinaten, Uhrzeiten und Bildschirmdaten nicht als
   noch nicht nachgewiesen. Keine bestimmte Berechtigungsänderung als bewiesene
   Ursache ausgeben.
 
-### Präzisierung durch Tim: vorläufig rechnen und parallel bestätigen lassen
+### Vorgabe: kurze Aussetzer tolerieren, nur erhebliche Lücken nachfragen
 
-Tims abschließende Präzisierung vom 28.11.2026 ersetzt die vorherige Auslegung,
-bei gleichen GPS-Endorten gar keine Rückfrage mehr zu zeigen:
-AutarPie soll zunächst mit dem plausibel angenommenen Aufenthalt rechnen und
-**trotzdem „Warst du weiterhin hier?“ zur Bestätigung anbieten**.
-Die offene Nachfrage darf die Wetterzuordnung und Berechnung nicht blockieren.
-Gleicher Ort vor und nach einer GPS-Lücke stützt die Annahme; eine zusätzliche
-Eingabe „Ich bleibe hier“ ist keine Voraussetzung für die vorläufige Rechnung.
+Tims Vorgabe vom 28.11.2026: Nicht jeder GPS-Aussetzer soll eine Bestätigung
+verlangen. Für eine fehlende Aufzeichnung von ungefähr einer Stunde soll
+AutarPie den plausiblen Aufenthalt weiter gelten lassen und damit rechnen.
+Als konkrete Planung **bis einschließlich 60 Minuten ohne widersprechende
+Belege keine Rückfrage** vorsehen. Gleicher Ort vor und nach der Empfangslücke
+stützt die automatische Überbrückung; eine zusätzliche Eingabe „Ich bleibe hier“
+ist dafür keine Voraussetzung.
+
+Nur größere oder widersprüchliche Lücken mit erheblicher Unsicherheit der
+Orts-/Wetterzuordnung sollen eine Frage **„Warst du weiterhin hier?“** erhalten.
+Auch dann mit der plausiblen Annahme vorläufig weiterrechnen; die Nachfrage
+blockiert weder Wetterzuordnung noch Berechnung. Nicht bereits beim kleinsten
+Überschreiten der Toleranz immer neue einzelne Fragen erzeugen: relevante
+zusammenhängende Zeiträume zusammenfassen und vorhandene Belege berücksichtigen.
 
 **Ja** bestätigt den angenommenen Ort und Zeitraum.
 **Nein** erlaubt die Korrektur des vorausgefüllten Ortes beziehungsweise
 Zeitraums; die betroffenen Wettergrundlagen und Ergebnisse werden anschließend
 gezielt angepasst. Keine Antwort ist keine ausdrückliche Bestätigung,
 die vorläufige Rechnung bleibt aber verwendbar und als Annahme erkennbar.
+Kurze tolerierte Aussetzer benötigen diese Frage nicht.
 
 Tim hat die aktuelle Nutzung vorläufig auf einen manuellen Wetterort
 umgestellt. Das ist ein Bedienbehelf, keine bereits veröffentlichte automatische
@@ -976,6 +984,17 @@ Lückenüberbrückung oder neue Bestätigungslogik.
   Aufzeichnungen oder ausdrücklichen Ortskorrekturen vorhanden sind, die
   dazwischen fehlende Ortszeit automatisch diesem Ort zuordnen.
   Normale GPS-Streuung berücksichtigen; keine exakte Koordinatengleichheit fordern.
+- Die Toleranz auf den Abstand geeigneter echter Standortmessungen
+  beziehungsweise bei noch offener Lücke auf die Zeit seit dem letzten
+  geeigneten Fix beziehen. Nicht zusätzlich die bisherige 30-Minuten-Gültigkeit
+  vor die 60-Minuten-Toleranz addieren. Neustart setzt die Lückendauer nicht zurück.
+  Einzelne kurze Aussetzer mit dazwischenliegenden passenden frischen Messungen
+  nicht allein durch Aufsummieren zu einer erheblichen Lücke erklären.
+- Eine Stunde ist eine praktische Toleranz für Ortsannahmen, kein Nachweis
+  unveränderten Wetters oder eines sicher unbewegten Wohnwagens. Tatsächliche
+  widersprechende Ortsbelege beziehungsweise Nutzerkorrekturen behalten auch
+  innerhalb kurzer Zeit Vorrang. Beim neuen Ort dessen passende Wettergrundlage
+  verwenden; keine Fahrt- oder Wetterwerte für den unbekannten Übergang erfinden.
 - Diese Zuordnung dauerhaft als **„Aufenthalt am gleichen Ort angenommen“**
   mit Bezug auf die beiden echten Messzeitpunkte speichern. Originale GPS-Fixes
   und ihre Zeitstempel erhalten; die Überbrückung nicht als durchgehende
@@ -987,10 +1006,13 @@ Lückenüberbrückung oder neue Bestätigungslogik.
   dafür den vorhandenen Ortsbestätiger mit vorausgefülltem Zeitraum verwenden.
   Tatsächliche GPS-Belege und bewusste Korrekturen haben Vorrang. Später neu
   verfügbare widersprechende Belege müssen die abgeleitete Brücke korrigieren.
-- Die bestehende Ja-/Nein-Frage auch für vorläufig zugeordnete Lücken weiter
-  anbieten. Solche Abschnitte dürfen nicht allein wegen ihrer angenommenen
-  Ortszuordnung aus der Fragenliste verschwinden. Zeitraum, angenommener Ort und
-  Status **„Aufenthalt angenommen · Bestätigung offen“** verständlich zeigen;
+- Die bestehende Ja-/Nein-Frage für relevante größere oder widersprüchliche
+  Lücken auch nach vorläufiger Ortszuordnung anbieten. Solche Abschnitte dürfen
+  nicht allein wegen ihrer angenommenen Ortszuordnung aus der Fragenliste
+  verschwinden. Kurze tolerierte Aussetzer dagegen ohne Nachfrage behandeln.
+  Bei tatsächlich angebotener Frage Zeitraum, angenommenen Ort und Status
+  **„Aufenthalt angenommen · Bestätigung offen“** verständlich zeigen;
+  sonst den angenommenen Aufenthalt ohne irreführende offene Pflichtbestätigung.
   Frage und Berechnung müssen dieselbe gespeicherte Grundlage verwenden.
 - **Ja:** den betroffenen angenommenen Aufenthalt nach erfolgreicher Speicherung
   als bestätigt behandeln. Eine bloße Bestätigung unveränderter fachlicher
@@ -1030,6 +1052,11 @@ Lückenüberbrückung oder neue Bestätigungslogik.
 
 ### Prüfung und Stand
 
+Kurze Aussetzer unter und genau 60 Minuten ohne Rückfrage; knapp längere und
+erheblich längere Lücken mit passender Relevanzbewertung; mehrere einzelne
+Kurzlücken ohne künstliche Aufsummierung; Neustart ohne zurückgesetzte Toleranz;
+widersprechende Orte auch innerhalb einer Stunde; zusammengefasste Fragen
+für größere relevante Zeiträume;
 Vorläufige Rechnung bei offener Nachfrage und ausbleibender Antwort; Ja ohne
 inhaltliche Änderung; Nein mit korrigiertem Ort/Zeitraum und gezielter Anpassung
 der betroffenen Wetter-/Verbrauchs-/Vorrats-/Bedarfs-/Reichweiten-/Lernergebnisse;
