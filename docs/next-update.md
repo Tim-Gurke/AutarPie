@@ -31,7 +31,7 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | 608PD-Journal: Aufruf und sichtbarer Inhalt | Das gespeicherte Lade-/Powerbankjournal zuverlässig und gut auffindbar öffnen; je Vorgang zeigen, welcher Lader welches Ziel/Akku wann und mit welcher Energiemenge geladen hat. Bei Ladezustand, fehlenden Einträgen, Offlinebetrieb oder Fehlern immer verständliche Rückmeldung; gespeicherte Historie auch ohne aktuellen Bluetooth-Empfang anzeigen. | Neue Praxisrückmeldung am 28.11.2026: Der Aufruf am Vortag zeigte laut Tim nichts. Einstieg und Leseweg sind im Code vorhanden; konkrete Ursache am Gerät noch nicht belegt. Als Fehlerbehebung prüfen, nicht als bereits repariert darstellen. |
 | Tageswetter-Kachel: Temperatur und vollständigeres Wetter | In der vorhandenen Tageswetter-/Solarvorschau Temperaturminimum/-maximum direkt je Tag anzeigen; Wetterzustand/Bewölkung, Niederschlag und Wind ergänzen. Sonnenstunden, Solarertrag und Akkubalken erhalten; weitere Details beim Antippen, übersichtliche Darstellung mit einzeln wählbarem Temperaturmittel, Minimum, Maximum und weiteren Wetterbestandteilen je Kachel. | Neu am 28.11.2026 gesammelt, noch nicht implementiert. Temperatur, Temperaturminimum und -maximum werden bereits abgerufen und im Tagescache gespeichert, fehlen aber in der kompakten Tageskachel. Weitere Wettergrößen benötigen passende Datenfelder und deren durchgängige Übernahme. |
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
-| Ortslücken trotz dauerhaftem Aufenthalt | Bestätigte stationäre Aufenthalte ohne ständig neue GPS-Bestätigungen weiterführen können; aktuelle Wetterzuordnung, Historie und Gasprognose dabei konsistent erhalten. GPS-Alter, bestätigter Aufenthalt und tatsächlicher Ortswechsel getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
+| Ortslücken trotz dauerhaftem Aufenthalt | GPS-Lücken automatisch als angenommenen Aufenthalt schließen, wenn davor und danach derselbe Ort gemessen wird und keine widersprechenden Belege vorliegen. Aktuelle Wetterzuordnung und Gasprognose bei Empfangspausen sinnvoll erhalten; GPS-Alter, Annahme und tatsächliche Ortswechsel getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
 
 Vor dem Bau einmal abstimmen: **gesammelte Punkte im gemeinsamen Update** oder
 **einen ausdrücklich gewählten Akutfix vorziehen**. Einen
@@ -949,40 +949,63 @@ Persönliche Ortsnamen, Koordinaten, Uhrzeiten und Bildschirmdaten nicht als
   noch nicht nachgewiesen. Keine bestimmte Berechtigungsänderung als bewiesene
   Ursache ausgeben.
 
+### Präzisierung durch Tim: gleicher Ort vor und nach einer GPS-Lücke
+
+Tim legt am 28.11.2026 fest: Wenn später wieder ein GPS-Standort eintrifft und
+derselbe Ort wie vor der Empfangslücke vorliegt, soll AutarPie den Aufenthalt
+dazwischen annehmen und die Lücke **ohne erneute manuelle Bestätigung** schließen.
+Eine zusätzliche Eingabe „Ich bleibe hier“ darf dafür keine Voraussetzung sein.
+Tim hat die aktuelle Nutzung inzwischen vorläufig auf einen manuellen Wetterort
+umgestellt. Das ist ein Bedienbehelf, keine bereits veröffentlichte automatische
+Lückenüberbrückung.
+
 ### Verbesserung und Erhalt der Datenqualität
 
-- Einen ausdrücklich bestätigten fortdauernden Aufenthalt beziehungsweise
-  **„Standort beibehalten, bis ich weiterfahre“** als mögliche Bedienung
-  ausarbeiten. Eine Bestätigung vergangener Lücken nicht still rückwirkend
-  als unbefristete Aufenthaltsfreigabe umdeuten.
-- Aktiven Aufenthalt dauerhaft auf der Zentrale speichern und an Anzeigen
-  übertragen; Neustart und GPS-Empfangspausen dürfen ihn nicht allein durch eine
-  kurze GPS-Ablauffrist verlieren lassen. Beginn, Quelle und Gültigkeit
-  nachvollziehbar halten; beenden und korrigieren können.
-- Verlässlich aufgezeichnete tatsächliche Ortswechsel haben Vorrang. Fahrten,
-  unbekannte Übergänge und widersprechende GPS-Belege nicht mit einer
-  Stillstandsannahme überdecken. Gleiche Orte an zwei Zeitpunkten beweisen
-  keinen ununterbrochenen Aufenthalt dazwischen.
-- Frische GPS-Messung, letzter bekannter Ort, ausdrücklich bestätigter Aufenthalt,
-  fehlende historische Ortszeit und fehlende Wetterdaten getrennt darstellen.
-  Keine alte Messung als frisch ausgeben.
-- Einen gültig bestätigten aktuellen Wetterort für örtliche Vorschau und
-  Gasrechnung verwenden, auch wenn der letzte GPS-Fix älter ist. Historisches
-  Wetter und gespeicherte Faktoren wiederverwenden; nur betroffene Zeiträume
-  nachfordern beziehungsweise korrigieren. Gas-Untergrenze weiter erhalten.
-- Bestehende bestätigte Aufenthalte, Rohaufzeichnungen und Korrekturen erhalten.
-  Passende rückwirkende Lücken dürfen weiter gesammelt bestätigt werden.
-- Bereits vorhandener vorläufiger Bedienweg: manuellen Wetterort wählen und
-  unter **Gas und Wasser → Einstellen** die Option
+- Den letzten geeigneten GPS-Ort mit dem nächsten geeigneten GPS-Ort vergleichen.
+  Wenn beide demselben Wetterort entsprechen und keine widersprechenden
+  Aufzeichnungen oder ausdrücklichen Ortskorrekturen vorhanden sind, die
+  dazwischen fehlende Ortszeit automatisch diesem Ort zuordnen.
+  Normale GPS-Streuung berücksichtigen; keine exakte Koordinatengleichheit fordern.
+- Diese Zuordnung dauerhaft als **„Aufenthalt am gleichen Ort angenommen“**
+  mit Bezug auf die beiden echten Messzeitpunkte speichern. Originale GPS-Fixes
+  und ihre Zeitstempel erhalten; die Überbrückung nicht als durchgehende
+  GPS-Messung oder neue ausdrückliche Nutzerbestätigung ausgeben.
+  Eine unbeobachtete Abfahrt und Rückkehr lässt sich aus gleichen Endorten
+  nicht ausschließen; diese verbleibende Unsicherheit gehört zur Annahme.
+- Bei abweichendem neuen Ort bleibt der tatsächliche Wechselzeitpunkt in einer
+  Empfangslücke unbekannt. Keinen Fahrtbeginn oder Zwischenstopp erfinden;
+  dafür den vorhandenen Ortsbestätiger mit vorausgefülltem Zeitraum verwenden.
+  Tatsächliche GPS-Belege und bewusste Korrekturen haben Vorrang. Später neu
+  verfügbare widersprechende Belege müssen die abgeleitete Brücke korrigieren.
+- Bereits gespeicherte passende Lücken ebenfalls gezielt prüfen. Wiederholter
+  Empfang derselben Punkte darf keine doppelten Überbrückungen oder Bestätigungen
+  erzeugen. Bestätigte Aufenthalte, Rohdaten und Korrekturen erhalten.
+- Vor der nächsten Messung den letzten Wetterort als vorläufige Aufenthaltsannahme
+  weiterverwenden können, mit tatsächlichem Alter des letzten GPS-Fixes.
+  Ein veralteter Fix allein darf den Wetterort und die vorhandene örtliche
+  Vorschau nicht pauschal leeren. Bei neuem abweichendem Ort die künftige
+  Vorhersage gezielt umstellen und unsichere vergangene Ortszeiten getrennt halten.
+- Frische GPS-Messung, letzter bekannter Ort, automatisch angenommener Aufenthalt,
+  ausdrücklich bestätigter Aufenthalt, fehlende historische Ortszeit und fehlende
+  Wetterdaten nachvollziehbar auseinanderhalten. Eine Ortsannahme erzeugt
+  keine fehlenden Wetterstunden und keine unabhängige GPS-Abdeckung.
+- Aktive Annahme und abgeleitete Brücken auf der Zentrale dauerhaft speichern
+  und an Anzeigen übertragen; Neustarts nicht als Ortswechsel behandeln.
+  Historisches Wetter und gespeicherte Faktoren wiederverwenden; nur betroffene
+  Zeiträume nachfordern beziehungsweise korrigieren. Gas-Untergrenze erhalten.
+- Vorläufiger Bedienweg: manuellen Wetterort wählen und unter
+  **Gas und Wasser → Einstellen** die Option
   **„Wetterort auf Reisen per GPS nachführen“** ausschalten. Das gilt für
   künftige Ortszuordnung; alte Lücken werden dadurch nicht rückwirkend belegt.
-  Vor einer Reise GPS-Nachführung wieder einschalten beziehungsweise den Ort ändern.
+  Solange die Nachführung ausgeschaltet ist, bleibt sie auch bei wieder besserem
+  GPS-Empfang aus. Vor einer Reise wieder einschalten beziehungsweise Ort ändern.
 
 ### Prüfung und Stand
 
-Stationärer Aufenthalt mit kurzen und langen GPS-Lücken; Bestätigung nur der
-Vergangenheit gegenüber ausdrücklich fortdauerndem Aufenthalt; Neustart;
-nachgewiesene Abfahrt und Rückkehr; widersprüchliche Orte/GPS-Streuung;
+Gleicher Ort vor und nach kurzen/längeren Lücken mit automatischer Überbrückung;
+GPS-Streuung, fehlender zweiter Fix und neuer abweichender Ort; bereits gespeicherte
+Lücken und wiederholte Verarbeitung ohne Duplikate; erhaltene Nutzerbestätigungen;
+Neustart; nachgewiesene Abfahrt/Rückkehr und widersprechende spätere Belege;
 Zeitraumkorrektur und Entfernung; Zentrale → Anzeige und eigenständig;
 gespeicherte Vorhersage bei altem GPS, tatsächlicher Wetterausfall und fehlende
 Ortszuordnung getrennt; erhaltenes Modell, Gas-Untergrenze und gezieltes Nachladen.
