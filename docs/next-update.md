@@ -31,6 +31,7 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | 608PD-Journal: Aufruf und sichtbarer Inhalt | Das gespeicherte Lade-/Powerbankjournal zuverlässig und gut auffindbar öffnen; je Vorgang zeigen, welcher Lader welches Ziel/Akku wann und mit welcher Energiemenge geladen hat. Bei Ladezustand, fehlenden Einträgen, Offlinebetrieb oder Fehlern immer verständliche Rückmeldung; gespeicherte Historie auch ohne aktuellen Bluetooth-Empfang anzeigen. | Neue Praxisrückmeldung am 28.11.2026: Der Aufruf am Vortag zeigte laut Tim nichts. Einstieg und Leseweg sind im Code vorhanden; konkrete Ursache am Gerät noch nicht belegt. Als Fehlerbehebung prüfen, nicht als bereits repariert darstellen. |
 | Tageswetter-Kachel: Temperatur und vollständigeres Wetter | In der vorhandenen Tageswetter-/Solarvorschau Temperaturminimum/-maximum direkt je Tag anzeigen; Wetterzustand/Bewölkung, Niederschlag und Wind ergänzen. Sonnenstunden, Solarertrag und Akkubalken erhalten; weitere Details beim Antippen, übersichtliche Darstellung mit einzeln wählbarem Temperaturmittel, Minimum, Maximum und weiteren Wetterbestandteilen je Kachel. | Neu am 28.11.2026 gesammelt, noch nicht implementiert. Temperatur, Temperaturminimum und -maximum werden bereits abgerufen und im Tagescache gespeichert, fehlen aber in der kompakten Tageskachel. Weitere Wettergrößen benötigen passende Datenfelder und deren durchgängige Übernahme. |
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
+| Ortslücken trotz dauerhaftem Aufenthalt | Bestätigte stationäre Aufenthalte ohne ständig neue GPS-Bestätigungen weiterführen können; aktuelle Wetterzuordnung, Historie und Gasprognose dabei konsistent erhalten. GPS-Alter, bestätigter Aufenthalt und tatsächlicher Ortswechsel getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
 
 Vor dem Bau einmal abstimmen: **gesammelte Punkte im gemeinsamen Update** oder
 **einen ausdrücklich gewählten Akutfix vorziehen**. Einen
@@ -914,6 +915,81 @@ VPN-/Hardwaretests am G5/S20/S10 durchgeführt.
 Primärquellen:
 [Android: VPN, Bypass und blockierte Verbindungen](https://developer.android.com/develop/connectivity/vpn),
 [Android: Network.bindSocket / SocketFactory](https://developer.android.com/reference/android/net/Network).
+
+## Ortslücken bei stationärer Zentrale und verlorene Wetterzuordnung · 28.11.2026
+
+Tim meldet wiederholt neue Ortsbestätigungen, obwohl das Zentralhandy
+ununterbrochen im Wohnwagen am selben Stellplatz bleibt. Bestätigungen desselben
+Ortes sind vorhanden; trotzdem erscheint erneut eine Ortslücke und die Gasansicht
+meldet ein gelerntes Wettermodell, aber eine Prognose ohne Wetterkorrektur.
+Persönliche Ortsnamen, Koordinaten, Uhrzeiten und Bildschirmdaten nicht als
+öffentliche Prüfartefakte übernehmen.
+
+### Im aktuellen Quellstand belegter Ablauf
+
+- `SupplyLocationRecorder.tick()` versucht während laufender Aufzeichnung etwa
+  alle 15 Minuten eine Standortbestimmung. Ein zwischengespeicherter Messwert
+  wird nur bis fünf Minuten Alter akzeptiert; für einen neuen Fix läuft die
+  Anfrage höchstens 25 Sekunden. Die Genauigkeitsgrenze beträgt 2 km.
+- `SupplyLocations.VALID` setzt einen GPS-Aufenthalt auf nur 30 Minuten.
+  Danach liefert `current()` im GPS-Modus einen leeren aktuellen Ort.
+  `supplies-travel.js.route()` bildet abgelaufene Zeiträume als unbekannt ab;
+  ab insgesamt 15 Minuten unbekannter Zeit können neue Rückfragen entstehen.
+- `confirmStay` speichert einen abgeschlossenen vergangenen Zeitraum.
+  `applyStays()` ergänzt dessen Lücken, verlängert diese Bestätigung aber nicht
+  in die Zukunft und macht sie nicht zum aktuellen Wetterort.
+- `SuppliesStore.snapshot()` entfernt die ausgegebene Vorhersage, wenn deren
+  Ortskennung nicht mehr zu `current()` passt. `SuppliesWeather.refresh()`
+  fordert ohne aktuellen Ort keine neue örtliche Vorschau an. Damit kann eine
+  reine GPS-Empfangslücke zusätzlich die Wetterkorrektur der Gasprognose blockieren.
+  Das bereits gelernte Verbrauchsmodell ist davon zu unterscheiden.
+- Die Screenshots belegen ausbleibende frische Standorte und wiederkehrende
+  Bestätigungen. Ob am realen Gerät Empfang, Standortanbieter, Android-Zugriff,
+  Dienstlaufzeit oder ein anderer Fehler die neuen Fixes verhindert, ist damit
+  noch nicht nachgewiesen. Keine bestimmte Berechtigungsänderung als bewiesene
+  Ursache ausgeben.
+
+### Verbesserung und Erhalt der Datenqualität
+
+- Einen ausdrücklich bestätigten fortdauernden Aufenthalt beziehungsweise
+  **„Standort beibehalten, bis ich weiterfahre“** als mögliche Bedienung
+  ausarbeiten. Eine Bestätigung vergangener Lücken nicht still rückwirkend
+  als unbefristete Aufenthaltsfreigabe umdeuten.
+- Aktiven Aufenthalt dauerhaft auf der Zentrale speichern und an Anzeigen
+  übertragen; Neustart und GPS-Empfangspausen dürfen ihn nicht allein durch eine
+  kurze GPS-Ablauffrist verlieren lassen. Beginn, Quelle und Gültigkeit
+  nachvollziehbar halten; beenden und korrigieren können.
+- Verlässlich aufgezeichnete tatsächliche Ortswechsel haben Vorrang. Fahrten,
+  unbekannte Übergänge und widersprechende GPS-Belege nicht mit einer
+  Stillstandsannahme überdecken. Gleiche Orte an zwei Zeitpunkten beweisen
+  keinen ununterbrochenen Aufenthalt dazwischen.
+- Frische GPS-Messung, letzter bekannter Ort, ausdrücklich bestätigter Aufenthalt,
+  fehlende historische Ortszeit und fehlende Wetterdaten getrennt darstellen.
+  Keine alte Messung als frisch ausgeben.
+- Einen gültig bestätigten aktuellen Wetterort für örtliche Vorschau und
+  Gasrechnung verwenden, auch wenn der letzte GPS-Fix älter ist. Historisches
+  Wetter und gespeicherte Faktoren wiederverwenden; nur betroffene Zeiträume
+  nachfordern beziehungsweise korrigieren. Gas-Untergrenze weiter erhalten.
+- Bestehende bestätigte Aufenthalte, Rohaufzeichnungen und Korrekturen erhalten.
+  Passende rückwirkende Lücken dürfen weiter gesammelt bestätigt werden.
+- Bereits vorhandener vorläufiger Bedienweg: manuellen Wetterort wählen und
+  unter **Gas und Wasser → Einstellen** die Option
+  **„Wetterort auf Reisen per GPS nachführen“** ausschalten. Das gilt für
+  künftige Ortszuordnung; alte Lücken werden dadurch nicht rückwirkend belegt.
+  Vor einer Reise GPS-Nachführung wieder einschalten beziehungsweise den Ort ändern.
+
+### Prüfung und Stand
+
+Stationärer Aufenthalt mit kurzen und langen GPS-Lücken; Bestätigung nur der
+Vergangenheit gegenüber ausdrücklich fortdauerndem Aufenthalt; Neustart;
+nachgewiesene Abfahrt und Rückkehr; widersprüchliche Orte/GPS-Streuung;
+Zeitraumkorrektur und Entfernung; Zentrale → Anzeige und eigenständig;
+gespeicherte Vorhersage bei altem GPS, tatsächlicher Wetterausfall und fehlende
+Ortszuordnung getrennt; erhaltenes Modell, Gas-Untergrenze und gezieltes Nachladen.
+
+Quellpfade gelesen und mit den Rückmeldungen abgeglichen. Noch keine Produktiv-
+codeänderung, neue APK oder Geräteprüfung. Der neue Punkt gehört zur gemeinsamen
+Umfangsauswahl vor dem nächsten Update.
 
 ## Bereits abgeschlossen und weiter zu erhalten
 
