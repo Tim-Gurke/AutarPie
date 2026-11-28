@@ -31,7 +31,7 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | 608PD-Journal: Aufruf und sichtbarer Inhalt | Das gespeicherte Lade-/Powerbankjournal zuverlässig und gut auffindbar öffnen; je Vorgang zeigen, welcher Lader welches Ziel/Akku wann und mit welcher Energiemenge geladen hat. Bei Ladezustand, fehlenden Einträgen, Offlinebetrieb oder Fehlern immer verständliche Rückmeldung; gespeicherte Historie auch ohne aktuellen Bluetooth-Empfang anzeigen. | Neue Praxisrückmeldung am 28.11.2026: Der Aufruf am Vortag zeigte laut Tim nichts. Einstieg und Leseweg sind im Code vorhanden; konkrete Ursache am Gerät noch nicht belegt. Als Fehlerbehebung prüfen, nicht als bereits repariert darstellen. |
 | Tageswetter-Kachel: Temperatur und vollständigeres Wetter | In der vorhandenen Tageswetter-/Solarvorschau Temperaturminimum/-maximum direkt je Tag anzeigen; Wetterzustand/Bewölkung, Niederschlag und Wind ergänzen. Sonnenstunden, Solarertrag und Akkubalken erhalten; weitere Details beim Antippen, übersichtliche Darstellung mit einzeln wählbarem Temperaturmittel, Minimum, Maximum und weiteren Wetterbestandteilen je Kachel. | Neu am 28.11.2026 gesammelt, noch nicht implementiert. Temperatur, Temperaturminimum und -maximum werden bereits abgerufen und im Tagescache gespeichert, fehlen aber in der kompakten Tageskachel. Weitere Wettergrößen benötigen passende Datenfelder und deren durchgängige Übernahme. |
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
-| Ortslücken trotz dauerhaftem Aufenthalt | GPS-Lücken automatisch als angenommenen Aufenthalt schließen, wenn davor und danach derselbe Ort gemessen wird und keine widersprechenden Belege vorliegen. Aktuelle Wetterzuordnung und Gasprognose bei Empfangspausen sinnvoll erhalten; GPS-Alter, Annahme und tatsächliche Ortswechsel getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
+| Ortslücken trotz dauerhaftem Aufenthalt | Mit einem plausibel angenommenen Aufenthalt vorläufig weiterrechnen und parallel „Warst du weiterhin hier?“ anbieten. Gleicher GPS-Ort vor und nach einer Lücke stützt die Annahme; Ja bestätigt sie, Nein erlaubt eine gezielte Orts-/Zeitkorrektur mit entsprechender Ergebnisanpassung. GPS-Alter, Annahme und bestätigten Aufenthalt getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
 
 Vor dem Bau einmal abstimmen: **gesammelte Punkte im gemeinsamen Update** oder
 **einen ausdrücklich gewählten Akutfix vorziehen**. Einen
@@ -949,15 +949,25 @@ Persönliche Ortsnamen, Koordinaten, Uhrzeiten und Bildschirmdaten nicht als
   noch nicht nachgewiesen. Keine bestimmte Berechtigungsänderung als bewiesene
   Ursache ausgeben.
 
-### Präzisierung durch Tim: gleicher Ort vor und nach einer GPS-Lücke
+### Präzisierung durch Tim: vorläufig rechnen und parallel bestätigen lassen
 
-Tim legt am 28.11.2026 fest: Wenn später wieder ein GPS-Standort eintrifft und
-derselbe Ort wie vor der Empfangslücke vorliegt, soll AutarPie den Aufenthalt
-dazwischen annehmen und die Lücke **ohne erneute manuelle Bestätigung** schließen.
-Eine zusätzliche Eingabe „Ich bleibe hier“ darf dafür keine Voraussetzung sein.
-Tim hat die aktuelle Nutzung inzwischen vorläufig auf einen manuellen Wetterort
+Tims abschließende Präzisierung vom 28.11.2026 ersetzt die vorherige Auslegung,
+bei gleichen GPS-Endorten gar keine Rückfrage mehr zu zeigen:
+AutarPie soll zunächst mit dem plausibel angenommenen Aufenthalt rechnen und
+**trotzdem „Warst du weiterhin hier?“ zur Bestätigung anbieten**.
+Die offene Nachfrage darf die Wetterzuordnung und Berechnung nicht blockieren.
+Gleicher Ort vor und nach einer GPS-Lücke stützt die Annahme; eine zusätzliche
+Eingabe „Ich bleibe hier“ ist keine Voraussetzung für die vorläufige Rechnung.
+
+**Ja** bestätigt den angenommenen Ort und Zeitraum.
+**Nein** erlaubt die Korrektur des vorausgefüllten Ortes beziehungsweise
+Zeitraums; die betroffenen Wettergrundlagen und Ergebnisse werden anschließend
+gezielt angepasst. Keine Antwort ist keine ausdrückliche Bestätigung,
+die vorläufige Rechnung bleibt aber verwendbar und als Annahme erkennbar.
+
+Tim hat die aktuelle Nutzung vorläufig auf einen manuellen Wetterort
 umgestellt. Das ist ein Bedienbehelf, keine bereits veröffentlichte automatische
-Lückenüberbrückung.
+Lückenüberbrückung oder neue Bestätigungslogik.
 
 ### Verbesserung und Erhalt der Datenqualität
 
@@ -977,6 +987,24 @@ Lückenüberbrückung.
   dafür den vorhandenen Ortsbestätiger mit vorausgefülltem Zeitraum verwenden.
   Tatsächliche GPS-Belege und bewusste Korrekturen haben Vorrang. Später neu
   verfügbare widersprechende Belege müssen die abgeleitete Brücke korrigieren.
+- Die bestehende Ja-/Nein-Frage auch für vorläufig zugeordnete Lücken weiter
+  anbieten. Solche Abschnitte dürfen nicht allein wegen ihrer angenommenen
+  Ortszuordnung aus der Fragenliste verschwinden. Zeitraum, angenommener Ort und
+  Status **„Aufenthalt angenommen · Bestätigung offen“** verständlich zeigen;
+  Frage und Berechnung müssen dieselbe gespeicherte Grundlage verwenden.
+- **Ja:** den betroffenen angenommenen Aufenthalt nach erfolgreicher Speicherung
+  als bestätigt behandeln. Eine bloße Bestätigung unveränderter fachlicher
+  Grundlagen benötigt keine vollständige Neuberechnung aller Modelle.
+  **Nein:** Ort und Zeitraum vorausfüllen und korrigieren lassen; nach erfolgreicher
+  Speicherung die geänderten Abschnitte mit dem tatsächlichen Ortswetter verbinden,
+  nötige Wetterlücken gezielt nachladen und abhängige Verbrauchs-, Vorrats-,
+  Bedarfs- und Reichweitenwerte sowie gegebenenfalls betroffene Lernstände
+  berichtigen. Historische GPS-Rohdaten bleiben erhalten.
+- Annahme, offene Frage, Bestätigung und Korrektur gemeinsam auf der Zentrale
+  speichern und synchronisieren. Auswertung und Lernen bleiben auf Anzeigen
+  beziehungsweise im eigenständigen Betrieb. Bei Speicherausfall keinen
+  vermeintlich bestätigten oder korrigierten Zustand zeigen; Neustart und
+  erneuter Abgleich dürfen bestätigte Fragen nicht wieder aufrollen.
 - Bereits gespeicherte passende Lücken ebenfalls gezielt prüfen. Wiederholter
   Empfang derselben Punkte darf keine doppelten Überbrückungen oder Bestätigungen
   erzeugen. Bestätigte Aufenthalte, Rohdaten und Korrekturen erhalten.
@@ -1002,7 +1030,11 @@ Lückenüberbrückung.
 
 ### Prüfung und Stand
 
-Gleicher Ort vor und nach kurzen/längeren Lücken mit automatischer Überbrückung;
+Vorläufige Rechnung bei offener Nachfrage und ausbleibender Antwort; Ja ohne
+inhaltliche Änderung; Nein mit korrigiertem Ort/Zeitraum und gezielter Anpassung
+der betroffenen Wetter-/Verbrauchs-/Vorrats-/Bedarfs-/Reichweiten-/Lernergebnisse;
+Speicherausfall, Wiederanlauf und Abgleich der Fragenzustände;
+gleicher Ort vor und nach kurzen/längeren Lücken mit automatischer Überbrückung;
 GPS-Streuung, fehlender zweiter Fix und neuer abweichender Ort; bereits gespeicherte
 Lücken und wiederholte Verarbeitung ohne Duplikate; erhaltene Nutzerbestätigungen;
 Neustart; nachgewiesene Abfahrt/Rückkehr und widersprechende spätere Belege;
