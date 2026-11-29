@@ -33,6 +33,7 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
 | Ortslücken trotz dauerhaftem Aufenthalt | Kurze GPS-Aussetzer bis etwa einer Stunde ohne Rückfrage als angenommenen Aufenthalt überbrücken und weiterrechnen. Nur bei größeren oder widersprüchlichen, für die Orts-/Wetterzuordnung relevanten Lücken parallel „Warst du weiterhin hier?“ anbieten. Ja bestätigt, Nein ermöglicht eine gezielte Orts-/Zeitkorrektur und Ergebnisanpassung. GPS-Alter, Annahme und Bestätigung getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
 | Wetterort und Winkeländerungen: Prognose erhalten | Einen Wechsel GPS ↔ manueller Wetterort ohne Zurücksetzen von Ausrichtung, Verschattung oder aktiven Solarkreisen ermöglichen. Bei Winkeländerungen nur die betroffene Solarberechnung aktualisieren; gespeicherten Verbrauch und übertragbares Solarwissen weiterverwenden, frühere aufstellungsspezifische Lernstände erhalten und letzte Ergebnisse nachvollziehbar zeigen. | Neue Praxisrückmeldungen am 29.11.2026. Unbeabsichtigtes Zurücksetzen beim Ortswechsel und Nichtauswahl des gespeicherten Modells nach reiner Winkeländerung im Produktionscode reproduziert. Tim hat die Vorschau durch erneutes Einstellen wiederhergestellt. Noch keine veröffentlichte Reparatur. |
+| Eigenes Wetter-Dashboard | Einen eigenen Wetterbereich mit Aktuell, Tagesverlauf, Tagesvorschau, wochenweisem Langzeittrend, 14-Tage-Rückblick und Standort anbieten. Wetterkacheln, einzelne Inhalte, Farben und Anordnung frei gestalten und für Hoch-/Querformat erhalten. | Am 29.11.2026 in der jüngsten anderen AutarPie-Besprechung akzeptiert und hier übernommen. Ergänzt die bereits gesammelten einzeln schaltbaren Wetterfelder und Tages-/Wochenkacheln; noch nicht implementiert. |
 
 Vor dem Bau einmal abstimmen: **gesammelte Punkte im gemeinsamen Update** oder
 **einen ausdrücklich gewählten Akutfix vorziehen**. Einen
@@ -1209,6 +1210,58 @@ Profile und ursprüngliche Messarchive erhalten.
 **Stand:** Diagnose und beide Software-Reproduktionen abgeschlossen.
 Kein Produktivcode geändert, keine neue APK gebaut oder veröffentlicht.
 Die vorbeugende Reparatur bleibt Teil der nächsten gemeinsamen Umfangsauswahl.
+
+## Eigenes Wetter-Dashboard · 29.11.2026
+
+Tim beauftragt, die jüngste andere AutarPie-Besprechung in die gemeinsame
+Änderungssammlung zu übernehmen. Darin hat er einen eigenen Wetterbereich
+akzeptiert; die individuell schaltbaren Inhalte und getrennt gespeicherten
+Tages-/Wochenkacheleinstellungen sind erneut bestätigt worden.
+Diese Einzelwahl war bereits gesammelt und bleibt in ihrem vollen Umfang
+erhalten. Neu ergänzt wird das eigene Wetter-Dashboard.
+
+### Vereinbarte Ansichten
+
+- **Aktuell:** gegenwärtige Wetterangaben mit nachvollziehbarem Ort und Datenstand.
+- **Tagesverlauf:** Wettergrößen im zeitlichen Verlauf des ausgewählten Tages.
+- **14-Tage-Vorschau:** tägliche Wettervorschau; den im Bestand unterstützten
+  längeren Horizont von bis zu 16 Tagen nicht ungefragt auf 14 kürzen.
+- **Langzeittrend:** wochenweise Darstellung mit den bereits vereinbarten echten
+  Kalenderwochen von Montag bis Sonntag, Modellabdeckung und Unsicherheit.
+- **14-Tage-Rückblick:** historische Wetter-/Ertragsansicht; die bereits
+  vereinbarten tatsächlichen Werte und ursprünglichen gewichteten Prognosen
+  mit ihrer Datenqualität weiter berücksichtigen.
+- **Standort:** GPS beziehungsweise manueller Wetterort nach den gemeinsamen
+  Ortsregeln. Ein Wetterortwechsel setzt die physische Solarausrichtung nicht
+  ungefragt zurück.
+
+### Gestaltung und gemeinsame Datengrundlage
+
+- Frei wählbare Kacheln, Farben und Anordnung für Hoch- und Querformat über
+  den gemeinsamen Kacheleditor. Bestehende eigene Dashboards und bewusste
+  Einstellungen erhalten.
+- **Jede Angabe einzeln ein-/ausschaltbar:** Wettersymbol, Bewölkungsgrad,
+  Temperaturminimum, -maximum und -mittel, Wind, Böen, Niederschlagsmenge und
+  -wahrscheinlichkeit sowie Sonnenstunden, Einstrahlung, Solarertrag und
+  Akkuanzeigen. Die bereits festgehaltene unabhängige Schalterwahl gilt weiter;
+  verfügbare Daten und Einheiten verständlich zeigen.
+- Tagesvorschau und wochenweiser Langzeittrend behalten **getrennte dauerhaft
+  gespeicherte Kacheleinstellungen**. Keine Änderung einer Kachel schaltet
+  ungewollt Inhalte einer anderen Kachel um.
+- Die gemeinsame Wettergrundlage wiederverwenden. Wetter-Dashboard,
+  bestehende Wetterkacheln und Energie-/Gasprognosen müssen denselben
+  tatsächlich passenden Ort, Zeitraum und Datenstand nachvollziehbar nutzen.
+  Ein zusätzlicher Wetterbereich ist kein Anlass für doppelte Vollabrufe oder
+  erneutes Lernen sämtlicher Messhistorie.
+- Zentrale sammelt und synchronisiert Grundlagen; Anzeigen beziehungsweise
+  eigenständiger Betrieb übernehmen Darstellung und Auswertung. Fehlende
+  Wetterwerte, alter Datenstand, tatsächlicher Rückblick und Modellvorhersagen
+  bleiben unterscheidbar.
+
+**Stand:** aus der jüngsten Besprechung übernommen und vorgemerkt.
+Keine neue App-Funktion implementiert, keine APK gebaut oder veröffentlicht.
+Gehört zusammen mit den übrigen offenen Punkten zur Umfangsauswahl vor dem
+nächsten Update.
 
 ## Bereits abgeschlossen und weiter zu erhalten
 
