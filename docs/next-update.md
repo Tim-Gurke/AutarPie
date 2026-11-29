@@ -32,7 +32,7 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | Tageswetter-Kachel: Temperatur und vollständigeres Wetter | In der vorhandenen Tageswetter-/Solarvorschau Temperaturminimum/-maximum direkt je Tag anzeigen; Wetterzustand/Bewölkung, Niederschlag und Wind ergänzen. Sonnenstunden, Solarertrag und Akkubalken erhalten; weitere Details beim Antippen, übersichtliche Darstellung mit einzeln wählbarem Temperaturmittel, Minimum, Maximum und weiteren Wetterbestandteilen je Kachel. | Neu am 28.11.2026 gesammelt, noch nicht implementiert. Temperatur, Temperaturminimum und -maximum werden bereits abgerufen und im Tagescache gespeichert, fehlen aber in der kompakten Tageskachel. Weitere Wettergrößen benötigen passende Datenfelder und deren durchgängige Übernahme. |
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
 | Ortslücken trotz dauerhaftem Aufenthalt | Kurze GPS-Aussetzer bis etwa einer Stunde ohne Rückfrage als angenommenen Aufenthalt überbrücken und weiterrechnen. Nur bei größeren oder widersprüchlichen, für die Orts-/Wetterzuordnung relevanten Lücken parallel „Warst du weiterhin hier?“ anbieten. Ja bestätigt, Nein ermöglicht eine gezielte Orts-/Zeitkorrektur und Ergebnisanpassung. GPS-Alter, Annahme und Bestätigung getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
-| Wetterort und Winkeländerungen: Prognose erhalten | Einen Wechsel GPS ↔ manueller Wetterort ohne Zurücksetzen von Ausrichtung, Verschattung oder aktiven Solarkreisen ermöglichen. Bei Winkeländerungen nur die betroffene Solarberechnung aktualisieren; gespeicherten Verbrauch weiterverwenden und letzte Ergebnisse nachvollziehbar zeigen. | Neue Praxisrückmeldungen am 29.11.2026. Unbeabsichtigtes Zurücksetzen beim Ortswechsel und Nichtauswahl des gespeicherten Modells nach reiner Winkeländerung im Produktionscode reproduziert. Tim hat die Vorschau durch erneutes Einstellen wiederhergestellt. Noch keine veröffentlichte Reparatur. |
+| Wetterort und Winkeländerungen: Prognose erhalten | Einen Wechsel GPS ↔ manueller Wetterort ohne Zurücksetzen von Ausrichtung, Verschattung oder aktiven Solarkreisen ermöglichen. Bei Winkeländerungen nur die betroffene Solarberechnung aktualisieren; gespeicherten Verbrauch und übertragbares Solarwissen weiterverwenden, frühere aufstellungsspezifische Lernstände erhalten und letzte Ergebnisse nachvollziehbar zeigen. | Neue Praxisrückmeldungen am 29.11.2026. Unbeabsichtigtes Zurücksetzen beim Ortswechsel und Nichtauswahl des gespeicherten Modells nach reiner Winkeländerung im Produktionscode reproduziert. Tim hat die Vorschau durch erneutes Einstellen wiederhergestellt. Noch keine veröffentlichte Reparatur. |
 
 Vor dem Bau einmal abstimmen: **gesammelte Punkte im gemeinsamen Update** oder
 **einen ausdrücklich gewählten Akutfix vorziehen**. Einen
@@ -1151,6 +1151,35 @@ Gelesener Repository-Stand:
   Neue Wettergrundlagen anwenden; nicht jedes Mal historische Rohdaten
   erneut für den unveränderten Verbrauch lernen.
   Noch nicht passende PV-Korrekturfaktoren nicht ungeprüft übernehmen.
+- **Tims ausdrückliche Ergänzung vom 29.11.2026: Auch das bereits gelernte
+  Solarwissen bleibt wertvoll.** Ein neuer Winkel darf gelernte Ertragszusammenhänge,
+  Korrekturfaktoren und frühere Aufstellungsmodelle weder löschen noch pauschal
+  unzugänglich machen. Ertragserfahrungen mit ihrer damaligen Aufstellung,
+  Wettergrundlage, Anlage und Datenqualität dauerhaft im Projektbestand
+  weiter nutzbar halten. Die bestehenden Aufbewahrungs- und bewussten
+  Lösch-/Korrekturfunktionen bleiben davon unberührt.
+- Übertragbare anlagenbezogene Ertragsfaktoren von winkel-/verschattungsabhängigen
+  Einflüssen fachlich trennen. Die neue Geometrie mit passender Einstrahlung
+  berechnen und dabei bereits gültige gelernte Zusammenhänge wiederverwenden.
+  Frühere absolute Tageserträge nicht ohne Wetter- und Geometriebezug auf
+  einen neuen Winkel übertragen; eine bessere aktuelle Ausrichtung soll den
+  erwarteten Ertrag ändern können, ohne das gesamte Wissen neu lernen zu müssen.
+- Falls nur ein aufstellungsspezifischer Einfluss für den neuen Winkel noch
+  nicht ausreichend belegt ist, genau diese Unsicherheit kenntlich machen.
+  Gültige allgemeine Faktoren, Verbrauchsprofile und vorhandene Ergebnisse
+  bleiben verfügbar; nicht wegen eines einzelnen unpassenden Teils das
+  vollständige Modell verwerfen. Einen nötigen Ersatz für diesen Teil als
+  Modellannahme kennzeichnen und dessen Unsicherheit berücksichtigen.
+- Bei Rückkehr zu einer früheren Aufstellung den dazu passenden gespeicherten
+  Lernstand wiederfinden und mit geeignetem allgemeinem Anlagenwissen verbinden,
+  soweit Quelle, Zeitraum und Konfiguration weiter passen. Ursprüngliche
+  Beobachtungen und tatsächliche Vorhersagen bleiben nachvollziehbar.
+  Die heute gewählte Aufstellung schreibt frühere Ergebnisse nicht um.
+- Neue Vorhersagen wenden das vorhandene Wissen auf die neuen Grundlagen an.
+  Geeignete neue oder korrigierte tatsächliche Messungen verbessern betroffene
+  Faktoren gezielt. Eine bloße Drehung oder ein Wetterabruf darf keine komplette
+  Neuauswertung der Messhistorie erzwingen. Begrenzte Erträge durch vollen Akku,
+  Reglerlimit oder Messlücken bleiben bei der fachlichen Übertragbarkeit berücksichtigt.
 - Historische Beobachtungen behalten ihre damalige Aufstellung. Eine heutige
   Drehung darf weder alte Messwerte umdeuten noch bereits abgeschlossene
   Tageswerte, Gas-/Wasserlernen oder gemeinsame Geräteprofile zurücksetzen.
@@ -1169,7 +1198,11 @@ Gelesener Repository-Stand:
 Zusätzlich prüfen: GPS → manueller Ort → GPS am unveränderten Stellplatz;
 reine Ortsnamenänderung; Wetter aus/an; kleine und größere Winkeländerung;
 nur betroffene Einstrahlungsreihe neu laden; Verbrauch ohne historischen
-Neulernlauf erhalten; tatsächlicher neuer Standplatz; verspätete Netzantwort;
+Neulernlauf erhalten; übertragbare gelernte PV-Faktoren bei neuem Winkel
+weiterverwenden; aufstellungsspezifische Unsicherheit ohne vollständigen
+Modellverlust; Rückkehr zum früheren Winkel mit erhaltenem Lernstand;
+Begrenzungen und Quellenwechsel korrekt behandeln; tatsächlicher neuer Standplatz;
+verspätete Netzantwort;
 Neustart; Zentrale/Anzeige/eigenständig; vorhandene Tageswerte, Bestätigungen,
 Profile und ursprüngliche Messarchive erhalten.
 
