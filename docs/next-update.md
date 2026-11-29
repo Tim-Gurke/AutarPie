@@ -32,6 +32,7 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | Tageswetter-Kachel: Temperatur und vollständigeres Wetter | In der vorhandenen Tageswetter-/Solarvorschau Temperaturminimum/-maximum direkt je Tag anzeigen; Wetterzustand/Bewölkung, Niederschlag und Wind ergänzen. Sonnenstunden, Solarertrag und Akkubalken erhalten; weitere Details beim Antippen, übersichtliche Darstellung mit einzeln wählbarem Temperaturmittel, Minimum, Maximum und weiteren Wetterbestandteilen je Kachel. | Neu am 28.11.2026 gesammelt, noch nicht implementiert. Temperatur, Temperaturminimum und -maximum werden bereits abgerufen und im Tagescache gespeichert, fehlen aber in der kompakten Tageskachel. Weitere Wettergrößen benötigen passende Datenfelder und deren durchgängige Übernahme. |
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
 | Ortslücken trotz dauerhaftem Aufenthalt | Kurze GPS-Aussetzer bis etwa einer Stunde ohne Rückfrage als angenommenen Aufenthalt überbrücken und weiterrechnen. Nur bei größeren oder widersprüchlichen, für die Orts-/Wetterzuordnung relevanten Lücken parallel „Warst du weiterhin hier?“ anbieten. Ja bestätigt, Nein ermöglicht eine gezielte Orts-/Zeitkorrektur und Ergebnisanpassung. GPS-Alter, Annahme und Bestätigung getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
+| Wetterort und Winkeländerungen: Prognose erhalten | Einen Wechsel GPS ↔ manueller Wetterort ohne Zurücksetzen von Ausrichtung, Verschattung oder aktiven Solarkreisen ermöglichen. Bei Winkeländerungen nur die betroffene Solarberechnung aktualisieren; gespeicherten Verbrauch weiterverwenden und letzte Ergebnisse nachvollziehbar zeigen. | Neue Praxisrückmeldungen am 29.11.2026. Unbeabsichtigtes Zurücksetzen beim Ortswechsel und Nichtauswahl des gespeicherten Modells nach reiner Winkeländerung im Produktionscode reproduziert. Tim hat die Vorschau durch erneutes Einstellen wiederhergestellt. Noch keine veröffentlichte Reparatur. |
 
 Vor dem Bau einmal abstimmen: **gesammelte Punkte im gemeinsamen Update** oder
 **einen ausdrücklich gewählten Akutfix vorziehen**. Einen
@@ -1072,6 +1073,109 @@ Ortszuordnung getrennt; erhaltenes Modell, Gas-Untergrenze und gezieltes Nachlad
 Quellpfade gelesen und mit den Rückmeldungen abgeglichen. Noch keine Produktiv-
 codeänderung, neue APK oder Geräteprüfung. Der neue Punkt gehört zur gemeinsamen
 Umfangsauswahl vor dem nächsten Update.
+
+## Wetterort-/Winkeländerung entzieht der Vorschau ihre Grundlagen · 29.11.2026
+
+### Bestätigter Praxisbefund
+
+Nach dem empfohlenen Wechsel von GPS auf einen manuellen Wetterort fehlen
+Solarertrag, Bilanz und Akkuvorschau. GPS wieder einzuschalten und die Anzeige
+neu zu starten stellt sie nicht wieder her. Tim meldet anschließend:
+Nach dem erneuten korrekten Einstellen der Aufstellung funktioniert die Vorschau
+wieder. Die Empfehlung eines manuellen Wetterorts war damit ohne Hinweis auf
+diesen Fehler keine verlässliche Abhilfe.
+
+Zusätzlich meldet Tim: Bereits das Drehen der Anlage zwischen nahen
+Himmelsrichtungen führt erneut zu fehlender Kalkulation und Vorschau.
+Seine Gas-Auswertung wurde zuvor nach Korrektur und erneuter Bestätigung eines
+Aufenthalts wieder verwendbar. Die gemeldete kleine Restlücke und deren konkrete
+Auswirkung sind von den nachfolgend reproduzierten Solarfehlern zu unterscheiden.
+
+### Zwei im aktuellen Produktionscode belegte Mechanismen
+
+1. **Wetterortwechsel setzt die physische Aufstellung zurück.**
+   `WeatherClient.place()` ruft bei einer Koordinatenabweichung über 0,001 Grad
+   `resetSite()` auf: Ausrichtungen und Schatten werden unbekannt, mobile
+   Kreise deaktiviert. Auch Abschalten des Wetters verwendet diesen Reset.
+   `solar-ui.js.selectPlace()` setzt bei einer solchen Koordinatenänderung
+   ebenfalls `C.newSite()` ein. Das kann auch beim Wechsel zwischen einem
+   GPS-Punkt und dem Suchergebnis für dieselbe Ortschaft passieren, obwohl die
+   Anlage tatsächlich unverändert steht. Der Wettercache wird ebenfalls entfernt.
+   Zurückschalten auf GPS rekonstruiert die vorherigen Aufstellungswerte nicht.
+
+2. **Eine Winkeländerung entzieht auch dem Verbrauch das gespeicherte Modell.**
+   `WattLearnedModel.solarKey()` enthält den vollständigen
+   `C.setupKey()`, damit auch Richtung, Schatten, Ort und aktive Kreise.
+   `Store.select()` setzt bei einem neuen Schlüssel den ausgewählten
+   Modellwert zurück und liest nur einen exakt passenden Stand.
+   Zusätzlich prüft `solar-core.js.forecast()` den
+   `calibrationKey` gemeinsam für PV-Korrekturfaktoren und Verbrauchsprofile.
+   Passt die neue Aufstellung nicht, bleibt bei `requireLearnedModel` auch
+   der gelernte Verbrauch unbekannt. Das ist eine unnötige Kopplung.
+   Das gespeicherte alte Modell ist dabei nicht gleichbedeutend mit gelöscht;
+   es wird wegen des neuen Winkelschlüssels nicht mehr ausgewählt.
+   `ViewerAnalysis.learningSignature()` enthält ebenfalls die gesamte
+   Aufstellung und muss im Zusammenhang mit gezielter Aktualisierung geprüft werden.
+
+### Gezielte Software-Reproduktion
+
+Gelesener Repository-Stand:
+`f4d64eae4d73baa77c5931c1d7638cb72c557f45`
+(App-Produktionsstand weiterhin 3.1.6).
+
+- Produktiven `selectPlace()`-Handler und `C.forecast()` mit neutralen
+  Adapterdaten ausgeführt: vorher berechenbarer Ertrag, nach reiner Ortsauswahl
+  unbekannte Richtung und Ertrag `null`; nach Wiederherstellen derselben
+  Aufstellung wieder identisches berechenbares Ergebnis.
+- Produktiven `solarKey()` und `Store.select()` mit unveränderter Anlage,
+  Datenquelle und Wetterort ausgeführt; nur Richtung 202,5 → 157,5 Grad
+  geändert. Der Modellschlüssel wechselt, das ausgewählte Modell wird `null`,
+  obwohl der gespeicherte Verbrauchsstand weiter vorhanden ist.
+- Die Testwerte sind frei erfunden und keine Messwerte oder Gerätesicherung
+  von Tim. Das belegt die Codepfade, keinen tatsächlichen Funk-, GPS- oder
+  Laufzeittest an seinen Handys. Keine privaten Bilder oder Ortsdaten hochladen.
+
+### Gewünschte Korrektur
+
+- **Wetterort bearbeiten** von **physischer neuer Aufstellung** trennen.
+  Ein bloßer Wechsel GPS/manuell, eine Ortsnamenskorrektur oder Abschalten
+  des Wetters darf gespeicherte Winkel, Schatten und aktive Kreise nicht
+  ungefragt zurücksetzen. Für einen tatsächlichen Umzug die ausdrückliche
+  Aktion **„Neuer Standplatz“** mit ihren nachvollziehbaren Folgen erhalten.
+- Gelernte Verbrauchsprofile von der aktuellen PV-Geometrie und deren
+  Korrekturfaktoren trennen. Unveränderten Verbrauch bei gleicher Datenquelle,
+  passender Betriebsart, gültigem Zeitraum und denselben maßgeblichen
+  Verbrauchseinstellungen sofort weiterverwenden.
+- Bei einer Drehung erforderliche Einstrahlung für den neuen Winkel gezielt
+  abrufen beziehungsweise geometriebezogene Solarwerte neu ableiten.
+  Neue Wettergrundlagen anwenden; nicht jedes Mal historische Rohdaten
+  erneut für den unveränderten Verbrauch lernen.
+  Noch nicht passende PV-Korrekturfaktoren nicht ungeprüft übernehmen.
+- Historische Beobachtungen behalten ihre damalige Aufstellung. Eine heutige
+  Drehung darf weder alte Messwerte umdeuten noch bereits abgeschlossene
+  Tageswerte, Gas-/Wasserlernen oder gemeinsame Geräteprofile zurücksetzen.
+- Während nötiger Aktualisierung gespeicherte Ergebnisse mit ihrem tatsächlichen
+  Ort/Winkel, Datenstand und veraltetem Status nachvollziehbar halten.
+  Keine alte Winkelprognose als neue ausgeben und keine noch fehlenden
+  Einstrahlungsstunden durch null ersetzen.
+- Gültige Wettertage und Sonnenstunden auch bei noch unbestimmbarem Ertrag
+  anzeigen. Fehlende Richtung, fehlende Einstrahlung, passender Verbrauchsstand
+  und Netzfehler konkret unterscheiden.
+- Für bereits zurückgesetzte Werte einen sicheren Wiederherstellungsweg prüfen:
+  vorhandene historische Aufstellung/Sicherung oder ausdrückliche erneute
+  Eingabe verwenden. Ein Update allein erfindet keine verlorenen Winkel
+  oder Schatten; keine automatische falsche Wiederherstellung zusagen.
+
+Zusätzlich prüfen: GPS → manueller Ort → GPS am unveränderten Stellplatz;
+reine Ortsnamenänderung; Wetter aus/an; kleine und größere Winkeländerung;
+nur betroffene Einstrahlungsreihe neu laden; Verbrauch ohne historischen
+Neulernlauf erhalten; tatsächlicher neuer Standplatz; verspätete Netzantwort;
+Neustart; Zentrale/Anzeige/eigenständig; vorhandene Tageswerte, Bestätigungen,
+Profile und ursprüngliche Messarchive erhalten.
+
+**Stand:** Diagnose und beide Software-Reproduktionen abgeschlossen.
+Kein Produktivcode geändert, keine neue APK gebaut oder veröffentlicht.
+Die vorbeugende Reparatur bleibt Teil der nächsten gemeinsamen Umfangsauswahl.
 
 ## Bereits abgeschlossen und weiter zu erhalten
 
