@@ -18,6 +18,11 @@ Kachel um Temperatur und weitere Wettergrößen ergänzen.
 Weitere Praxisbestätigung am **28.11.2026**: aktives VPN verhindert bei Tim den
 Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehmen.
 
+Abgleich der anderen Projektchats am **30.11.2026**: unbefristet bestätigter
+Wetterstandort, gezielte frische Standortanfragen an freigegebene Anzeigehandys,
+einstellbarer Toleranzradius und kleine nicht blockierende Wetterlücken ergänzt.
+Die folgenden Punkte bilden die aktuelle Sammlung zur gemeinsamen Umfangsauswahl.
+
 ## Offene Entwicklungspunkte
 
 | Punkt | Gewünschtes Ergebnis | Stand |
@@ -31,7 +36,8 @@ Zugriff auf AutarPie; lokale Netzführung und Diagnose als eigenen Punkt aufnehm
 | 608PD-Journal: Aufruf und sichtbarer Inhalt | Das gespeicherte Lade-/Powerbankjournal zuverlässig und gut auffindbar öffnen; je Vorgang zeigen, welcher Lader welches Ziel/Akku wann und mit welcher Energiemenge geladen hat. Bei Ladezustand, fehlenden Einträgen, Offlinebetrieb oder Fehlern immer verständliche Rückmeldung; gespeicherte Historie auch ohne aktuellen Bluetooth-Empfang anzeigen. | Neue Praxisrückmeldung am 28.11.2026: Der Aufruf am Vortag zeigte laut Tim nichts. Einstieg und Leseweg sind im Code vorhanden; konkrete Ursache am Gerät noch nicht belegt. Als Fehlerbehebung prüfen, nicht als bereits repariert darstellen. |
 | Tageswetter-Kachel: Temperatur und vollständigeres Wetter | In der vorhandenen Tageswetter-/Solarvorschau Temperaturminimum/-maximum direkt je Tag anzeigen; Wetterzustand/Bewölkung, Niederschlag und Wind ergänzen. Sonnenstunden, Solarertrag und Akkubalken erhalten; weitere Details beim Antippen, übersichtliche Darstellung mit einzeln wählbarem Temperaturmittel, Minimum, Maximum und weiteren Wetterbestandteilen je Kachel. | Neu am 28.11.2026 gesammelt, noch nicht implementiert. Temperatur, Temperaturminimum und -maximum werden bereits abgerufen und im Tagescache gespeichert, fehlen aber in der kompakten Tageskachel. Weitere Wettergrößen benötigen passende Datenfelder und deren durchgängige Übernahme. |
 | VPN und lokaler Zugriff auf die Zentrale | Lokale Zentrale möglichst über das passende physische WLAN-/Hotspot-Netz erreichen, ohne Internetverkehr pauschal am VPN vorbeizuführen. VPN-Adressen nicht mit echten LAN-Adressen verwechseln; bei Sperren verständliche Diagnose und Hinweise anbieten. | Neue Praxisbestätigung am 28.11.2026: Tim bestätigt die Abhängigkeit des Zugriffs vom VPN. Technischer Ansatz in der App möglich, aber von Android-/VPN-Richtlinien und verfügbaren Netzen abhängig. Noch keine Umsetzung oder allgemeine Kompatibilitätszusage. |
-| Ortslücken trotz dauerhaftem Aufenthalt | Kurze GPS-Aussetzer bis etwa einer Stunde ohne Rückfrage als angenommenen Aufenthalt überbrücken und weiterrechnen. Nur bei größeren oder widersprüchlichen, für die Orts-/Wetterzuordnung relevanten Lücken parallel „Warst du weiterhin hier?“ anbieten. Ja bestätigt, Nein ermöglicht eine gezielte Orts-/Zeitkorrektur und Ergebnisanpassung. GPS-Alter, Annahme und Bestätigung getrennt behandeln. | Neue Praxisrückmeldung am 28.11.2026. Im Quellstand sind 30 Minuten GPS-Gültigkeit, Abrufversuche alle 15 Minuten mit 25 Sekunden Wartezeit und ausschließlich rückwirkende Einzelbestätigungen belegt. Wetterprognosen verlieren bei abgelaufenem aktuellem GPS ihre Ortszuordnung. Reparatur gesammelt, noch nicht umgesetzt; Grund der ausbleibenden GPS-Fixes am Gerät ungeklärt. |
+| Bestätigter Standort sowie Orts-/Wetterlücken | Bestätigten Wetterstandort ohne Ablaufdatum erhalten, bis ein anderer bestätigt wird. Kleine GPS-/Wetterlücken tolerant behandeln und mit gespeichertem Wissen weiterrechnen. Einstellbaren Ortsradius, vorgeschlagen zunächst 10 km, berücksichtigen; wesentliche Abweichungen zur Bestätigung anbieten und nur betroffene Ergebnisse korrigieren. | Präzisiert am 30.11.2026 im anderen Projektchat. Die unbefristete Standortbestätigung ersetzt zeitabhängiges Verwerfen eines bereits bestätigten Orts. Aktuell sind kurze GPS-Gültigkeit und blockierende Wetter-/Prognosepfade weiterhin zu reparieren. Radius und Wettertoleranz sind Planung, keine bereits implementierten Werte. |
+| Frische Standortanfrage an freigegebene Anzeigehandys | Die Zentrale darf über den lokalen Anlagenverbund ausdrücklich freigegebene Anzeigehandys gezielt um eine frische Standortmessung bitten. Alte/gecachte Positionen ablehnen; bei Fehlschlag bestätigten Wetterort erhalten. | Neue Vorgabe vom 30.11.2026. Nur auf Anforderung der Zentrale, kein dauerndes Tracking und kein automatischer Ortswechsel ohne die vereinbarte Bestätigung. Android-Berechtigungen und praktische Geräteunterstützung noch zu prüfen. |
 | Wetterort und Winkeländerungen: Prognose erhalten | Einen Wechsel GPS ↔ manueller Wetterort ohne Zurücksetzen von Ausrichtung, Verschattung oder aktiven Solarkreisen ermöglichen. Bei Winkeländerungen nur die betroffene Solarberechnung aktualisieren; gespeicherten Verbrauch und übertragbares Solarwissen weiterverwenden, frühere aufstellungsspezifische Lernstände erhalten und letzte Ergebnisse nachvollziehbar zeigen. | Neue Praxisrückmeldungen am 29.11.2026. Unbeabsichtigtes Zurücksetzen beim Ortswechsel und Nichtauswahl des gespeicherten Modells nach reiner Winkeländerung im Produktionscode reproduziert. Tim hat die Vorschau durch erneutes Einstellen wiederhergestellt. Noch keine veröffentlichte Reparatur. |
 | Eigenes Wetter-Dashboard | Einen eigenen Wetterbereich mit Aktuell, Tagesverlauf, Tagesvorschau, wochenweisem Langzeittrend, 14-Tage-Rückblick und Standort anbieten. Wetterkacheln, einzelne Inhalte, Farben und Anordnung frei gestalten und für Hoch-/Querformat erhalten. | Am 29.11.2026 in der jüngsten anderen AutarPie-Besprechung akzeptiert und hier übernommen. Ergänzt die bereits gesammelten einzeln schaltbaren Wetterfelder und Tages-/Wochenkacheln; noch nicht implementiert. |
 
@@ -1074,6 +1080,87 @@ Ortszuordnung getrennt; erhaltenes Modell, Gas-Untergrenze und gezieltes Nachlad
 Quellpfade gelesen und mit den Rückmeldungen abgeglichen. Noch keine Produktiv-
 codeänderung, neue APK oder Geräteprüfung. Der neue Punkt gehört zur gemeinsamen
 Umfangsauswahl vor dem nächsten Update.
+
+## Verbindliche Ortsregeln und kleine Wetterlücken · Präzisierung 30.11.2026
+
+Aus dem anderen AutarPie-Projektchat wurden am 30.11.2026 folgende spätere
+Festlegungen übernommen. Sie haben Vorrang vor früheren Aussagen über das
+zeitliche Verwerfen eines bereits bestätigten aktuellen Wetterstandorts.
+
+### Bestätigter Standort hat kein Verfallsdatum
+
+- Ein bestätigter aktueller Standort bleibt **zeitlich unbegrenzt aktiv,
+  bis ein anderer Standort bestätigt wird**. Ein alter GPS-Zeitstempel,
+  Neustart oder fehlgeschlagener Abruf macht diese Ortsbestätigung nicht ungültig.
+- Neue oder abweichende GPS-Daten sind mögliche Wechselhinweise. Sie dürfen
+  die ausdrückliche Bestätigung nicht durch eine kurze Gültigkeitsfrist ersetzen.
+  Messzeitpunkt, tatsächliche Messung, angenommener Aufenthalt und bestätigter
+  Wetterort bleiben unterscheidbar. Originale GPS-Aufzeichnungen erhalten.
+- Einen einstellbaren Toleranzradius vorsehen; **10 km ist der vorgeschlagene
+  Anfangswert**, keine heute bereits aktive Einstellung. Innerhalb des Radius
+  keine Rückfrage, bisherigen Wetterstandort beibehalten. Größere Abweichungen
+  als möglichen Wechsel zur Bestätigung anbieten.
+- Bei bestätigtem Wechsel passende neue Wettergrundlagen und Prognosen verwenden.
+  Lernstände, ursprüngliche Messungen und historische Aufstellungen bleiben
+  erhalten. Kein Zurücksetzen der Solarparameter durch bloße Wetterortänderung.
+- Die ältere Kurzlückentoleranz von ungefähr einer Stunde bleibt für nicht
+  anderweitig bestätigte beziehungsweise historische Empfangslücken relevant.
+  Sie ist **kein Ablaufdatum eines bestätigten aktuellen Orts**. Vorläufige
+  Annahmen dürfen weiter berechnet und bei tatsächlichem Korrekturbedarf
+  mit der bestehenden Ja-/Nein-Frage berichtigt werden.
+
+### Zentrale fragt ausdrücklich freigegebene Anzeigen nach frischer Position
+
+- Ausschließlich **auf Anforderung der Zentrale** und über den lokalen
+  Anlagenverbund darf ein dafür ausdrücklich freigegebenes Anzeigehandy
+  eine aktuelle Standortmessung liefern. Kein dauerhaftes oder ungefragtes
+  Standorttracking der Anzeigen einführen.
+- Nur tatsächlich frisch für die Anfrage gemessene Positionen akzeptieren,
+  keine zwischengespeicherten alten Handypositionen. Anfragebezug, Messzeitpunkt,
+  Alter und Genauigkeit nachvollziehbar prüfen; eine erst jetzt empfangene
+  Antwort ist nicht automatisch eine frische Messung.
+- Freigabe und erreichbare Unterstützung je Anzeige berücksichtigen.
+  Android-Berechtigungen, Hintergrund-/Vordergrundverhalten und Timeout sind
+  noch technisch und an den beteiligten Geräten zu prüfen; konkrete bereits
+  vorhandene Berechtigungsdialoge nicht behaupten.
+- Bei fehlender Freigabe, fehlgeschlagener Messung, unzureichender Qualität,
+  Offlinebetrieb oder Zeitüberschreitung den bestätigten Standort beibehalten.
+  Eine Handyposition ist ein Vorschlag nach den Orts-/Radiusregeln, keine
+  ungeprüfte Bestätigung des tatsächlichen Wohnwagenstandorts.
+
+### Kleine Wetterlücken dürfen eine brauchbare Prognose nicht blockieren
+
+- Neue Rückmeldung: Wettergrundlagen werden trotz vorhandener Daten erneut als
+  unvollständig bewertet; „Wetter ergänzen“ hilft nicht zuverlässig und die
+  Gasprognose fällt auf einen Ersatzwert zurück.
+- Kleine fehlende Zeitanteile sollen eine ansonsten geeignete Wettergrundlage
+  beziehungsweise ein bestehendes gelerntes Modell nicht pauschal unbrauchbar
+  machen. Die genannte Größenordnung von etwa 0,1 Stunden ist ein Fehlerbeispiel,
+  kein allgemeiner zulässiger Nullverbrauch und kein Zeitfenster für GPS-Frische.
+- **95 % Abdeckung war ein vorgeschlagener Richtwert**, keine abschließend
+  festgelegte universelle Grenze. Lage und Dauer der Lücken sowie Verwendbarkeit
+  für die konkrete Rechnung prüfen; fehlende Werte weiter kennzeichnen.
+  Historische Lerngrundlage, neue Prognoseabdeckung und aktueller Wetterort
+  getrennt bewerten.
+- Vorhandene geeignete Faktoren und Ergebnisse weiterverwenden. Fehlende
+  Wetterstunden gezielt ergänzen; vertretbare Überbrückungen als Schätzung
+  ausweisen und Unsicherheit berücksichtigen. Keine fehlenden Wetterwerte als
+  null setzen oder vollständig gemessen nennen.
+- Fachlich relevante Änderungen nach bestätigter Orts-/Wetterkorrektur nur für
+  betroffene Zeiträume nachführen. Kleine Lücken nicht als Anlass verwenden,
+  die gesamte Mess- oder Lernhistorie erneut auszuwerten.
+
+### Prüfbedarf und Status
+
+Bestätigung über Neustart und beliebig lange Empfangspause erhalten;
+kleine/größere Abweichung an der eingestellten Radiusgrenze; bestätigter Wechsel;
+rohe GPS-Historie und Wetterort sauber unterscheiden; freigegebene/verweigerte
+Anzeige, nur auf Anforderung, frische/alte/ungenaue Antwort und Timeout;
+kleine Wetterlücken gegenüber tatsächlich unzureichender Lerngrundlage;
+erhaltene Faktoren, passender Wetterabruf und konsistente Gasbedarfs-/Reichweitenwerte.
+
+Die ergänzten Festlegungen sind gesammelt, noch nicht implementiert.
+Keine neue APK gebaut oder veröffentlicht.
 
 ## Wetterort-/Winkeländerung entzieht der Vorschau ihre Grundlagen · 29.11.2026
 
