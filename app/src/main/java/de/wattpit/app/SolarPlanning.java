@@ -199,8 +199,8 @@ final class SolarPlanning extends SQLiteOpenHelper {
         if(setupJson.length()>32000||placeJson.length()>2000)throw new IllegalArgumentException("Die Aufstellung ist zu groß.");
         JSONObject clean=checked(new JSONObject(setupJson),repository.equipment()),given=new JSONObject(placeJson);
         android.content.SharedPreferences.Editor edit=repository.prefs.edit().putString("solar-setup-v1",clean.toString());
-        if(given.length()>0){JSONObject place=WeatherClient.checkedPlace(given);if(!place.toString().equals(repository.prefs.getString("weatherPlace","")))edit.putString("weatherPlace",place.toString()).remove("weatherCache").remove("weatherError");}
-        if(!edit.commit())throw new java.io.IOException();SuppliesStore.recordSite(repository);WeatherClient.refresh(repository,true);
+        if(given.length()>0)WeatherClient.storePlace(repository,edit,WeatherClient.checkedPlace(given));
+        if(!edit.commit())throw new java.io.IOException();SuppliesStore.recordSite(repository);WeatherClient.refresh(repository,false);
     }
     private String[] devices()throws JSONException{
         return selectedDevices(repository.configs());

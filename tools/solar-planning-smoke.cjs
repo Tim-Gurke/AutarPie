@@ -41,7 +41,20 @@ function fixture(){
  for(let i=0;i<8;i++){await page.clock.setFixedTime(new Date(now+i*200));await page.evaluate(()=>window.onSolarCompass({heading:0,usable:true,trueNorth:true}));}
  assert.equal(await page.locator('#solarCompassValue').textContent(),'Süd');await page.locator('#solarCompassCapture').click();assert.equal(await roof.locator('[data-solar-direction]').inputValue(),'180');assert.equal(await page.evaluate(()=>window.savedSetup.groups.roof.azimuth),112.5,'capturing is still a draft until explicit save');
  await roof.locator('[data-solar-compass]').click();await page.locator('#solarCompassInside').click();for(let i=0;i<8;i++){await page.clock.setFixedTime(new Date(now+2000+i*200));await page.evaluate(()=>window.onSolarCompass({heading:90,usable:true,trueNorth:false}));}assert.equal(await page.locator('#solarCompassValue').textContent(),'Ost');await page.locator('#solarCompassCapture').click();await page.locator('#solarSetupSave').click();assert.equal(await page.evaluate(()=>window.savedSetup.groups.roof.azimuth),90);
- await page.locator('#solarSetupButton').click();await page.locator('#solarLocate').click();assert.equal(await page.evaluate(()=>window.gpsStarts),1);await page.evaluate(()=>window.onSolarLocation({latitude:48,longitude:8,accuracy:25,time:Date.now()}));assert.equal(await mobile.locator('[data-solar-active]').isChecked(),false);assert.equal(await roof.locator('[data-solar-direction]').inputValue(),'');assert.match(await page.locator('#solarSetupStatus').textContent(),/25 m/);await page.locator('#solarSetupCancel').click();assert.equal(await page.evaluate(()=>window.savedSetup.groups.roof.azimuth),90,'cancel does not apply the new GPS site');
+ await page.locator('#solarSetupButton').click();
+ await mobile.locator('[data-solar-active]').check();
+ await page.locator('#solarLocate').click();
+ assert.equal(await page.evaluate(()=>window.gpsStarts),1);
+ await page.evaluate(()=>window.onSolarLocation({latitude:48,longitude:8,accuracy:25,time:Date.now()}));
+ assert.equal(await mobile.locator('[data-solar-active]').isChecked(),true);
+ assert.equal(await roof.locator('[data-solar-direction]').inputValue(),'90');
+ assert.deepEqual(await roof.locator('[data-shade]').evaluateAll(es=>es.map(e=>e.value)),['2','2','2']);
+ assert.match(await page.locator('#solarSetupStatus').textContent(),/25 m/);
+ await page.locator('#solarNewSite').click();
+ assert.equal(await mobile.locator('[data-solar-active]').isChecked(),false);
+ assert.equal(await roof.locator('[data-solar-direction]').inputValue(),'');
+ await page.locator('#solarSetupCancel').click();
+ assert.equal(await page.evaluate(()=>window.savedSetup.groups.roof.azimuth),90,'cancelling the explicit new setup preserves the saved geometry');
  await autarpieControls.openSettings(page);await page.locator('#solarConsumptionSettings').click();assert.equal(await page.locator('#solarUsageFields').isVisible(),false);await page.locator('#solarUsageMode').selectOption('manual');await page.locator('[data-solar-manual="2"]').fill('800');await page.locator('#solarUsageSave').click();assert.equal(await page.evaluate(()=>window.savedSetup.manual[2]),800);
  // Show complete unknown-safe estimates again before the layout checks.
  await page.evaluate(()=>{window.savedSetup.groups.roof.azimuth=180;window.savedSetup.groups.roof.shade=[0,1,0];window.savedSetup.manual=[600,600,600,600];window.fixture.running=true;window.fixture.devices=[{kind:'shunt',name:'Testshunt',mac:'SYNTHETIC-SHUNT'}];window.fixture.readings=[{kind:'shunt',device:'SYNTHETIC-SHUNT',t:Date.now(),soc:80,voltage:12.8,current:1,power:12.8}];poll();});

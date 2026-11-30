@@ -38,16 +38,29 @@ final class WeatherClient {
         return out;
     }
     static void place(Repository repository,JSONObject input) throws Exception {
-        if(input.optBoolean("off")){repository.prefs.edit().remove("weatherPlace").remove("weatherCache").remove("weatherError").putString("solar-setup-v1",resetSite(repository).toString()).apply();SuppliesStore.recordSite(repository);return;}
-        JSONObject p=checkedPlace(input);
-        android.content.SharedPreferences.Editor edit=repository.prefs.edit().putString("weatherPlace",p.toString()).remove("weatherCache").remove("weatherError");
-        JSONObject old=new JSONObject(repository.prefs.getString("weatherPlace","{}"));
-        if(Math.abs(old.optDouble("latitude",Double.NaN)-p.getDouble("latitude"))>.001||Math.abs(old.optDouble("longitude",Double.NaN)-p.getDouble("longitude"))>.001||old.length()==0)edit.putString("solar-setup-v1",resetSite(repository).toString());
-        edit.apply();SuppliesStore.recordSite(repository);refresh(repository,true);
+        boolean enabled=!input.optBoolean("off");
+        android.content.SharedPreferences.Editor edit=repository.prefs.edit();
+        storePlace(repository,edit,enabled?checkedPlace(input):null);
+        if(!edit.commit())throw new IOException("Wetterort konnte nicht gespeichert werden.");
+        SuppliesStore.recordSite(repository);
+        if(enabled)refresh(repository,false);
     }
-    private static JSONObject resetSite(Repository repository)throws Exception{
-        JSONObject equipment=repository.equipment(),plan=SolarPlanning.checked(new JSONObject(repository.prefs.getString("solar-setup-v1","{}")),equipment);JSONArray groups=equipment.getJSONArray("groups");
-        for(int i=0;i<groups.length();i++){JSONObject g=groups.getJSONObject(i),p=plan.getJSONObject("groups").getJSONObject(g.getString("id"));p.put("azimuth",JSONObject.NULL).put("shade",new JSONArray("[null,null,null]"));if(g.optString("placement").equals("mobile"))p.put("active",false);}return plan;
+    static void storePlace(Repository repo,android.content.SharedPreferences.Editor edit,JSONObject place)throws JSONException{
+        if(place==null){
+            edit.remove("weatherPlace").remove("weatherCache").remove("weatherError").remove("weatherTrend").remove("weatherTrendError");
+            return;
+        }
+        JSONObject previous=new JSONObject(repo.prefs.getString("weatherPlace","{}"));
+        edit.putString("weatherPlace",place.toString());
+        if(previous.optDouble("latitude")!=place.getDouble("latitude")||previous.optDouble("longitude")!=place.getDouble("longitude")){
+            edit.remove("weatherCache").remove("weatherError").remove("weatherTrend").remove("weatherTrendError");
+        }else if(!place.optString("name").equals(previous.optString("name"))){
+            JSONObject cache=new JSONObject(repo.prefs.getString("weatherCache","{}"));
+            if(cache.has("place"))edit.putString("weatherCache",cache.put("place",place).toString());
+            JSONObject trend=new JSONObject(repo.prefs.getString("weatherTrend","{}"));
+            if(previous.toString().equals(trend.optString("placeKey")))
+                edit.putString("weatherTrend",trend.put("place",place).put("placeKey",place.toString()).toString());
+        }
     }
     static JSONObject checkedPlace(JSONObject input)throws Exception{
         double lat=input.getDouble("latitude"),lon=input.getDouble("longitude");String name=input.getString("name").trim();

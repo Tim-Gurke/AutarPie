@@ -8,6 +8,20 @@ import java.util.*;
 /** Replays public Berlin API responses through the production network-response parsers. */
 final class WeatherContractProof {
     private static void check(boolean value,String text){if(!value)throw new AssertionError(text);System.out.println("PASS "+text);}
+    static void weatherPlace(Repository repo)throws Exception{
+        String setup="{\"version\":1,\"groups\":{\"mobile\":{\"active\":true,\"azimuth\":157.5,\"shade\":[0,1,2]}}}";
+        JSONObject original=WeatherClient.checkedPlace(new JSONObject().put("name","Testort").put("latitude",50).put("longitude",10));
+        JSONObject cache=new JSONObject().put("place",original).put("updated",1000);
+        repo.prefs.edit().putString("solar-setup-v1",setup).putString("weatherPlace",original.toString()).putString("weatherCache",cache.toString()).commit();
+        android.content.SharedPreferences.Editor edit=repo.prefs.edit();
+        JSONObject renamed=new JSONObject(original.toString()).put("name","GPS · Testort");
+        WeatherClient.storePlace(repo,edit,renamed);edit.commit();
+        check(new JSONObject(repo.prefs.getString("weatherCache","{}")).getLong("updated")==1000,"a name correction keeps the original weather issue time");
+        edit=repo.prefs.edit();WeatherClient.storePlace(repo,edit,new JSONObject(original.toString()).put("latitude",51));edit.commit();
+        check(!repo.prefs.contains("weatherCache")&&setup.equals(repo.prefs.getString("solar-setup-v1","")),"changing weather coordinates withdraws the other location's forecast and preserves the physical setup");
+        WeatherClient.place(repo,new JSONObject().put("off",true));
+        check(!repo.prefs.contains("weatherPlace")&&setup.equals(repo.prefs.getString("solar-setup-v1","")),"disabling weather keeps the direction, shadow and mobile circuit state");
+    }
     static void run(Path fixtures,Path output)throws Exception{
         JSONObject raw=new JSONObject(Files.readString(fixtures.resolve("berlin-2026-10-24-base.json"))),tilted=new JSONObject(Files.readString(fixtures.resolve("berlin-2026-10-24-tilted.json")));
         JSONObject weather=WeatherClient.timeline(raw).put("place",new JSONObject().put("name","Öffentlicher Testort Berlin").put("latitude",52.52).put("longitude",13.41)).put("updated",Instant.parse("2026-10-24T08:27:00Z").toEpochMilli())

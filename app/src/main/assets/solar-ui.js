@@ -248,9 +248,10 @@
     locate(){this.gather();if(this.a.native?.locateSolarSite){this.status('Standort wird ermittelt …');this.a.native.locateSolarSite();}else this.status('GPS ist in der Android-App verfügbar. Du kannst den Ort manuell suchen.');}
     searchPlace(){this.gather();const query=$('solarPlaceQuery').value.trim();if(query.length<2){this.status('Bitte einen Ort oder eine Postleitzahl eingeben.');return;}if(!this.a.native?.searchSolarPlaces){this.status('Die Ortssuche ist in der Android-App verfügbar.');return;}this.lastQuery=query;$('solarPlaceResults').textContent='Suche …';this.a.native.searchSolarPlaces(query);}
     selectPlace(place,message){
-      this.gather();const old=this.draft.place,changed=!Number.isFinite(old.latitude)||Math.abs(old.latitude-place.latitude)>.001||Math.abs(old.longitude-place.longitude)>.001;
-      if(changed){this.draft.plan=C.newSite(this.draft.plan,this.equipment());this.draft.newSite=true;}
-      this.draft.place={name:place.name,latitude:place.latitude,longitude:place.longitude};this.openSetup(true);this.status(message+(changed?' Richtung und Schatten am neuen Standort bitte prüfen.':''));
+      this.gather();
+      this.draft.place={name:place.name,latitude:place.latitude,longitude:place.longitude};
+      this.openSetup(true);
+      this.status(message);
     }
     openCompass(group){
       this.compassGroup=group;this.compassSamples=[];this.compassOutside=true;this.capturedHeading=null;
