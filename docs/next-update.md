@@ -1,5 +1,12 @@
 # Nächstes gemeinsames AutarPie-Update
 
+**Freigabe 30.11.2026:** Tim hat den vollständig besprochenen Gesamtumfang
+einschließlich APK-Bau und Veröffentlichung ausdrücklich freigegeben.
+Die Umsetzung läuft auf `prepare/3.2.0-20261130`.
+[Arbeitsstand und vollständiger Umfang](update-3.2.0-progress.md).
+Die nachfolgenden historischen Planungs-/Freigabehinweise ersetzen diese
+spätere ausdrückliche Freigabe nicht.
+
 Abgleich am 25.11.2026 mit dem veröffentlichten Stand **3.1.6**
 (`fff10877c42f90e667105b87b31ae58504221b27`). Dies ist die Planung, keine
 Behauptung einer bereits implementierten Korrektur oder neuen Veröffentlichung.
