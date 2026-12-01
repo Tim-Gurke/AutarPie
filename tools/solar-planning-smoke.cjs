@@ -131,6 +131,26 @@ function fixture(){
  assert.match(await page.locator('.ap-week-card').first().textContent(),/2\/7 Tage verfügbar/);
  assert.equal(await page.locator('.ap-week-card meter').count(),4);
  await page.locator('#closeModal').click();
+ await page.evaluate(()=>{
+  fixture.weather.weatherHours=[
+   {t:Date.now()-25*60000,temperature:8,wind:12,gust:28,precipitation:0,cloud:35,code:2},
+   {t:Date.now()+35*60000,temperature:10,wind:14,gust:31,precipitation:0,cloud:32,code:2}
+  ];
+  poll();AutarPieApp.showPage('weather');
+ });
+ assert.equal(await page.locator('#weather .cockpit-tile').count(),6);
+ assert.match(await page.locator('[data-tile="weather-weatherNow"]').textContent(),/8 °C/);
+ assert.equal(await page.locator('[data-tile="weather-weatherHours"] .ap-weather-hour').count(),2);
+ assert.equal(await page.locator('[data-tile="weather-weatherPast"] button[data-weather-past]').count(),14);
+ assert.match(await page.locator('[data-tile="weather-weatherPlace"]').textContent(),/Berlin/);
+ await page.evaluate(()=>AutarPieApp.dashboard.editor('weather-weatherTrend'));
+ await page.getByText('Inhalte der Wochenvorschau',{exact:true}).click();
+ await page.locator('[data-weather-day-field="temperature"]').uncheck();
+ await page.locator('#saveTile').click();
+ await page.evaluate(()=>poll());
+ assert.doesNotMatch(await page.locator('[data-tile="weather-weatherTrend"]').textContent(),/Temperatur Ø/);
+ await page.evaluate(()=>AutarPieApp.showPage('overview'));
+ assert.ok(await page.locator('[data-solar-day="0"]').isVisible());
  // Provider gaps are explicit and cannot be mistaken for missing installation settings.
  await page.evaluate(()=>{const weather=window.fixture.weather,from=weather.windows.find(w=>w.day==='2026-10-25'&&w.slot===0).from;weather.solar[0].values.find(v=>v.t===from+3600000).v=null;poll();});await page.locator('[data-solar-day="1"]').click();assert.match(await page.locator('#modalBody').textContent(),/fehlen Strahlungsdaten/);assert.doesNotMatch(await page.locator('#modalBody').textContent(),/Montagewinkel fehlt|Himmelsrichtung fehlt/);await page.locator('#solarDayRefresh').click();assert.equal(await page.locator('#modal').isVisible(),false);
  await page.evaluate(()=>{const weather=window.fixture.weather;weather.version=4;const index=weather.days.findIndex(d=>d.day==='2026-10-25');weather.days.splice(index+1,0,{...weather.days[index]});weather.windows.push(...weather.windows.filter(w=>w.day==='2026-10-25'));poll();});await page.locator('[data-solar-day="1"]').click();assert.match(await page.locator('#modalBody').textContent(),/Zeitzuordnung.*fehlerhaft/);assert.doesNotMatch(await page.locator('#modalBody').textContent(),/Montagewinkel fehlt|Himmelsrichtung fehlt/);assert.deepEqual(errors,[]);

@@ -20,9 +20,9 @@ Geplante Version: 3.2.0, versionCode 98. Paket bleibt `de.wattpit.app`.
 - [ ] Frische Standortanfrage der Zentrale an ausdrücklich freigegebene Anzeigen.
 - [ ] Echte PV-Eingangsspannung über vollständige Datenkette.
 - [ ] Wettermodellmix mit verfügbarem Mittel und Modellspanne.
-- [ ] Alle Wetterfelder unabhängig wählbar; Tages-/Wochenkacheln getrennt speichern.
+- [x] Tages- und Wocheninhalte unabhängig wählbar und je Kachel gespeichert.
 - [ ] ISO-Kalenderwochen, Diagramme, Skalen und Wochen-Wetterkachel.
-- [ ] Eigenes Wetter-Dashboard: Aktuell, Tagesverlauf, Vorschau, Trend, Rückblick und Standort.
+- [x] Eigenes Wetter-Dashboard: Aktuell, Tagesverlauf, Vorschau, Trend, Rückblick und Standort.
 - [ ] Originalprognosen 14 Tage gewichtet vergleichen; Begrenzungsphasen kennzeichnen.
 - [ ] Sonne als belegbarer Einfluss auf Gas-Heizbedarf; bestehende Kälteuntergrenze erhalten.
 - [ ] 608PD automatisch als Sonderverbrauch/externen Beitrag erfassen; Schnellwahl der Verwendung.
@@ -111,3 +111,16 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
   Konfigurationsprüfung bestanden. Der JVM-LAN-Lauf prüfte den bestehenden
   Datenabgleich. Android-VPN und GPS-Empfang am realen Gerät bleiben
   Praxisprüfungen.
+
+### 01.12.2026 – Wetter-Dashboard
+
+- Das Menü enthält den neuen Bereich Wetter mit sechs frei platzierbaren
+  Kacheln für aktuelles Modellwetter, Tagesverlauf, Tagesvorschau, Wochen,
+  14 Kalendertage Rückblick und Standort. Vorhandene Dashboards und Kurzwahlen
+  werden übernommen. Tages- und Wocheninhalte werden je Kachel gespeichert.
+- Das Wetterpaket enthält kompakte Stundenfelder rund um den aktuellen Tag.
+  Fehlende Messwerte und Modellfelder bleiben offen. Der Rückblick öffnet
+  vorhandene Regler- und SmartShunt-Werte. Der Vergleich mit den ursprünglich
+  ausgegebenen Prognosen samt Abregelung steht weiterhin aus.
+- 396 JavaScript-Tests, Chromium für alle sechs Kacheln und getrennte Auswahl,
+  native Konfigurationsprüfung und Stunden-Vertragstest bestanden.

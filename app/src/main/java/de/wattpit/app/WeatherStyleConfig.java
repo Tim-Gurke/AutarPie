@@ -14,16 +14,17 @@ final class WeatherStyleConfig {
         out.put("colors",colors(input.optJSONObject("colors"),"text","muted","symbol","line","control","selected","solar","battery","extras","track"));
         String[][] types={{"sun","sun"},{"partly","sun","cloud"},{"cloud","cloud"},{"fog","cloud","fog"},{"rain","cloud","rain"},{"snow","cloud","snow"},{"storm","cloud","lightning"},{"unknown","unknown"}};
         JSONObject given=input.optJSONObject("icons"),icons=out.getJSONObject("icons");if(given!=null)for(String[] type:types){JSONObject parts=colors(given.optJSONObject(type[0]),java.util.Arrays.copyOfRange(type,1,type.length));if(parts.length()>0)icons.put(type[0],parts);}
-        JSONArray fields=input.optJSONArray("dayFields");
-        if(fields!=null){
-            java.util.Set<String> selected=new java.util.HashSet<>();
-            for(int i=0;i<fields.length();i++)selected.add(fields.optString(i));
-            JSONArray valid=new JSONArray();
-            for(String key:new String[]{"symbol","sun","temperatureMin","temperatureMax","temperature","cloud","precipitation","wind","gust","solar","battery","extras"}){
-                if(selected.contains(key))valid.put(key);
-            }
-            out.put("dayFields",valid);
-        }
+        checkedFields(input,out,"dayFields","symbol","sun","temperatureMin","temperatureMax","temperature","cloud","precipitation","wind","gust","solar","battery","extras");
+        checkedFields(input,out,"weekFields","temperature","rain","solar","cloud");
         return out;
+    }
+    private static void checkedFields(JSONObject in,JSONObject out,String field,String... keys)throws JSONException{
+        JSONArray fields=in.optJSONArray(field);
+        if(fields==null)return;
+        java.util.Set<String> selected=new java.util.HashSet<>();
+        for(int i=0;i<fields.length();i++)selected.add(fields.optString(i));
+        JSONArray valid=new JSONArray();
+        for(String key:keys)if(selected.contains(key))valid.put(key);
+        out.put(field,valid);
     }
 }

@@ -80,7 +80,7 @@ test('relay mode uses the retained reference and never treats coil power as meas
 });
 test('the shipped default is presentation only and covers every standard dashboard',()=>{
  const p=require('../app/src/main/assets/ui-preset.json');assert.deepEqual(Object.keys(p).sort(),['appearance','dashboard','ownColors','settings','version','viewSettings','workspace'].sort());
- assert.equal(p.dashboard.tiles.length,21);assert.equal(p.viewSettings.displayScale,75);assert.equal(A.normalize(p.workspace,p.dashboard).pages.length,8);
+ assert.equal(p.dashboard.tiles.length,21);assert.equal(p.viewSettings.displayScale,75);assert.equal(A.normalize(p.workspace,p.dashboard).pages.length,A.PAGES.length);
  assert.doesNotMatch(JSON.stringify(p),/([0-9A-F]{2}:){5}[0-9A-F]{2}/i);
  for(const page of p.workspace.pages){const clean=D.normalize(page.board);for(const tile of clean.tiles)assert.equal(tile.device,'');}
 });

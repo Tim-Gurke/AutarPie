@@ -10,3 +10,12 @@
 .ap-week-value{margin-block:.65rem}
 .ap-week-value dd{margin:0}
 .ap-week-value meter,.ap-week-value small{display:block;width:100%}
+
+.ap-weather-widget{height:100%;min-width:0;overflow:auto;color:var(--weather-text,var(--text))}
+.ap-weather-widget h3,.ap-weather-widget p,.ap-weather-widget dl{margin:.25rem 0}
+.ap-weather-widget dd{margin:0}
+.ap-weather-hour-values{display:flex;flex-wrap:wrap;gap:.45rem 1rem}
+.ap-weather-hour{flex:0 0 max-content;padding:.4rem .7rem;scroll-snap-align:start}
+.ap-weather-hour span{display:block}
+.ap-weather-widget svg.weather-symbol{width:26px;height:26px;vertical-align:middle}
+.ap-weather-widget .ap-week-card{padding:.5rem;flex-basis:min(72vw,230px)}

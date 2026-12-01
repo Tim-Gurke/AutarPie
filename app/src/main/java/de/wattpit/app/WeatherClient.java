@@ -78,7 +78,7 @@ final class WeatherClient {
         long age=now-cache.optLong("updated");
         return old!=null&&old.optDouble("latitude")==place.optDouble("latitude")&&old.optDouble("longitude")==place.optDouble("longitude")&&
             age>=0&&age<6*3600000L&&cache.optInt("version")==5&&cache.optInt("forecastDays")>=16&&
-            cache.optInt("pastDays",7)>=pastDays&&cache.optJSONArray("hours")!=null&&cache.optJSONArray("days")!=null;
+            cache.optInt("pastDays",7)>=pastDays&&cache.optJSONArray("hours")!=null&&cache.optJSONArray("days")!=null&&cache.optJSONArray("weatherHours")!=null;
     }
     static void refresh(Repository repository,boolean force){
         String place=repository.prefs.getString("weatherPlace","");if(place.isEmpty()||!BUSY.compareAndSet(false,true))return;
@@ -87,12 +87,12 @@ final class WeatherClient {
         NETWORK.execute(()->{
             try {
                 JSONObject cached=new JSONObject(repository.prefs.getString("weatherCache","{}"));
-                int pastDays=pastDays(repository.prefs.getLong("planningWeatherSince",0),System.currentTimeMillis(),cached.optString("timezone","Europe/Berlin"));
+                int pastDays=Math.max(14,pastDays(repository.prefs.getLong("planningWeatherSince",0),System.currentTimeMillis(),cached.optString("timezone","Europe/Berlin")));
                 if(!force&&current(cached,signature,pastDays,repository.prefs.getString("weatherError",""),System.currentTimeMillis()))return;
                 JSONObject p=new JSONObject(place);long updated=System.currentTimeMillis();
                 String base="https://api.open-meteo.com/v1/forecast?latitude="+p.getDouble("latitude")+"&longitude="+p.getDouble("longitude")+"&forecast_days=16&past_days="+pastDays+"&timeformat=unixtime&timezone=auto";
                 boolean reuse=!force&&reusableTimeline(cached,p,pastDays,updated);
-                JSONObject cache=reuse?cached:timeline(get(base+"&daily=weather_code,sunshine_duration,sunrise,sunset,shortwave_radiation_sum,temperature_2m_mean,temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max&hourly=shortwave_radiation,sunshine_duration,cloud_cover")).put("forecastDays",16).put("updated",updated).put("pastDays",pastDays);
+                JSONObject cache=reuse?cached:timeline(get(base+"&daily=weather_code,sunshine_duration,sunrise,sunset,shortwave_radiation_sum,temperature_2m_mean,temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max&hourly=shortwave_radiation,sunshine_duration,cloud_cover,temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code"),updated).put("forecastDays",16).put("updated",updated).put("pastDays",pastDays);
                 java.util.LinkedHashMap<String,JSONObject> byGeometry=new java.util.LinkedHashMap<>();
                 JSONArray previous=reuse?cache.optJSONArray("solar"):null;
                 if(previous!=null)for(int i=0;i<previous.length();i++){
@@ -142,10 +142,14 @@ final class WeatherClient {
     }
     /** Same parser for live responses and recorded public API contract checks. */
     static JSONObject timeline(JSONObject result)throws Exception{
+        return timeline(result,0);
+    }
+    static JSONObject timeline(JSONObject result,long now)throws Exception{
         JSONObject daily=result.getJSONObject("daily"),hourly=result.getJSONObject("hourly");
         java.time.ZoneId zone=java.time.ZoneId.of(result.getString("timezone"));int offset=result.getInt("utc_offset_seconds");
         JSONArray dates=daily.getJSONArray("time"),codes=daily.getJSONArray("weather_code"),sun=daily.getJSONArray("sunshine_duration"),days=new JSONArray(),windows=new JSONArray(),hours=new JSONArray();
         final long hour=3600000L;
+        JSONArray weatherHours=new JSONArray();
         java.util.Map<Long,Double> cloudByHour=new java.util.HashMap<>();
         JSONArray times=hourly.getJSONArray("time"),cloud=hourly.optJSONArray("cloud_cover");
         for(int i=0;i<times.length();i++){
@@ -153,6 +157,17 @@ final class WeatherClient {
             hours.put(new JSONObject().put("t",time).put("ghi",finiteAt(hourly.optJSONArray("shortwave_radiation"),i,1)).put("sun",finiteAt(hourly.optJSONArray("sunshine_duration"),i,1)));
             double cover=cloud==null?Double.NaN:cloud.optDouble(i,Double.NaN);
             if(Double.isFinite(cover)&&cover>=0&&cover<=100)cloudByHour.put(time,cover);
+            if(now>0&&time>=now-24*hour&&time<now+48*hour){
+                JSONArray temperature=hourly.optJSONArray("temperature_2m");
+                double degrees=temperature==null?Double.NaN:temperature.optDouble(i,Double.NaN);
+                weatherHours.put(new JSONObject().put("t",time)
+                    .put("temperature",Double.isFinite(degrees)&&degrees>=-90&&degrees<=65?degrees:JSONObject.NULL)
+                    .put("cloud",cloudByHour.containsKey(time)?cover:JSONObject.NULL)
+                    .put("precipitation",finiteAt(hourly.optJSONArray("precipitation"),i,1))
+                    .put("wind",finiteAt(hourly.optJSONArray("wind_speed_10m"),i,1))
+                    .put("gust",finiteAt(hourly.optJSONArray("wind_gusts_10m"),i,1))
+                    .put("code",finiteAt(hourly.optJSONArray("weather_code"),i,1)));
+            }
         }
         LocalDate previous=null;
         for(int i=0;i<dates.length();i++){
@@ -174,7 +189,7 @@ final class WeatherClient {
             day.put("cloud",samples>0&&samples*hour==bounds[3]-bounds[0]?sum/samples:JSONObject.NULL);
         }
         if(days.length()==0)throw new IOException();
-        return new JSONObject().put("version",5).put("timezone",zone.getId()).put("utcOffsetSeconds",offset).put("days",days).put("windows",windows).put("hours",hours);
+        return new JSONObject().put("version",5).put("timezone",zone.getId()).put("utcOffsetSeconds",offset).put("days",days).put("windows",windows).put("hours",hours).put("weatherHours",weatherHours);
     }
     private static Object finiteAt(JSONArray values,int index,double divisor){
         if(values==null||values.isNull(index))return JSONObject.NULL;double value=values.optDouble(index,Double.NaN);return Double.isFinite(value)&&value>=0?value/divisor:JSONObject.NULL;

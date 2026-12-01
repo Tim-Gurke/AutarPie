@@ -49,6 +49,15 @@ final class WeatherContractProof {
         JSONObject details=WeatherClient.timeline(extended).getJSONArray("days").getJSONObject(index);
         check(details.getDouble("precipitation")==0&&details.getDouble("wind")==25&&details.getDouble("gust")==48,"zero precipitation, steady wind and gusts remain distinct");
         check(details.getDouble("cloud")==28,"cloud cover weights every real hour of the autumn day");
+        extendedHourly.put("temperature_2m",new JSONArray().put(missingCloud,-2.5));
+        extendedHourly.put("wind_speed_10m",new JSONArray().put(missingCloud,12));
+        extendedHourly.put("wind_gusts_10m",new JSONArray().put(missingCloud,29));
+        JSONArray localHours=WeatherClient.timeline(extended,from).getJSONArray("weatherHours");
+        JSONObject localHour=null;
+        for(int i=0;i<localHours.length();i++)if(localHours.getJSONObject(i).getLong("t")==from)localHour=localHours.getJSONObject(i);
+        check(localHours.length()<=72&&localHour!=null&&localHour.getDouble("temperature")==-2.5&&localHour.getDouble("wind")==12&&localHour.getDouble("gust")==29,
+            "compact local-hour payload keeps signed temperature and separates wind from gusts");
+
         cloud.put(missingCloud,JSONObject.NULL);
         check(WeatherClient.timeline(extended).getJSONArray("days").getJSONObject(index).isNull("cloud"),"incomplete hourly cloud cover cannot imply a full-day average");
         // Keep failures explicit rather than accepting duplicate or skipped provider labels.

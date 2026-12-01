@@ -5,7 +5,7 @@
   const finite=v=>v!==null&&v!==''&&Number.isFinite(Number(v));
   const limit=(v,f,a,b)=>finite(v)?Math.max(a,Math.min(b,Number(v))):f;
   const CATEGORIES={gas:{name:'Gas',color:'#d3aa32'},water:{name:'Wasser',color:'#529ddd'},solar:{name:'Solar',color:'#eea34d'},calculated:{name:'Berechnete Werte',color:'#64bd8d'},model:{name:'Modellbau',color:'#b080d8'},scooter:{name:'E-Scooter',color:'#56bdb5'},storage:{name:'Batterie / Speicher',color:'#949edb'},system:{name:'Geräte / System',color:'#99a9bb'}};
-  const PAGES=[['overview','Übersicht'],['storage','E-Scooter'],['solar','Solar & Speicher'],['supplies','Gas / Wasser'],['model','Modellbau'],['history','Verlauf'],['devices','Geräte'],['settings','Einstellungen']];
+  const PAGES=[['overview','Übersicht'],['storage','E-Scooter'],['solar','Solar & Speicher'],['weather','Wetter'],['supplies','Gas / Wasser'],['model','Modellbau'],['history','Verlauf'],['devices','Geräte'],['settings','Einstellungen']];
   const key=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id);
   function surface(x={},fallback={mode:'solid',first:'#142236',second:'#263a50',angle:135}){return {mode:x.mode==='gradient'?'gradient':x.mode==='solid'?'solid':fallback.mode,first:hex(x.first,fallback.first),second:hex(x.second,fallback.second),angle:limit(x.angle,fallback.angle,0,360)};}
   function surfaceCss(s){s=surface(s);return s.mode==='gradient'?`linear-gradient(${s.angle}deg,${s.first},${s.second})`:s.first;}
@@ -30,11 +30,11 @@
   function pageAppearance(global,page){const a=appearance(global),d=dashboardDesign(page?.design);if(!d.enabled)return a;for(const k of ['app','tile','accent'])if(d[k])a[k]=d[k];if(d.app||d.tile)a.customSurfaces=true;if(d.value){a.colors=Object.fromEntries(Object.keys(a.colors).map(k=>[k,d.value]));a.metricColors={};}return a;}
   function normalize(x={},legacy={}){
     const pages=PAGES.map(([id,name])=>({id,name,builtin:true,board:x.pages?.find(p=>p.id===id)?.board|| (id==='overview'?legacy:null),design:dashboardDesign(x.pages?.find(p=>p.id===id)?.design)}));
-    for(const p of x.pages||[])if(!PAGES.some(([id])=>id===p.id)&&key(p.id)&&typeof p.name==='string'&&p.name.trim()&&!pages.some(q=>q.id===p.id)&&pages.length<40)pages.push({id:p.id,name:p.name.trim().slice(0,60),builtin:false,board:p.board||null,design:dashboardDesign(p.design)});
+    for(const p of x.pages||[])if(!PAGES.some(([id])=>id===p.id)&&key(p.id)&&typeof p.name==='string'&&p.name.trim()&&!pages.some(q=>q.id===p.id)&&pages.length<41)pages.push({id:p.id,name:p.name.trim().slice(0,60),builtin:false,board:p.board||null,design:dashboardDesign(p.design)});
     const ids=new Set(pages.map(p=>p.id)),navigation=Array.isArray(x.navigation)?[...new Set(x.navigation.filter(id=>ids.has(id)))]:['overview','storage','supplies','history'];
     return {version:1,pages,navigation};
   }
-  function createPage(workspace,name,board,id){if(!key(id)||workspace.pages.some(p=>p.id===id)||!String(name).trim()||workspace.pages.length>=40)throw Error('Bitte einen eindeutigen Namen für das Dashboard wählen.');return normalize({...workspace,pages:[...workspace.pages,{id,name:String(name).trim().slice(0,60),board:clone(board)}]});}
+  function createPage(workspace,name,board,id){if(!key(id)||workspace.pages.some(p=>p.id===id)||!String(name).trim()||workspace.pages.length>=41)throw Error('Bitte einen eindeutigen Namen für das Dashboard wählen.');return normalize({...workspace,pages:[...workspace.pages,{id,name:String(name).trim().slice(0,60),board:clone(board)}]});}
   function deletePage(w,id){if(w.pages.find(p=>p.id===id)?.builtin)throw Error('Dieser Bereich bleibt erhalten. Du kannst seine Kurzwahl entfernen.');return normalize({...w,pages:w.pages.filter(p=>p.id!==id),navigation:w.navigation.filter(p=>p!==id)});}
   function chargeSettings(x={}){return {enabled:x.enabled===true,mode:['live','forecast','both'].includes(x.mode)?x.mode:'both',target:limit(x.target,85,1,100),reserve:limit(x.reserve,35,0,100),houseTarget:limit(x.houseTarget,100,0,100),forecastReserveWh:limit(x.forecastReserveWh,300,0,100000),startW:limit(x.startW,150,0,10000),stopW:limit(x.stopW,100,0,10000),delaySeconds:limit(x.delaySeconds,120,0,3600),powerW:limit(x.powerW,140,1,5000),efficiency:limit(x.efficiency,.9,.1,1)};}
   function chargeDecision(settings,input={},state={},now=Date.now()){

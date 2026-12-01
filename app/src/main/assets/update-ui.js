@@ -113,25 +113,100 @@
  const trendCard=document.createElement('article');trendCard.className='card';trendCard.innerHTML='<h2>Wettertrend</h2><label class="check-field"><input id="apWeatherTrendEnabled" type="checkbox">Wettertrend anzeigen · bis zu 46 Tage</label><p class="muted">Optionaler Langfristtrend mit erhöhter Unsicherheit. Normale Vorschau und Rückblick bleiben erhalten.</p>';ui.group('solar').append(trendCard);
  $('apWeatherTrendEnabled').checked=localStorage.getItem('autarpie-weather-trend-v1')==='true';$('apWeatherTrendEnabled').onchange=()=>{localStorage.setItem('autarpie-weather-trend-v1',String($('apWeatherTrendEnabled').checked));persistLocal();renderTrendButton(true);};
  let trendRequested=0;
- function renderTrendButton(force=false){const enabled=$('apWeatherTrendEnabled')?.checked;if(!enabled){$('apWeatherTrend')?.remove();return;}if(!$('apWeatherTrend')){const b=document.createElement('button');b.id='apWeatherTrend';b.className='quiet';b.textContent='Wettertrend';b.onclick=showTrend;$('weatherPeriod').after(b);}const cached=app.snapshot.weatherTrend,now=Date.now();if((force||now-trendRequested>300000)&&(!cached?.updated||now-cached.updated>24*3600000)){trendRequested=now;Promise.resolve(app.native?.requestWeatherTrend?.()).then(e=>{if(e)app.toast(e);}).catch(()=>{});}}
- function showTrend(){
-  const trend=app.snapshot.weatherTrend||{},weeks=U.forecastWeeks(trend.data?.daily);
-  const fields={temperature:['Temperatur','°C'],rain:['Niederschlag','mm/Tag'],solar:['Strahlung','MJ/m²/Tag'],cloud:['Bewölkung','%']};
-  const ranges=Object.fromEntries(Object.keys(fields).map(key=>{
+ function requestTrend(force=false){
+  const cached=app.snapshot.weatherTrend,now=Date.now();
+  if(!app.snapshot.settings?.weatherPlace?.name)return;
+  if((force||now-trendRequested>300000)&&(!cached?.updated||now-cached.updated>24*3600000)){
+   trendRequested=now;
+   Promise.resolve(app.native?.requestWeatherTrend?.()).then(e=>{if(e&&force)app.toast(e);}).catch(()=>{});
+  }
+ }
+ function renderTrendButton(force=false){
+  if(!$('apWeatherTrendEnabled')?.checked){$('apWeatherTrend')?.remove();return;}
+  if(!$('apWeatherTrend')){
+   const b=document.createElement('button');b.id='apWeatherTrend';b.className='quiet';b.textContent='Wettertrend';
+   b.onclick=()=>showTrend();$('weatherPeriod').after(b);
+  }
+  requestTrend(force);
+ }
+ const trendFields={temperature:['Temperatur','°C'],rain:['Niederschlag','mm/Tag'],solar:['Strahlung','MJ/m²/Tag'],cloud:['Bewölkung','%']};
+ const localShort=date=>new Date(date+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
+ function trendMarkup(snapshot,selection){
+  const trend=snapshot.weatherTrend||{},weeks=U.forecastWeeks(trend.data?.daily);
+  const fields=(window.WattWeatherStyle?.weekFields(selection)||Object.keys(trendFields)).map(key=>[key,trendFields[key]]);
+  const ranges=Object.fromEntries(fields.map(([key])=>{
    const values=weeks.map(w=>w.metrics[key].mean).filter(Number.isFinite);
    return [key,[Math.floor(Math.min(0,...values)),Math.ceil(Math.max(1,...values))]];
   }));
   const n=value=>value.toLocaleString('de-DE',{maximumFractionDigits:1});
-  const short=date=>new Date(date+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
   const cards=weeks.map(w=>{
-   const metrics=Object.entries(fields).map(([key,[label,unit]])=>{
+   const metrics=fields.map(([key,[label,unit]])=>{
     const {mean,days}=w.metrics[key],[min,max]=ranges[key];
     return `<div class="ap-week-value"><dt>${label} Ø</dt><dd>${mean===null?'Keine Daten':`${n(mean)} ${unit} · ${days}/7 Tage <meter min="${min}" max="${max}" value="${mean}" aria-label="${label} im Wochenvergleich"></meter><small>${n(min)} bis ${n(max)} ${unit}</small>`}</dd></div>`;
    }).join('');
-   return `<article class="card ap-week-card"><h3>KW ${w.week} / ${w.year}</h3><p>${short(w.from)} – ${short(w.to)} · ${w.days}/7 Tage verfügbar</p><dl>${metrics}</dl></article>`;
+   return `<article class="card ap-week-card"><h3>KW ${w.week} / ${w.year}</h3><p>${localShort(w.from)} – ${localShort(w.to)} · ${w.days}/7 Tage verfügbar</p><dl>${metrics}</dl></article>`;
   }).join('');
-  app.openModal('Langfristtrend · erhöhte Unsicherheit',`<p>${esc(trend.source||'Open-Meteo · ECMWF EC46')}${trend.updated?' · Stand '+esc(new Date(trend.updated).toLocaleString('de-DE')):''}</p><p class="muted">Kalenderwochen von Montag bis Sonntag. Die Mittelwerte beziehen sich auf die verfügbaren Tage.</p>${app.snapshot.weatherTrendError?`<p class="form-error">${esc(app.snapshot.weatherTrendError)}</p>`:''}${trend.updated&&Date.now()-trend.updated>48*3600000?'<p class="form-error">Datenstand veraltet.</p>':''}${cards?`<div class="ap-week-scroller" tabindex="0" aria-label="Kalenderwochen">${cards}</div>`:'<p class="muted">Trenddaten werden angefordert. Bei erreichbarer Zentrale und Internetverbindung später erneut öffnen.</p>'}`);
+  return `<p>${esc(trend.source||'Open-Meteo · ECMWF EC46')}${trend.updated?' · Stand '+esc(new Date(trend.updated).toLocaleString('de-DE')):''}</p>${snapshot.weatherTrendError?`<p class="form-error">${esc(snapshot.weatherTrendError)}</p>`:''}${trend.updated&&Date.now()-trend.updated>48*3600000?'<p class="form-error">Datenstand veraltet.</p>':''}${cards?`<div class="ap-week-scroller" tabindex="0" aria-label="Kalenderwochen">${cards}</div>`:'<p class="muted">Trend noch nicht verfügbar. Wetterort, Zentrale und Internetverbindung prüfen.</p>'}`;
  }
+ function showTrend(selection){
+  requestTrend(true);
+  app.openModal('Langfristtrend · erhöhte Unsicherheit',`<p class="muted">Kalenderwochen von Montag bis Sonntag. Die Mittelwerte beziehen sich auf die verfügbaren Tage.</p>${trendMarkup(app.snapshot,selection)}`);
+ }
+ const hourlyFields={temperature:['Temperatur','°C'],cloud:['Wolken','%'],precipitation:['Regen','mm'],wind:['Wind','km/h'],gust:['Böen','km/h']};
+ const weatherTime=(time,zone)=>new Date(time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:zone||undefined});
+ const dayAt=(now,zone)=>window.WattSolarCore.stamp(now,zone)?.day;
+ function hourValues(row){
+  return Object.entries(hourlyFields).map(([key,[name,unit]])=>`<dl><dt>${name}</dt><dd>${pastValue(row[key],unit)}</dd></dl>`).join('');
+ }
+ function recentWeather(weather,now){
+  return (weather.weatherHours||[]).filter(row=>row.t<=now&&now-row.t<3600000).at(-1);
+ }
+ function previousWeather(weather,now){
+  const today=dayAt(now,weather.timezone);
+  if(!today)return [];
+  const available=new Map((weather.days||[]).map(day=>[day.day,day]));
+  return Array.from({length:14},(_,index)=>{
+   const date=new Date(Date.parse(today+'T12:00:00Z')-(index+1)*86400000).toISOString().slice(0,10);
+   return available.get(date)||{day:date};
+  });
+ }
+ window.AutarPieWeatherWidgets={render(host,tile,snapshot){
+  const {metric,weatherStyle}=tile,weather=snapshot.weather||{},now=Date.now(),zone=weather.timezone;
+  const place=snapshot.settings?.weatherPlace;
+  const today=metric==='weatherHours'?dayAt(now,zone):null;
+  const hours=today?(weather.weatherHours||[]).filter(row=>dayAt(row.t,zone)===today):[];
+  const recent=metric==='weatherNow'?recentWeather(weather,now):null,past=metric==='weatherPast'?previousWeather(weather,now):[];
+  if(metric==='weatherTrend')requestTrend();
+  const values={weatherNow:[recent,weather.updated],weatherHours:hours,weatherTrend:[snapshot.weatherTrend,snapshot.weatherTrendError,weatherStyle?.weekFields],weatherPast:[past,snapshot.solarDaily],weatherPlace:place};
+  const key=JSON.stringify([tile.id,values[metric],snapshot.weatherError]);
+  if(host.dataset.render===key)return;
+  host.dataset.render=key;
+  switch(metric){
+   case 'weatherNow':
+    host.innerHTML=recent?`<p>${solar.a.symbol(recent.code)} Ortszeit ${esc(weatherTime(recent.t,zone))} · Modellwert</p><div class="ap-weather-hour-values">${hourValues(recent)}</div>`:'<p class="muted">Keine aktuellen Wetterwerte verfügbar.</p>';
+    break;
+   case 'weatherHours':
+    host.innerHTML=hours.length?`<div class="ap-week-scroller" tabindex="0" aria-label="Wetterstunden">${hours.map(row=>`<article class="ap-weather-hour"><h3>${esc(weatherTime(row.t,zone))}</h3>${hourValues(row)}</article>`).join('')}</div>`:'<p class="muted">Keine stündlichen Wetterwerte für heute verfügbar.</p>';
+    break;
+   case 'weatherTrend':
+    host.innerHTML=trendMarkup(snapshot,weatherStyle?.weekFields)+'<button class="quiet" data-weather-open>Trend öffnen</button>';
+    host.querySelector('[data-weather-open]').onclick=()=>showTrend(weatherStyle?.weekFields);
+    break;
+   case 'weatherPast':
+    host.innerHTML=past.length?`<div class="ap-week-scroller" tabindex="0" aria-label="Vergangene Kalendertage">${past.map((day,index)=>{
+     const yieldWh=(snapshot.solarDaily||[]).find(row=>row.day===day.day)?.['Yield(Wh)'];
+     return `<button class="ap-weather-hour quiet" data-weather-past="${index}">${esc(localShort(day.day))}${solar.a.symbol(window.WattSolarCore.sunshineCode(day))}<span>Solar ${pastValue(yieldWh,'Wh')}</span></button>`;
+    }).join('')}</div>`:'<p class="muted">Rückblick braucht einen Wetterort.</p>';
+    host.querySelectorAll('[data-weather-past]').forEach(button=>button.onclick=()=>{
+     pastDay=past[Number(button.dataset.weatherPast)];pastContext=window.WattWeatherStyleUI?.capture();
+     showPastDay(pastDay);
+    });
+    break;
+   case 'weatherPlace':
+    host.innerHTML=`<p>${esc(place?.name||'Kein Wetterort gewählt')}</p><button class="quiet" data-weather-open>Wetterort wählen</button>`;
+    host.querySelector('[data-weather-open]').onclick=()=>solar.openSetup();
+  }
+ }};
  const setup=solar.openSetup.bind(solar);solar.openSetup=function(...args){setup(...args);const overview=document.createElement('section');overview.id='apSolarTopology';overview.className='ap-topology';$('solarHardware').before(overview);const paint=()=>{try{this.a.equipment.gather();renderTopology(this.a.equipment.draft);}catch(e){overview.textContent='Zuordnung noch unvollständig: '+e.message;}};$('solarGroupRows').addEventListener('input',paint);$('solarGroupRows').addEventListener('change',paint);paint();};
  function renderTopology(equipment){const host=$('apSolarTopology');if(!host)return;const controllers=new Map();for(const g of equipment.groups||[]){const key=g.electrical?.regulator||g.id,list=controllers.get(key)||[];list.push(g);controllers.set(key,list);}host.innerHTML='<h3>Module → Regler → Batterie</h3>'+[...controllers].map(([key,groups])=>{const count=groups.reduce((n,g)=>n+Number(g.count),0),wp=groups.reduce((n,g)=>n+Number(g.count)*Number(g.watts),0),voltage=app.reading('shunt')?.voltage||groups[0].electrical?.systemVoltage||12.8,limits=groups.flatMap(g=>[g.electrical?.maxChargeA?g.electrical.maxChargeA*voltage:Infinity,g.electrical?.maxPower||Infinity]),limit=Math.min(...limits);return `<article><div class="ap-topology-modules">${groups.map(g=>{const series=Number(g.electrical?.series),parallel=series>0?Number(g.count)/series:null;return `<div><strong>${esc(g.label)}</strong><p>${esc(g.count)} × ${esc(g.watts)} Wp</p><small>${series&&Number.isInteger(parallel)?`${parallel} parallele Stränge · je ${series} Modul${series===1?'':'e'} in Reihe`:'Verschaltung noch festlegen'}</small></div>`;}).join('')}</div><div class="ap-topology-controller">↓ ${esc(groups[0].electrical?.regulator||groups[0].controller||'Regler noch benennen')} ↓</div><p><strong>${count} Module an 1 Regler · ${wp} Wp</strong><br>${Number.isFinite(limit)?'Gemeinsame Ausgangsgrenze ≈ '+Math.round(limit)+' W bei '+voltage.toLocaleString('de-DE',{maximumFractionDigits:2})+' V':'Reglerbegrenzung noch eintragen'}</p></article>`;}).join('');}
  decorateWeather(0,false);renderTrendButton();

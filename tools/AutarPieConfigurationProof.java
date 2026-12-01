@@ -16,6 +16,12 @@ public final class AutarPieConfigurationProof {
         JSONObject weatherBoard=new JSONObject(board.toString());weatherBoard.getJSONArray("tiles").put(weather);
         JSONObject restored=ConfigurationBackup.dashboard(new JSONObject(weatherBoard.toString()));
         check(restored.getJSONArray("tiles").getJSONObject(restored.getJSONArray("tiles").length()-1).getJSONObject("weatherStyle").toString().equals(weather.getJSONObject("weatherStyle").toString()),"portable dashboard validation preserves independent sun, cloud and text colors");
+        JSONObject trend=new JSONObject().put("id","weather-trend-test").put("metric","weatherTrend")
+            .put("weatherStyle",new JSONObject().put("weekFields",new JSONArray().put("rain").put("bogus")));
+        JSONObject trendBoard=new JSONObject(board.toString());trendBoard.getJSONArray("tiles").put(trend);
+        JSONArray trendTiles=ConfigurationBackup.dashboard(trendBoard).getJSONArray("tiles");
+        check(trendTiles.getJSONObject(trendTiles.length()-1).getJSONObject("weatherStyle").getJSONArray("weekFields").toString().equals("[\"rain\"]"),
+            "weekly weather fields survive native validation independently of daily settings");
         JSONObject solarBoard=new JSONObject(weatherBoard.toString());solarBoard.getJSONArray("tiles").getJSONObject(solarBoard.getJSONArray("tiles").length()-1).getJSONObject("weatherStyle").getJSONObject("colors").put("text","#abcdef");
         JSONArray scoped=new JSONArray(pages.toString());for(int i=0;i<scoped.length();i++){JSONObject page=scoped.getJSONObject(i);if(page.getString("id").equals("overview"))page.put("board",weatherBoard);if(page.getString("id").equals("solar"))page.put("board",solarBoard);}
         JSONObject separate=AutarPieConfig.workspace(new JSONObject().put("pages",scoped).put("navigation",new JSONArray("[\"overview\",\"solar\"]")).toString());
