@@ -1,6 +1,6 @@
 # Nächstes gemeinsames AutarPie-Update
 
-**Freigabe 01.12.2026:** Wetter-Zeitachse mit Tagesvergleich und ISO-Kalenderwochen in beiden Richtungen. APK-Bau und Veröffentlichung sind freigegeben. [Umfang 3.2.1](changes-3.2.1.md).
+**Veröffentlicht am 01.12.2026:** AutarPie 3.2.1 mit Wetter-Zeitachse und Kalenderwochen. Der Android-Lauf 46647316098 für `4808d38` ist vollständig bestanden. Die veröffentlichte APK trägt die ursprüngliche Updatesignatur. Der Download stimmt per SHA-256 mit dem signierten Build überein. Nach der Veröffentlichung sind drei Releases gelistet. [Änderungen und Updateweg](changes-3.2.1.md).
 
 **Freigabe 30.11.2026:** Tim hat den vollständig besprochenen Gesamtumfang
 einschließlich APK-Bau und Veröffentlichung ausdrücklich freigegeben.
