@@ -39,3 +39,10 @@ test('saved forecasts use at most one issue per calendar lead and keep the first
  assert.deepEqual(result.forecasts.map(row=>row.lead),[1,6,13]);
  assert.equal(weightedForecast(saved,'2026-12-02').wh,null);
 });
+
+test('a genuinely issued regulator forecast survives unrelated missing mobile weather',()=>{
+ const target='2026-12-01',issueDay='2026-11-30',issued=Date.parse(issueDay+'T09:00:00Z');
+ const records=H.retainForecasts([], [{day:target,complete:false,measuredWh:400}],issueDay,issued,'setup');
+ assert.equal(H.weightedForecast(records,target).wh,400);
+ assert.deepEqual(H.retainForecasts([], [{day:target,complete:false,measuredWh:null}],issueDay,issued,'setup'),[]);
+});

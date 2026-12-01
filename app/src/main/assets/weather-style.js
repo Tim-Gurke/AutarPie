@@ -9,7 +9,7 @@
  const WEEK_FIELDS={temperature:'Temperatur',rain:'Niederschlag',solar:'Strahlung',cloud:'Bewölkung'};
  function weekFields(input){return Object.keys(WEEK_FIELDS).filter(key=>!Array.isArray(input)||input.includes(key));}
  const DAY_BARS={solar:'Solar',mobile:'Mobil',battery:'Akku'};
- const FORECAST_WEEK_BARS={sun:'Ø Sonnenstunden',solar:'Ø Solarertrag',mobile:'Ø davon mobil'};
+ const FORECAST_WEEK_BARS={sun:'Ø Sonnenstunden',solar:'Ø Solarertrag fest',mobile:'Ø mobiler Solarertrag'};
  const PAST_BARS={expected:'Soll',actual:'Ist',mobile:'Mobil (geschätzt)'};
  const BAR_OPTIONS={dayBars:DAY_BARS,forecastWeekBars:FORECAST_WEEK_BARS,pastBars:PAST_BARS};
  const DEFAULT_DAY_FIELDS=['symbol','sun','temperatureMin','temperatureMax','solar','mobile','battery'];
@@ -19,7 +19,7 @@
  }
  function bars(key,input){
   const options=BAR_OPTIONS[key];
-  return Array.isArray(input)?[...new Set(input.filter(value=>Object.prototype.hasOwnProperty.call(options,value)))]:Object.keys(options).filter(value=>value!=='mobile'||key==='dayBars');
+  return Array.isArray(input)?[...new Set(input.filter(value=>Object.prototype.hasOwnProperty.call(options,value)))]:Object.keys(options).filter(value=>value!=='mobile'||key!=='forecastWeekBars');
  }
  const color=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():null;
  function normalize(input){const out={version:1,colors:{},icons:{}};if(!input||typeof input!=='object'||input.version!=null&&input.version!==1)return out;

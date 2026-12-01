@@ -12,7 +12,7 @@ const day=(date,hours,code)=>{const from=Date.parse(date+'T08:00:00Z');return {d
 function render(days){
  const children=[],symbols=[],window={WattSolarCore:solarCore,WattWeatherHistory:require('../app/src/main/assets/weather-history.js')},container={dataset:{},prepend:b=>children.unshift(b),querySelector:()=>null};
  const elements={weatherDays:container,apWeatherToday:{}};
- const context={window,W:require('../app/src/main/assets/weather-style.js'),tileStyle:()=>null,mobileHistory:()=>({values:new Map(),stale:new Set()}),solarBar:(kind,label)=>label,weeklyForecast:()=>({weeks:[],longRange:false}),readVisibleMobile(){},document:{createElement:()=>({dataset:{}})},app:{snapshot:{weather:{days}}},solar:{days:[{day:today}],a:{symbol:code=>{symbols.push(code);return window.WattExtras.prototype.symbol.call({},code);}},layoutPreview(){}},C:{finite:Number.isFinite},$:id=>elements[id],esc:x=>String(x),U:require('../app/src/main/assets/update-core.js'),localShort:date=>date,pastValue:(value,unit)=>Number.isFinite(value)?value.toLocaleString('de-DE')+' '+unit:'—',requestTrend(){},requestAnimationFrame(){},renderTrendButton(){}};
+ const context={window,W:require('../app/src/main/assets/weather-style.js'),tileStyle:()=>null,mobileHistory:()=>({values:new Map(),stale:new Set()}),solarBar:(kind,label)=>label,weeklyForecast:()=>({weeks:[],longRange:false}),weekScales:()=>({}),readVisibleMobile(){},document:{createElement:()=>({dataset:{}})},app:{snapshot:{weather:{days}}},solar:{days:[{day:today}],a:{symbol:code=>{symbols.push(code);return window.WattExtras.prototype.symbol.call({},code);}},layoutPreview(){}},C:{finite:Number.isFinite},$:id=>elements[id],esc:x=>String(x),U:require('../app/src/main/assets/update-core.js'),localShort:date=>date,pastValue:(value,unit)=>Number.isFinite(value)?value.toLocaleString('de-DE')+' '+unit:'—',requestTrend(){},requestAnimationFrame(){},renderTrendButton(){}};
  vm.createContext(context);vm.runInContext(extras,context);vm.runInContext(decorate+'\ndecorateWeather();',context);
  return {children:children.slice(-3),all:children,symbols,container};
 }
@@ -42,7 +42,7 @@ test('retrospective keeps fourteen completed local calendar dates and labels zer
  assert.equal(result.all[0].dataset.weatherHistory,'2026-11-10');
 });
 test('retrospective details explain the day symbol without changing regulator yield or stored battery data',()=>{
- let modal;const context={app:{openModal:(title,html)=>{modal={title,html};}},pastValues:()=>({yieldWh:600,point:{v:70,t:Date.parse('2026-11-23T17:00:00Z')}}),reviewMarkup:()=>'',limitationMarkup:()=>'',pastValue:(v,unit)=>v+' '+unit,esc:String,window:{},pastContext:null,mobileHistory:()=>({values:new Map(),stale:new Set()}),C:{finite:Number.isFinite}};
+ let modal;const context={app:{openModal:(title,html)=>{modal={title,html};}},pastValues:()=>({yieldWh:600,point:{v:70,t:Date.parse('2026-11-23T17:00:00Z')}}),reviewMarkup:()=>'',limitationMarkup:()=>'',pastValue:(v,unit)=>v+' '+unit,esc:String,window:{},pastContext:null,mobileHistory:()=>({values:new Map(),stale:new Set()}),mobileDetail:()=>'',readMobile(){},C:{finite:Number.isFinite}};
  vm.createContext(context);vm.runInContext(pastDetail,context);context.showPastDay(day('2026-11-23',6.0,45));
  assert.equal(modal.title,'Wetterrückschau');
  assert.match(modal.html,/Tagessymbol beschreibt den Sonnenanteil des Tages/);
@@ -59,11 +59,19 @@ test('ISO archive weeks compare matched days and report overlap across the year 
   {day:'2027-01-01',device:'test','Yield(Wh)':0}
  ],'test',[
   {day:'2026-12-30',issueDay:'2026-12-29',issued:1,context:'test',wh:100}
- ],forecastWeeks,new Map([['2026-12-30',75],['2027-01-01',0]]));
+ ],forecastWeeks,new Map([['2026-12-30',{mobileWh:75,mobileCoveredMillis:2*H,mobilePeriodMillis:24*H}],['2027-01-01',{mobileWh:0,mobileCoveredMillis:24*H,mobilePeriodMillis:24*H}]]));
  assert.equal(result.days[0].actual,0);
  assert.equal(result.days[0].mobile,0);
  assert.equal(result.days[0].expected,null);
  const [week]=result.weeks;
- assert.equal(week.mobile,75);assert.equal(week.mobileDays,2);
+ assert.equal(week.mobile,75);assert.equal(week.mobileDays,2);assert.equal(week.mobilePartial,true);
  assert.deepEqual([week.year,week.week,week.overlap,week.expected,week.actual,week.measuredTotal,week.paired],[2026,53,3,100,200,250,1]);
+});
+
+test('a week with only mobile history retains its partial yield and has no invented fixed values',()=>{
+ const {retrospective}=require('../app/src/main/assets/weather-history.js');
+ const {forecastWeeks}=require('../app/src/main/assets/update-core.js');
+ const mobile=new Map([['2026-12-30',{mobileWh:50,mobileCoveredMillis:2*H,mobilePeriodMillis:24*H}]]);
+ const {weeks}=retrospective('2027-01-15',[],[],null,[],forecastWeeks,mobile);
+ assert.deepEqual([weeks.length,weeks[0].mobile,weeks[0].mobilePartial,weeks[0].measuredTotal,weeks[0].expected],[1,50,true,null,null]);
 });

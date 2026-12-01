@@ -14,7 +14,7 @@ final class MobileDisplayProof {
     static void run(Repository repo,Context context)throws Exception{run(repo,context,null);}
     static void run(Repository repo,Context context,Observer observer)throws Exception{
         System.setProperty("wattpit.test.namedDatabases","true");SolarPlanning p=new SolarPlanning(context,repo,r->{});
-        long H=3600000L,start=(System.currentTimeMillis()/H-3)*H,end=start+H;
+        long H=3600000L,start=(System.currentTimeMillis()/(24*H)-1)*24*H+10*H,end=start+H;
         try{
             repo.prefs.edit().putString("devices","[{\"mac\":\"AA:11:22:33:44:55\",\"kind\":\"solar\"},{\"mac\":\"AA:11:22:33:44:66\",\"kind\":\"shunt\"}]").commit();
             JSONObject fixed=new JSONObject("{\"id\":\"roof\",\"label\":\"Fixed\",\"count\":2,\"watts\":100,\"placement\":\"fixed\",\"measurement\":\"solar\",\"tilt\":0}"),mobile=new JSONObject("{\"id\":\"case\",\"label\":\"Case\",\"count\":1,\"watts\":100,\"placement\":\"mobile\",\"measurement\":\"shunt\",\"controller\":\"Dokio PWM\",\"tilt\":0}");
@@ -35,6 +35,14 @@ final class MobileDisplayProof {
             JSONObject off=new JSONObject(setup.toString());off.getJSONObject("groups").getJSONObject("case").put("active",false);
             db.execSQL("INSERT INTO display_contexts(source,at,payload) VALUES(?,?,?)",new Object[]{source,start+H/2,new JSONObject(snapshot.toString()).put("setup",off).toString()});repo.prefs.edit().putString("solar-setup-v1",off.toString()).commit();
             f=flow(observer,p,start,end,start,end,"all");check(Math.abs(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")-30)<1e-8&&Math.abs(f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")-136)<1e-8,"switching mobile off mid-hour preserves earlier yield and changes only the remaining half-hour");
+            JSONObject complete=p.dailyEnergy(start,end,weather).getJSONArray("days").getJSONObject(0);
+            JSONObject partial=p.dailyEnergy(start-H/2,end,weather).getJSONArray("days").getJSONObject(0);
+            check(Math.abs(complete.getDouble("mobileWh")-30)<1e-8&&complete.getLong("mobileCoveredMillis")==H
+                &&complete.getLong("mobilePeriodMillis")==H,"the daily total keeps the on-time yield and counts a known off interval as covered");
+            JSONObject period=partial.getJSONArray("mobilePeriods").getJSONObject(0);
+            check(Math.abs(partial.getDouble("mobileWh")-30)<1e-8&&partial.getLong("mobileCoveredMillis")==H
+                &&partial.getLong("mobilePeriodMillis")==3*H/2&&period.getLong("from")==start&&period.getLong("to")==start+H/2,
+                "weather retrospective retains a partial 30 Wh estimate, its modelled interval, and the known duration");
             repo.prefs.edit().putString("weatherCache","{}").putString("weatherPlace","{\"latitude\":48,\"longitude\":8}").commit();
             check(Math.abs(flow(observer,p,start,end,start,end,"all").getJSONObject("mobile").getJSONObject("summary").getDouble("last")-30)<1e-8,"saved model weather and the original setup survive a later site change and missing current weather");
             db.execSQL("DELETE FROM model_weather");db.execSQL("DELETE FROM contexts");db.execSQL("DELETE FROM display_contexts");
@@ -42,6 +50,8 @@ final class MobileDisplayProof {
             f=flow(observer,p,start,end,start,end,"all");check(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")==0&&Math.abs(f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")-106)<1e-8&&f.getJSONObject("consumption").getJSONObject("summary").getLong("modelledMillis")==0,"mobile off works without weather and returns device consumption to fixed solar minus battery: "+f.getJSONObject("consumption").getJSONObject("summary"));
             repo.prefs.edit().putString("solar-setup-v1",setup.toString()).commit();db.execSQL("DELETE FROM display_contexts");db.execSQL("INSERT INTO display_contexts(source,at,payload) VALUES(?,?,?)",new Object[]{source,start-1,snapshot.toString()});
             f=flow(observer,p,start,end,start,end,"all");check(f.getJSONObject("mobile").getJSONObject("summary").isNull("last")&&f.getJSONObject("consumption").getJSONObject("summary").isNull("last")&&f.getJSONObject("balance").getJSONObject("summary").getDouble("last")==49,"active mobile with missing weather stays unknown while the battery balance remains measured");
+            check(!p.dailyEnergy(start,end,weather).getJSONArray("days").getJSONObject(0).has("mobileWh"),
+                "a daily result without mobile evidence does not invent a zero total");
             JSONObject noMobile=new JSONObject(eq.toString()).put("groups",new JSONArray().put(fixed));repo.prefs.edit().putString("equipment-v1",noMobile.toString()).putString("solar-setup-v1",SolarPlanning.checked(new JSONObject(),noMobile).toString()).commit();db.execSQL("DELETE FROM display_contexts");db.execSQL("DELETE FROM contexts");
             f=flow(observer,p,start,end,start,end,"all");check(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")==0&&f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")==106,"a plant that has no mobile module needs no weather or historical mobile context");
             MobileSolarDisplay.Model m=p.display.model(start,end);check(m.extra.size()==1&&!m.extra.get(0).estimated,"absent mobile generation is known zero rather than a fabricated estimate");

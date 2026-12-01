@@ -89,7 +89,7 @@
   const base={time,sunshine_duration:time.map(seconds)};
   for(const key of ['temperature_2m_mean','precipitation_sum','shortwave_radiation_sum','cloud_cover_mean'])base[key]=time.map(day=>field(day,key));
   const energy=key=>time.map(day=>preferred(detailed.get(day)?.[key],trend.get(day)?.[key]));
-  base.yield=energy('total');base.mobile=energy('mobile');
+  base.yield=energy('fixed');base.mobile=energy('mobile');
   return forecastWeeks(base);
  }
  return {forecastWeeks,solarWeeks,formula,formulaSeries,calculation,calculate,mergeView,VIEW_PARTS,COLOR_KEYS};

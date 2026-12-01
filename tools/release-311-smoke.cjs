@@ -7,6 +7,10 @@ function weatherFixture(){
  const save=WattPit.saveWorkspace;WattPit.saveWorkspace=json=>{const error=save(json);if(!error)localStorage.setItem('weather-test-workspace',json);return error;};
  const original=WattPit.snapshot;WattPit.appVersion=()=>'3.0.12';WattPit.snapshot=()=>{const s=JSON.parse(original()),day=86400000,noon=new Date();noon.setUTCHours(12,0,0,0);s.settings.weatherPlace={name:'Beispielort',latitude:0,longitude:0};s.weather={timezone:'UTC',updated:Date.now(),place:s.settings.weatherPlace,days:Array.from({length:19},(_,i)=>{const date=new Date(+noon+(i-3)*day);return {day:date.toISOString().slice(0,10),hours:i===2?null:i%3===0?8:4,code:[0,2,61][i%3],sunrise:+date-5*3600000,sunset:+date+4*3600000};})};s.solarDaily=s.weather.days.slice(0,3).map((d,i)=>({day:d.day,'Yield(Wh)':300+i*50}));return JSON.stringify(s);};
  WattPit.requestSunsetSoc=(at,id)=>setTimeout(()=>onSolarSunsetSoc({id,point:{t:at,soc:52}}),30);
+ WattPit.dailyEnergy=()=>{
+  const day=new Date(Date.now()-86400000).toISOString().slice(0,10),from=Date.parse(day+'T11:00:00Z');
+  return JSON.stringify({days:[{day,mobileWh:50,mobileCoveredMillis:7200000,mobilePeriodMillis:86400000,mobilePeriods:[{from,to:from+7200000}]}]});
+ };
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.WATTPIT_CHROMIUM?{executablePath:process.env.WATTPIT_CHROMIUM}:{})}),page=await browser.newPage({viewport:{width:412,height:915},locale:'de-DE',timezoneId:'UTC'}),errors=[],out=path.resolve(process.env.WATTPIT_SCREENSHOT_DIR||'app/build/reports/autarpie-ui');fs.mkdirSync(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
@@ -19,7 +23,12 @@ function weatherFixture(){
   await page.goto('file://'+path.resolve(__dirname,'../app/src/main/assets/index.html'));await wait(page,()=>!!window.WattWeatherStyleUI&&document.querySelectorAll('[data-solar-day]').length>0);assert.deepEqual(errors,[]);
   assert.equal(await page.locator('[data-solar-day]').count(),15);
   assert.deepEqual(await page.locator('[data-solar-day="0"] .solar-bars b').allTextContents(),['Solar','Mobil','Akku']);
-  assert.deepEqual(await page.locator('[data-weather-history]').last().locator('.solar-bars b').allTextContents(),['Soll','Ist']);
+  const yesterday=page.locator('[data-weather-history]').last();
+  assert.deepEqual(await yesterday.locator('.solar-bars b').allTextContents(),['Soll','Ist','Mobil']);
+  await yesterday.evaluate(e=>e.click());
+  assert.match(await page.locator('#modalBody').textContent(),/50 Wh.*Teilwert.*2 h von 24 h/);
+  assert.match(await page.locator('#modalBody').textContent(),/11:00–13:00/);
+  await close();
   await page.locator('[data-solar-day="0"]').click();assert.equal(await page.locator('#modalTitle').textContent(),'Solarvorschau','one ordinary tap still opens the selected day immediately');
   await page.locator('[data-weather-editor]').click();assert.equal(await page.locator('#modalTitle').textContent(),'Wetterkachel anpassen');await page.locator('#weatherColors>summary').click();
   await page.locator('#weatherColors details>summary').click();await color('weatherColor-text','#102030');await color('weatherColor-muted','#405060');await color('weatherColor-solar','#cc8800');await color('weatherColor-battery','#008844');await color('weatherColor-extras','#7744cc');await color('weatherColor-track','#ccddee');
@@ -55,6 +64,42 @@ function weatherFixture(){
   assert.deepEqual((await style()).dayBars,['solar','battery','mobile']);
   await page.setViewportSize({width:412,height:915});await page.evaluate(()=>{WattDisplay.apply(100);document.getElementById('toast').hidden=true;});await page.locator('#weatherDays').evaluate(e=>e.scrollLeft=0);await page.screenshot({path:path.join(out,'autarpie-3.0.12-weather.png'),animations:'disabled'});
   await page.locator('[data-solar-day="1"]').evaluate(e=>e.click());assert.match(await page.locator('#modalBody').textContent(),/Solarvorschau|Schätzung/);await page.locator('[data-weather-editor]').click();await page.locator('#weatherColors>summary').click();await page.locator('#weatherSymbolType').selectOption('partly');await page.screenshot({path:path.join(out,'autarpie-3.0.12-weather-settings.png'),animations:'disabled'});assert.deepEqual(errors,[]);
-  console.log('PASS per-page and per-component weather colors, staged preview/save/cancel, restart/portable backup, one-tap day/history editing, historical row geometry at 150 percent in both orientations and themes.');
+  await close();
+  await page.evaluate(()=>{
+   const base=WattSolarCore.forecast,day=86400000;
+   WattSolarCore.forecast=(...args)=>base(...args).map(row=>({...row,fixed:400,mobile:50,total:450}));
+   const date=i=>new Date(Date.now()+i*day).toISOString().slice(0,10);
+   const time=Array.from({length:15},(_,i)=>date(i+15));
+   const previous=WattPit.snapshot;
+   WattPit.snapshot=()=>{const snapshot=JSON.parse(previous());snapshot.weatherTrend={updated:Date.now(),data:{daily:{time,sunshine_duration:time.map(()=>14400)}}};return JSON.stringify(snapshot);};
+   WattSolarCore.trendForecast=()=>time.map(day=>({day,fixed:400,mobile:50,total:450}));
+   const tile=AutarPieApp.dashboard.config.tiles.find(tile=>tile.metric==='weather');
+   tile.weatherStyle={...tile.weatherStyle,forecastWeekBars:['sun','solar','mobile']};
+   AutarPieApp.solar.renderKey='';
+   poll();
+  });
+  await wait(page,()=>document.querySelector('[data-weather-future-week] .solar-scale-mobile'));
+  for(const [selector,labels] of [['[data-solar-day="0"]',['Solar','Mobil']],['[data-weather-future-week]',['Ø Solar','Ø Mobil']]]){
+   const card=page.locator(selector).first();
+   const rows=await card.locator('.solar-scale-row').evaluateAll(elements=>elements.map(row=>{
+    const track=row.querySelector('.solar-track'),amount=row.querySelector('em');
+    return {label:row.querySelector('b').textContent,width:track.getBoundingClientRect().width,filled:parseFloat(track.firstChild.style.width),
+     inline:amount.getBoundingClientRect().right<=track.getBoundingClientRect().right+.5,text:amount.textContent};
+   }));
+   const [fixed,mobile]=labels.map(label=>rows.find(row=>row.label===label));
+   assert.match(fixed.text,/400 Wh/);assert.match(mobile.text,/50 Wh/);
+   assert.ok(rows.every(row=>row.width===fixed.width&&row.inline),'all tracks in a card share width and contain the numbers');
+   assert.equal(mobile.filled,fixed.filled/8);
+  }
+  await page.locator('[data-weather-future-week]').first().evaluate(e=>e.click());
+  assert.match(await page.locator('#modalBody').textContent(),/Solarertrag fest Ø pro Tag≈ 400 Wh.*Solarertrag mobil Ø pro Tag≈ 50 Wh/);
+  await close();
+  await page.locator('[data-solar-day="0"]').evaluate(e=>e.scrollIntoView({block:'nearest',inline:'start'}));
+  await page.locator('#weatherStrip').screenshot({path:path.join(out,'autarpie-3.2.4-vorschau.png'),animations:'disabled'});
+  await yesterday.evaluate(e=>e.scrollIntoView({block:'nearest',inline:'end'}));
+  await wait(page,()=>document.querySelector('[data-weather-history]:has(+ [data-solar-day="0"]) .solar-scale-mobile em')?.textContent.includes('50 Wh'));
+  await page.locator('#weatherStrip').screenshot({path:path.join(out,'autarpie-3.2.4-wetter.png'),animations:'disabled'});
+  assert.deepEqual(errors,[]);
+  console.log('PASS per-tile weather colors, persistence, history detail and partial periods, equal-width tracks and the 400-to-50 Wh scale in daily and weekly forecasts.');
  }catch(e){await page.screenshot({path:path.join(out,'release-311-failure.png'),fullPage:true}).catch(()=>{});console.error('Page errors:',errors);throw e;}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

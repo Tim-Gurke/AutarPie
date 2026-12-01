@@ -117,10 +117,10 @@ test('weekly energy and sunshine average each metric over its available calendar
  const {solarWeeks}=require('../app/src/main/assets/update-core.js');
  const time=['2026-11-30','2026-12-01','2026-12-02','2026-12-07'];
  const result=solarWeeks({time,sunshine_duration:[3600,7200,null,0]},
-  [{day:time[0],hours:0,total:300,mobile:120},{day:time[1],hours:null,total:null,mobile:null}],
-  [{day:time[0],total:600,mobile:90},{day:time[1],total:200,mobile:0}]);
+  [{day:time[0],hours:0,fixed:180,total:300,mobile:120},{day:time[1],hours:null,fixed:null,total:null,mobile:null}],
+  [{day:time[0],fixed:510,total:600,mobile:90},{day:time[1],fixed:200,total:200,mobile:0}]);
  assert.deepEqual(result[0].metrics.sun,{days:2,mean:3600});
- assert.deepEqual(result[0].metrics.yield,{days:2,mean:250});
+ assert.deepEqual(result[0].metrics.yield,{days:2,mean:190});
  assert.deepEqual(result[0].metrics.mobile,{days:2,mean:60});
  assert.deepEqual(result[1].metrics.yield,{days:0,mean:null});
  assert.deepEqual(result[1].metrics.sun,{days:1,mean:0});

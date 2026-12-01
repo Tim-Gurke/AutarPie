@@ -51,7 +51,7 @@
     for(const row of previous||[])if(dayTime(row.issueDay)>=from&&dayTime(row.issueDay)<=dayTime(issueDay))rows.set(id(row),row);
     for(const day of days||[]){
       const lead=(dayTime(day.day)-dayTime(issueDay))/DAY;
-      if(lead<1||lead>14||!day.complete||!finite(day.measuredWh)||day.measuredWh<0)continue;
+      if(lead<1||lead>14||!finite(day.measuredWh)||day.measuredWh<0)continue;
       const row={day:day.day,issueDay,issued,context:key,wh:day.measuredWh};
       if(!rows.has(id(row)))rows.set(id(row),row);
     }
@@ -82,12 +82,16 @@
       if(!byTarget.has(row.day))byTarget.set(row.day,[]);
       byTarget.get(row.day).push(row);
     }
-    const compare=day=>({
-      day,weather:weatherByDay.get(day)||{day},actual:measured.get(day)??null,mobile:mobileByDay.get(day)??null,
-      expected:weightedForecast(byTarget.get(day),day).wh
-    });
+    const compare=day=>{
+      const mobile=mobileByDay.get(day);
+      return {
+        day,weather:weatherByDay.get(day)||{day},actual:measured.get(day)??null,
+        mobile:mobile?.mobileWh??null,mobilePartial:mobile?.mobileCoveredMillis<mobile?.mobilePeriodMillis,
+        expected:weightedForecast(byTarget.get(day),day).wh
+      };
+    };
     const days=Array.from({length:14},(_,index)=>compare(shiftDay(first,index)));
-    const dates=[...new Set([...measured.keys(),...byTarget.keys()])].filter(day=>day<first);
+    const dates=[...new Set([...measured.keys(),...byTarget.keys(),...mobileByDay.keys()])].filter(day=>day<first);
     const weeks=weekGroups({time:dates}).map(week=>{
       const rows=Array.from({length:7},(_,index)=>compare(shiftDay(week.from,index))).filter(row=>row.day<today);
       const measuredRows=rows.filter(row=>finite(row.actual));
@@ -96,6 +100,7 @@
       const total=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0):null;
       return {...week,overlap:rows.filter(row=>row.day>=first).length,
         paired:paired.length,measured:measuredRows.length,mobileDays:modelled.length,mobile:total(modelled,'mobile'),
+        mobilePartial:modelled.length>0&&(modelled.length<rows.length||modelled.some(row=>row.mobilePartial)),
         expected:total(paired,'expected'),actual:total(paired,'actual'),measuredTotal:total(measuredRows,'actual')};
     });
     return {days,weeks};

@@ -44,7 +44,8 @@ database = Path(tempfile.mkdtemp(prefix='database-', dir=out)) / 'proof.db'
 log = []
 phases = {}
 for phase in ['atomic_write', 'atomic_resume', 'live_and_offline', 'metadata_resume', 'config_write', 'config_resume', 'capture_write', 'capture_resume', 'capture_gap', 'manual_queue', 'daily_energy', 'solar_planning', 'mobile_display', 'weather_contract', 'unavailable_current', 'clock_diagnostic_write', 'clock_diagnostic_resume', 'clock_alignment_write', 'clock_alignment_resume', 'clock_alignment_failure', 'clock_alignment_reset']:
-    run = subprocess.run(['java', '-cp', classpath, 'de.wattpit.app.ArchiveStorageProof', str(database), phase, str(root / 'app/src/test/resources/victron/smartshunt-trends.tsv'), str(out/'weather-contract-fixture.json')], capture_output=True, text=True)
+    phase_db = database.with_name('mobile.db') if phase == 'mobile_display' else database
+    run = subprocess.run(['java', '-cp', classpath, 'de.wattpit.app.ArchiveStorageProof', str(phase_db), phase, str(root / 'app/src/test/resources/victron/smartshunt-trends.tsv'), str(out/'weather-contract-fixture.json')], capture_output=True, text=True)
     log.append(run.stdout + run.stderr)
     print(run.stdout + run.stderr, end='', flush=True)
     (out / 'results.log').write_text(''.join(log))

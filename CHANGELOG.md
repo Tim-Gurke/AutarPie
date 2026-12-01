@@ -8,6 +8,14 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### 3.2.4 · Wetterbalken und mobile Teilwerte
+
+Gleich breite Balkenspuren mit innen stehenden Werten. Gemeinsame Wh-Skala
+für feste und mobile Module in der Vorschau. Die Rückschau zeigt mobile
+Teilwerte mit Abdeckung und Zeiträumen. Gültige Reglerprognosen werden
+auch bei fehlender mobiler Vorhersage gespeichert.
+[Änderungen](docs/changes-3.2.4.md).
+
 ### 3.2.3 · Bestätigter Stellplatz für das gesamte System
 
 Gas, Wasser, Wetter und Solar verwenden den bestätigten Stellplatz bis

@@ -1,5 +1,21 @@
 # Nächstes gemeinsames AutarPie-Update
 
+**Freigegeben am 01.12.2026:** Wetter-Akutfix 3.2.4 (versionCode 102).
+Tim hat die gemeinsame Umsetzung der drei Wetterkorrekturen samt APK und
+GitHub-Veröffentlichung freigegeben. Der Quellstand korrigiert Spurlängen
+und Wh-Maßstab, trennt feste und mobile Wochenprognose und zeigt belegte
+mobile Teilwerte. Gültige Originalprognosen für das Reglerarchiv werden
+auch bei einer Lücke der mobilen Vorschau gespeichert. Weitere Themen aus
+der Sammlung folgen getrennt, da der freigegebene Umfang die Wetterkachel
+betrifft. [Einzelheiten](changes-3.2.4.md).
+
+**Veröffentlicht am 01.12.2026:** AutarPie 3.2.3 (versionCode 101).
+[Android-Freigabelauf 46696278787](https://github.com/Tim-Gurke/AutarPie/actions/runs/46696278787)
+für `e9e5d7c` und [Veröffentlichungslauf 46738305787](https://github.com/Tim-Gurke/AutarPie/actions/runs/46738305787)
+sind bestanden. Gas, Wasser, Wetter und Solar rechnen am bestätigten Ort
+bis zur nächsten ausdrücklichen Ortsänderung weiter. Praktische Gerätetests
+stehen aus. [Änderungen und Updateweg](changes-3.2.3.md).
+
 **Veröffentlicht am 01.12.2026:** AutarPie 3.2.2 (versionCode 100) mit
 einheitlichen Wetterbalken, 15 Vorschautagen und optionaler mobiler
 Ertragsschätzung für Wochenvorschau und Rückschau. Alle sieben Jobs im

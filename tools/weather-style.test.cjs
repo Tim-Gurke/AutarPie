@@ -20,7 +20,8 @@ test('portable weather fields cannot introduce CSS or recolor a mask and reject 
 test('weather bar defaults and portable order are independent of historical field names',()=>{
  assert.deepEqual(W.bars('dayBars'),['solar','mobile','battery']);
  assert.deepEqual(W.bars('forecastWeekBars'),['sun','solar']);
- assert.deepEqual(W.bars('pastBars'),['expected','actual']);
+ assert.deepEqual(W.bars('pastBars'),['expected','actual','mobile']);
+ assert.deepEqual(W.bars('pastBars',['expected','actual']),['expected','actual']);
  const normalized=W.normalize({dayFields:['solar','extras'],dayBars:['battery','mobile','solar','solar','extras'],
   forecastWeekBars:['mobile','sun'],pastBars:['actual','expected','mobile'],temperaturesInline:true});
  assert.deepEqual(normalized.dayFields,['solar','mobile']);
