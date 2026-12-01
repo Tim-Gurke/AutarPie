@@ -52,11 +52,23 @@ eine laufende Lücke. Mit neutralen Daten reproduziert: 30 Minuten bestätigen,
 30 weitere Minuten ohne neue Ortsaufzeichnung, erneute Abfrage am selben Ort.
 Welche Gerätegrundlage Tims konkrete Lücke ausgelöst hat, ist offen.
 
-Für den Fix kurze laufende Lücken am bekannten Ort ohne wiederholte Nachfrage
-überbrücken. Den bestätigten aktuellen Standort bei fehlenden neuen GPS-Daten
-berücksichtigen. Belegte Ortswechsel und größere rückwirkende Lücken bleiben
-korrigierbar. Fehlende Mess- oder Wetterdaten weiterhin getrennt kennzeichnen.
-Dieser Befund bleibt für den nächsten abgestimmten Umfang offen.
+Tim hat am 01.12.2026 präzisiert, dass die App bei unklarem aktuellem
+Aufenthalt höchstens einmal am Tag nachfragen darf. Auf dem
+[Vorbereitungsbranch](https://github.com/Tim-Gurke/AutarPie/tree/prepare/ortsrueckfrage-20261201)
+ist dafür ein gleitender Abstand von 24 Stunden umgesetzt. Eine laufende
+Ortslücke kann ab 24 Stunden die Frage „Bist du weiterhin in …?“ auslösen.
+Eine gespeicherte Antwort deckt den angezeigten Zeitraum ab. Erst nach
+24 weiteren Stunden unbekannter Ortszeit kann die Frage erneut erscheinen.
+Frische Ortsbelege beenden die laufende Lücke.
+
+Abgeschlossene Lücken bis einschließlich 60 Minuten bleiben bei plausibel
+gleichem Ort ohne Nachfrage. Größere historische Lücken und Hinweise auf
+tatsächliche Ortswechsel können wie bisher gezielt korrigiert werden. Die
+Fragenlogik verändert die Orts- und Wetterabdeckung des Archivs nicht.
+Für [Quellstand `6c78ac7`](https://github.com/Tim-Gurke/AutarPie/commit/6c78ac7ff241fe3cd1a55a6b12d84e14c82c06eb)
+sind 406 JavaScript-Tests und die Browserprüfung der Ortsbestätigung
+einschließlich der 24-Stunden-Regel bestanden. Prüfung am realen GPS,
+APK-Bau und Veröffentlichung stehen aus.
 
 ## Offene Entwicklungspunkte
 
