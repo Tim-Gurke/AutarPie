@@ -13,6 +13,17 @@ final class WeatherStyleConfig {
         if(input.optInt("version",1)!=1)return out;
         out.put("colors",colors(input.optJSONObject("colors"),"text","muted","symbol","line","control","selected","solar","battery","extras","track"));
         String[][] types={{"sun","sun"},{"partly","sun","cloud"},{"cloud","cloud"},{"fog","cloud","fog"},{"rain","cloud","rain"},{"snow","cloud","snow"},{"storm","cloud","lightning"},{"unknown","unknown"}};
-        JSONObject given=input.optJSONObject("icons"),icons=out.getJSONObject("icons");if(given!=null)for(String[] type:types){JSONObject parts=colors(given.optJSONObject(type[0]),java.util.Arrays.copyOfRange(type,1,type.length));if(parts.length()>0)icons.put(type[0],parts);}return out;
+        JSONObject given=input.optJSONObject("icons"),icons=out.getJSONObject("icons");if(given!=null)for(String[] type:types){JSONObject parts=colors(given.optJSONObject(type[0]),java.util.Arrays.copyOfRange(type,1,type.length));if(parts.length()>0)icons.put(type[0],parts);}
+        JSONArray fields=input.optJSONArray("dayFields");
+        if(fields!=null){
+            java.util.Set<String> selected=new java.util.HashSet<>();
+            for(int i=0;i<fields.length();i++)selected.add(fields.optString(i));
+            JSONArray valid=new JSONArray();
+            for(String key:new String[]{"symbol","sun","temperatureMin","temperatureMax","temperature","cloud","precipitation","wind","gust","solar","battery","extras"}){
+                if(selected.contains(key))valid.put(key);
+            }
+            out.put("dayFields",valid);
+        }
+        return out;
     }
 }

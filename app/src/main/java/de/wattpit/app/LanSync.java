@@ -1,6 +1,11 @@
 package de.wattpit.app;
 
 import android.content.*;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.RouteInfo;
 import android.net.nsd.*;
 import android.os.*;
 import de.wattpit.app.core.LanWire;
@@ -136,9 +141,15 @@ final class LanSync {
         JSONObject token=new JSONObject().put("id",config.getString("id")).put("name",config.getString("name")).put("key",config.getString("key")).put("port",server.getLocalPort()).put("addresses",addresses);
         return LanWire.encodeInvitation(token.toString());
     }
-    private static JSONArray addresses()throws Exception{
+    private JSONArray addresses()throws Exception{
+        Set<String> vpnInterfaces=new HashSet<>();
+        ConnectivityManager manager=connectivity();
+        if(manager!=null)for(Network network:manager.getAllNetworks()){
+            LinkProperties link=manager.getLinkProperties(network);
+            if(isVpn(manager.getNetworkCapabilities(network))&&link!=null)vpnInterfaces.add(link.getInterfaceName());
+        }
         JSONArray out=new JSONArray();Enumeration<NetworkInterface> interfaces=NetworkInterface.getNetworkInterfaces();
-        while(interfaces!=null&&interfaces.hasMoreElements()){NetworkInterface net=interfaces.nextElement();if(!net.isUp()||net.isLoopback())continue;Enumeration<InetAddress> values=net.getInetAddresses();
+        while(interfaces!=null&&interfaces.hasMoreElements()){NetworkInterface net=interfaces.nextElement();if(!net.isUp()||net.isLoopback()||vpnInterfaces.contains(net.getName()))continue;Enumeration<InetAddress> values=net.getInetAddresses();
             while(values.hasMoreElements()){InetAddress value=values.nextElement();if(value instanceof Inet4Address&&LanWire.localAddress(value.getHostAddress())&&!value.isLoopbackAddress()&&out.length()<8)out.put(value.getHostAddress());}}
         return out;
     }
@@ -218,7 +229,7 @@ final class LanSync {
         synchronized(this){if(!viewer()||epoch>=0&&(epoch!=refreshEpoch||!refreshAllowed())||!refreshing.compareAndSet(false,true))return;}
         JSONObject active=config;
         try{JSONObject bundle=rpc(active,"bundle",new JSONArray());validateBundle(bundle);synchronized(this){if(epoch<0||epoch==refreshEpoch&&refreshAllowed())accept(bundle,active);}}
-        catch(Exception e){synchronized(this){if(active==config&&(epoch<0||epoch==refreshEpoch&&refreshAllowed())){error="Hauptgerät nicht erreichbar. WLAN und Zentrale prüfen.";recoverDiscovery();}}}
+        catch(Exception e){synchronized(this){if(active==config&&(epoch<0||epoch==refreshEpoch&&refreshAllowed())){error=e instanceof LocalRouteException?e.getMessage():"Hauptgerät nicht erreichbar. WLAN und Zentrale prüfen.";recoverDiscovery();}}}
         finally{refreshing.set(false);}
     }
     private static void validateBundle(JSONObject bundle)throws JSONException{
@@ -292,6 +303,29 @@ final class LanSync {
         JSONObject bundle=rpc(active,"rollerSession",new JSONArray().put(start).put(expectedRevision).put(LanWire.random(16)));
         validateBundle(bundle);if(active!=config)throw new IOException("Anlage wurde gewechselt.");accept(bundle,active);return bundle.getJSONObject("roller");
     }
+    private static final class LocalRouteException extends IOException {
+        LocalRouteException(String message){super(message);}
+    }
+    private ConnectivityManager connectivity(){
+        Object service=context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        return service instanceof ConnectivityManager?(ConnectivityManager)service:null;
+    }
+    private static boolean isVpn(NetworkCapabilities capabilities){
+        return capabilities!=null&&capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+    }
+    /** A local session may use an on-link Wi-Fi route. Internet requests keep the system route. */
+    private static Network localWifi(ConnectivityManager manager,InetAddress destination){
+        for(Network network:manager.getAllNetworks()){
+            NetworkCapabilities capabilities=manager.getNetworkCapabilities(network);
+            if(capabilities==null||isVpn(capabilities)||!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))continue;
+            LinkProperties link=manager.getLinkProperties(network);
+            if(link==null)continue;
+            for(RouteInfo route:link.getRoutes()){
+                if(!route.isDefaultRoute()&&!route.hasGateway()&&route.matches(destination))return network;
+            }
+        }
+        return null;
+    }
     private final ThreadLocal<Long> connectTiming=ThreadLocal.withInitial(()->0L);
     long lastConnectNanos(){return connectTiming.get();}
     private JSONObject rpc(JSONObject target,String method,JSONArray args)throws Exception{
@@ -300,8 +334,21 @@ final class LanSync {
         JSONArray listed=target.getJSONArray("addresses");for(int i=0;i<listed.length();i++)if(!hosts.contains(listed.getString(i)))hosts.add(listed.getString(i));
         long deadline=SystemClock.elapsedRealtime()+(method.equals("rollerLink")?3000:10000);
         boolean command=method.equals("rollerSession")||method.equals("control")||method.equals("rollerLink");
+        ConnectivityManager manager=connectivity();
+        Network activeNetwork=manager==null?null:manager.getActiveNetwork();
+        boolean vpn=activeNetwork!=null&&isVpn(manager.getNetworkCapabilities(activeNetwork));
+        boolean wifiFound=false,wifiBound=false;
         for(String host:hosts){long remaining=deadline-SystemClock.elapsedRealtime();if(remaining<=0)break;if(!LanWire.localAddress(host))continue;try(Socket socket=new Socket()){
-            long connecting=System.nanoTime();try{socket.connect(new InetSocketAddress(host,port),(int)Math.min(1800,remaining));}finally{connectTiming.set(connectTiming.get()+System.nanoTime()-connecting);}remaining=deadline-SystemClock.elapsedRealtime();if(remaining<=0)break;socket.setSoTimeout((int)Math.min(command?4000:10000,remaining));
+            InetSocketAddress address=new InetSocketAddress(host,port);
+            if(vpn){
+                Network wifi=localWifi(manager,address.getAddress());
+                if(wifi!=null){
+                    wifiFound=true;
+                    wifi.bindSocket(socket);
+                    wifiBound=true;
+                }
+            }
+            long connecting=System.nanoTime();try{socket.connect(address,(int)Math.min(1800,remaining));}finally{connectTiming.set(connectTiming.get()+System.nanoTime()-connecting);}remaining=deadline-SystemClock.elapsedRealtime();if(remaining<=0)break;socket.setSoTimeout((int)Math.min(command?4000:10000,remaining));
             String nonce=LanWire.random(18);JSONObject request=new JSONObject().put("group",target.getString("id")).put("nonce",nonce).put("at",System.currentTimeMillis())
                 .put("peer",prefs.getString("deviceId","")).put("name",Build.MODEL).put("method",method).put("args",args);
             byte[] key=LanWire.key(target.getString("key"));LanWire.write(socket.getOutputStream(),key,request.toString(),LanWire.MAX_REQUEST);
@@ -309,6 +356,11 @@ final class LanSync {
             if(!nonce.equals(response.optString("nonce")))throw new IOException("Falsche Antwort.");if(response.has("error")){if(command)throw new IllegalArgumentException(response.getString("error"));throw new IOException(response.getString("error"));}
             if(target==config){resolvedHost=host;resolvedPort=port;}return response.getJSONObject("data");
         }catch(IllegalArgumentException e){throw e;}catch(Exception ignored){/* Try another local interface from the same invitation. */}}
+        if(vpn){
+            if(wifiFound&&!wifiBound)throw new LocalRouteException("VPN aktiv. Android hat die direkte WLAN-Verbindung zur Zentrale nicht zugelassen.");
+            if(wifiBound)throw new LocalRouteException("Zentrale über das lokale WLAN nicht erreichbar. Hotspot, Zentrale und LAN-Freigabe des VPN prüfen.");
+            throw new LocalRouteException("VPN aktiv. Kein passendes lokales WLAN zur Zentrale erkannt. Beide Geräte mit demselben WLAN oder Hotspot verbinden.");
+        }
         throw new IOException("Hauptgerät nicht erreichbar oder Verbindungscode ungültig.");
     }
     synchronized void startHost()throws Exception{

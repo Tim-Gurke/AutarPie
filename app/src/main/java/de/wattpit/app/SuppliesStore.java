@@ -44,6 +44,11 @@ final class SuppliesStore {
                 JSONObject defaults=new JSONObject();for(String kind:new String[]{"water","gas"}){double amount=command.getDouble(kind);checkAmount(amount,kind,false);defaults.put(kind,amount);}
                 double container=command.has("waterContainer")?command.getDouble("waterContainer"):value.getJSONObject("defaults").getDouble("waterContainer");checkAmount(container,"water",false);defaults.put("waterContainer",container);
                 if(command.has("followGps"))value.put("followGps",command.getBoolean("followGps"));
+                if(command.has("weatherRadiusKm")){
+                    double radius=command.getDouble("weatherRadiusKm");
+                    if(!Double.isFinite(radius)||radius<1||radius>100)throw new IllegalArgumentException("Bitte einen Wetterort-Radius zwischen 1 und 100 km eingeben.");
+                    value.put("weatherRadiusKm",radius);
+                }
                 value.put("defaults",defaults);break;
             }
             case "delete":{
@@ -84,8 +89,10 @@ final class SuppliesStore {
     }
     static JSONObject snapshot(Repository repo)throws JSONException {
         JSONObject value=read(repo.prefs).put("sites",new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]"))),weather=new JSONObject(repo.prefs.getString(WEATHER,"{}"));weather.remove("forecastArchive");
-        JSONObject chosen;try{chosen=SupplyLocations.current(repo);}catch(Exception e){chosen=new JSONObject();}String chosenKey=chosen.optString("key");if(!chosenKey.equals(weather.optString("siteKey")))weather.put("forecast",new JSONArray()).put("siteKey",chosenKey);
-        weather.put("currentPlace",chosen);
+        JSONObject chosen;try{chosen=SupplyLocations.forecastSite(repo);}catch(Exception e){chosen=new JSONObject();}String chosenKey=chosen.optString("key");if(!chosenKey.equals(weather.optString("siteKey")))weather.put("forecast",new JSONArray()).put("siteKey",chosenKey);
+        JSONObject observed;
+        try{observed=SupplyLocations.current(repo);}catch(Exception failed){observed=new JSONObject();}
+        weather.put("currentPlace",observed);
         weather.put("enabled",SupplyLocations.automatic(repo)||!repo.prefs.getString("weatherPlace","").isEmpty()).put("pending",SuppliesWeather.busy()).put("error",repo.prefs.getString("suppliesWeatherError","")).put("location",SupplyLocations.status(repo));
         return value.put("weather",weather);
     }

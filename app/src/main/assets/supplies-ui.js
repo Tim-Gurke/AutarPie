@@ -114,11 +114,37 @@
     remove(event){this.a.openModal('Eintrag löschen?',`<p>${esc(names[event.kind])} · ${number(event.amount)} ${unit(event.kind)} vom ${esc(stamp(event.at))} wirklich löschen?</p><p class="muted">Verbrauch und Reichweite werden anschließend aus den verbleibenden Einträgen neu berechnet.</p><p id="supplyError" class="form-error" role="alert"></p><div class="form-actions"><button id="supplyCancel" class="quiet">Abbrechen</button><button id="supplySave" class="primary">Löschen</button></div>`);$('supplyCancel').onclick=()=>this.edit(event.kind,event.type,event);$('supplySave').onclick=()=>this.save({op:'delete',id:event.id},()=>this.a.closeModal());}
     settings(){
       const config=this.read(),containerSupported=!this.a.native||config.containerSizeSettings===true,location=config.weather?.location||{},gpsSupported=!this.a.native||location.supported===true;
-      this.a.openModal('Gas und Wasser einstellen',`<p class="muted">Die Behältergrößen gelten für die Bedarfsanzeige auf allen Anzeigehandys. Die Gasflaschengröße wird auch für neue Flaschenwechsel vorgeschlagen. Bereits erfasste Mengen bleiben erhalten.</p><label class="form-field">Wasser je Beschaffung · L<input id="supplyWaterDefault" type="number" min="0.1" max="10000" step="0.1" value="${config.defaults.water}"></label><label class="form-field">Kanistergröße · L<input id="supplyWaterContainer" type="number" min="0.01" max="10000" step="any" value="${config.defaults.waterContainer}" ${containerSupported?'':'disabled'}><small>Bezug für die Anzeige in Kanistern; unabhängig von der beschafften Gesamtmenge.</small></label>${containerSupported?'':'<p class="muted">Für eine andere Kanistergröße bitte auch die Zentrale auf AutarPie 3.0.0 aktualisieren.</p>'}<label class="form-field">Gasflaschengröße · kg<input id="supplyGasDefault" type="number" min="0.01" max="100" step="any" value="${config.defaults.gas}"><small>Bezug für die Anzeige in Flaschen und Vorschlag für neue volle Gasflaschen.</small></label><label class="solar-check"><input id="supplyFollowGps" type="checkbox" ${config.followGps??location.automatic?'checked':''} ${gpsSupported?'':'disabled'}>Wetterort auf Reisen per GPS nachführen</label><p class="muted">Das erfassende Handy muss beim Wohnwagen bleiben. Bei laufender Aufzeichnung wird sein Standort etwa alle 15 Minuten geprüft. Auf diesem Handy Standort → Immer zulassen und den Android-Standortdienst aktivieren. Die Solarausrichtung bleibt erhalten. Ohne GPS-Nachführung gilt der manuell gewählte Wetterort.</p><p class="muted">${esc(gpsSupported?location.status||'GPS-Nachführung ist mit einer laufenden Aufzeichnung verfügbar.':'Für die GPS-Nachführung auch das erfassende Handy auf 3.0.8 aktualisieren.')}</p><p id="supplyError" class="form-error" role="alert"></p><div class="form-actions"><button id="supplyCancel" class="quiet">Abbrechen</button><button id="supplySave" class="primary">Speichern</button></div>`);
+      this.a.openModal('Gas und Wasser einstellen',`<p class="muted">Die Behältergrößen gelten für die Bedarfsanzeige auf allen Anzeigehandys. Die Gasflaschengröße wird auch für neue Flaschenwechsel vorgeschlagen. Bereits erfasste Mengen bleiben erhalten.</p><label class="form-field">Wasser je Beschaffung · L<input id="supplyWaterDefault" type="number" min="0.1" max="10000" step="0.1" value="${config.defaults.water}"></label><label class="form-field">Kanistergröße · L<input id="supplyWaterContainer" type="number" min="0.01" max="10000" step="any" value="${config.defaults.waterContainer}" ${containerSupported?'':'disabled'}><small>Bezug für die Anzeige in Kanistern; unabhängig von der beschafften Gesamtmenge.</small></label>${containerSupported?'':'<p class="muted">Für eine andere Kanistergröße bitte auch die Zentrale auf AutarPie 3.0.0 aktualisieren.</p>'}<label class="form-field">Gasflaschengröße · kg<input id="supplyGasDefault" type="number" min="0.01" max="100" step="any" value="${config.defaults.gas}"><small>Bezug für die Anzeige in Flaschen und Vorschlag für neue volle Gasflaschen.</small></label><label class="solar-check"><input id="supplyFollowGps" type="checkbox" ${config.followGps??location.automatic?'checked':''} ${gpsSupported?'':'disabled'}>Aufenthalte auf Reisen per GPS erfassen</label><p class="muted">Das erfassende Handy muss beim Wohnwagen bleiben. Bei laufender Aufzeichnung wird sein Standort etwa alle 15 Minuten geprüft. Auf diesem Handy Standort → Immer zulassen und den Android-Standortdienst aktivieren. Der bestätigte Wetterort gilt für die Vorschau, bis du einen anderen bestätigst. GPS-Aufzeichnungen bleiben als Grundlage für vergangene Aufenthalte erhalten.</p><p class="muted">${esc(gpsSupported?location.status||'GPS-Nachführung ist mit einer laufenden Aufzeichnung verfügbar.':'Für die GPS-Nachführung auch das erfassende Handy auf 3.0.8 aktualisieren.')}</p><p id="supplyError" class="form-error" role="alert"></p><div class="form-actions"><button id="supplyCancel" class="quiet">Abbrechen</button><button id="supplySave" class="primary">Speichern</button></div>`);
+      if(location.radiusKm!=null){
+        const radius=document.createElement('label');
+        radius.className='form-field';
+        radius.innerHTML=`Abweichung für Ortsvorschläge · km<input id="supplyWeatherRadius" type="number" min="1" max="100" step="any" value="${esc(location.radiusKm)}">`;
+        $('supplyError').before(radius);
+      }
+      if(location.candidate&&this.a.native?.weatherPlace){
+        const offer=document.createElement('button');
+        offer.className='quiet';
+        offer.textContent='Aktuellen GPS-Standort als Wetterort bestätigen'+
+          (Number.isFinite(location.candidateDistanceKm)?' · '+number(location.candidateDistanceKm)+' km entfernt':'');
+        offer.onclick=async()=>{
+          offer.disabled=true;
+          try{
+            const error=await this.a.native.weatherPlace(JSON.stringify(location.candidate));
+            if(error)throw new Error(error);
+            this.a.closeModal();this.a.poll();
+          }catch(error){$('supplyError').textContent=error.message;offer.disabled=false;}
+        };
+        $('supplyError').before(offer);
+      }
       $('supplyCancel').onclick=()=>this.a.closeModal();
       $('supplySave').onclick=()=>{
         const command={op:'defaults',water:Number($('supplyWaterDefault').value),gas:Number($('supplyGasDefault').value)};
         if(containerSupported)command.waterContainer=Number($('supplyWaterContainer').value);if(gpsSupported)command.followGps=$('supplyFollowGps').checked;
+        const radius=$('supplyWeatherRadius');
+        if(radius){
+          if(!radius.value.trim()||!radius.checkValidity()){$('supplyError').textContent='Bitte einen Radius zwischen 1 und 100 km eingeben.';return;}
+          command.weatherRadiusKm=Number(radius.value);
+        }
         try{C.normalize({...config,defaults:{...config.defaults,water:command.water,gas:command.gas,waterContainer:command.waterContainer??config.defaults.waterContainer}});}catch(e){$('supplyError').textContent=e.message;return;}
         this.save(command,()=>this.a.closeModal());
       };

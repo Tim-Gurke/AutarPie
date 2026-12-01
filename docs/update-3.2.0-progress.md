@@ -92,3 +92,22 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
   Modellmix und getrennte Wochenkonfiguration stehen noch aus.
 - 396 JavaScript-Tests, Archiv-/Wetter-Vertragstest mit der 25-Stunden-Nacht
   und Chromium für Kacheleditor, Tageswerte und Trend bestanden.
+
+### 01.12.2026 – Bestätigter Wetterort und Verbindungsdiagnose
+
+- Gas- und Solarvorschau behalten den bestätigten Ort bei. Das GPS des
+  erfassenden Handys zeichnet tatsächliche Aufenthalte unabhängig davon auf.
+  Ein frischer Fix außerhalb des einstellbaren Radius (Vorgabe 10 km) wird
+  in Gas/Wasser zum Bestätigen angeboten. Alte Fixes können keinen Ortswechsel
+  auslösen. Die Standortanfrage an Anzeigehandys steht noch aus.
+- Bei aktivem VPN wählt der lokale Abruf, sofern Android es erlaubt, für
+  eine direkt erreichbare Zentraladresse eine passende WLAN-Route. Die
+  Fehlermeldung unterscheidet fehlende WLAN-Route, abgelehnte Bindung und
+  fehlende Antwort über das WLAN. VPN-Schnittstellen werden aus der lokalen
+  Einladung herausgefiltert, soweit Android sie der App meldet.
+- Die Android-Konfigurationsprüfung erhält die Auswahl der Tageswetterfelder
+  auch beim Speichern und Wiederherstellen eines Dashboards.
+- JVM-Ort/Wetter (49 Einzelprüfungen), nativer JSON-Transfer und
+  Konfigurationsprüfung bestanden. Der JVM-LAN-Lauf prüfte den bestehenden
+  Datenabgleich. Android-VPN und GPS-Empfang am realen Gerät bleiben
+  Praxisprüfungen.

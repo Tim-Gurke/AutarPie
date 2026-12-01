@@ -44,6 +44,7 @@ final class WeatherClient {
         if(!edit.commit())throw new IOException("Wetterort konnte nicht gespeichert werden.");
         SuppliesStore.recordSite(repository);
         if(enabled)refresh(repository,false);
+        SuppliesWeather.refresh(repository,true);
     }
     static void storePlace(Repository repo,android.content.SharedPreferences.Editor edit,JSONObject place)throws JSONException{
         if(place==null){

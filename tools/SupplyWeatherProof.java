@@ -74,6 +74,10 @@ public final class SupplyWeatherProof {
         check(gps.getJSONObject(gps.length()-1).getLong("until")==start+45*60000L,"the GPS validity boundary follows the last observed fix");
         SupplyLocations.configured(repo);check(new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]")).length()==count,"a maintenance tick does not reset a travelling phone to its old configured town");
         SupplyLocations.fix(repo,b,start+20*60000L);check(new JSONObject(repo.prefs.getString(SupplyLocations.FIX,"{}")).getJSONObject("site").getString("key").equals(b.getString("key")),"a real move changes the gas weather site");
+        check(SupplyLocations.forecastSite(repo).getString("key").equals(a.getString("key")),"an observed move cannot replace the confirmed forecast location");
+        JSONObject fresh=new JSONObject().put("at",start).put("until",start+60000).put("actual",SuppliesStore.site(place(50.014,8,"GPS-Standort")));
+        check(SupplyLocations.candidate(a,fresh,start,10)==null&&SupplyLocations.candidate(a,fresh,start,1)!=null,"only a fresh position outside the configured radius is proposed");
+        check(SupplyLocations.candidate(a,fresh,start+60001,1)==null&&SupplyLocations.forecastSite(repo).getString("key").equals(a.getString("key")),"expired positions cannot replace the confirmed site or become new proposals");
         check(repo.prefs.getString("weatherPlace","").contains("Ort A")&&repo.prefs.getString("solar-setup-v1","").equals("UNCHANGED-SOLAR-GEOMETRY"),"following travel does not alter the solar place or mounting geometry");
         count=new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]")).length();SupplyLocations.fix(repo,b,start+90*60000L);check(new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]")).length()==count+1,"a long GPS outage creates a separate stay instead of bridging an unknown gap");
         check(SuppliesStore.read(repo.prefs).getJSONArray("events").toString().equals(original),"GPS collection preserves every original gas journal entry");

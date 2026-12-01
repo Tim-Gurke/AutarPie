@@ -18,6 +18,18 @@ final class SupplyLocations {
         if(automatic(repo)){JSONObject fix=new JSONObject(repo.prefs.getString(FIX,"{}"));if(fix.optLong("until")>=System.currentTimeMillis())return fix.getJSONObject("site");return new JSONObject();}
         return SuppliesStore.site(new JSONObject(repo.prefs.getString("weatherPlace","{}")));
     }
+    static JSONObject forecastSite(Repository repo)throws Exception{
+        return SuppliesStore.site(new JSONObject(repo.prefs.getString("weatherPlace","{}")));
+    }
+    static double radiusKm(Repository repo)throws JSONException{
+        return new JSONObject(repo.prefs.getString(SuppliesStore.KEY,"{}")).optDouble("weatherRadiusKm",10);
+    }
+    static JSONObject candidate(JSONObject confirmed,JSONObject fix,long now,double radiusKm){
+        JSONObject actual=fix.optJSONObject("actual");
+        if(actual==null)actual=fix.optJSONObject("site");
+        if(actual==null||!actual.has("key")||fix.optLong("at")>now||fix.optLong("until")<now)return null;
+        return confirmed.has("key")&&distance(confirmed,actual)<=radiusKm*1000?null:actual;
+    }
     static synchronized void configured(Repository repo)throws Exception{
         JSONObject current=SuppliesStore.site(new JSONObject(repo.prefs.getString("weatherPlace","{}")));
         String signature=current.optString("key")+"|"+automatic(repo);
@@ -29,7 +41,7 @@ final class SupplyLocations {
         if(!repo.prefs.edit().putString(SITES,sites.toString()).putString("supplies-configured-site-v2",signature).putLong("supplies-locations-revision",now).putLong("supplies-location-started",now).commit())throw new java.io.IOException();
     }
     static synchronized void fix(Repository repo,JSONObject input,long at)throws Exception{
-        JSONObject location=SuppliesStore.site(input),prior=new JSONObject(repo.prefs.getString(FIX,"{}"));
+        JSONObject actual=SuppliesStore.site(input),location=actual,prior=new JSONObject(repo.prefs.getString(FIX,"{}"));
         if(at<prior.optLong("at")||at<repo.prefs.getLong("supplies-location-started",0))return;
         JSONObject previous=prior.optJSONObject("site"),chosen=SuppliesStore.site(new JSONObject(repo.prefs.getString("weatherPlace","{}")));
         // Weather grids do not benefit from GPS jitter creating a new site every few metres.
@@ -38,7 +50,7 @@ final class SupplyLocations {
         JSONArray sites=new JSONArray(repo.prefs.getString(SITES,"[]"));JSONObject tail=sites.length()>0?sites.getJSONObject(sites.length()-1):null;
         if(tail!=null&&tail.optString("source").startsWith("gps")&&tail.optLong("until")>=at&&tail.optJSONObject("site")!=null&&tail.getJSONObject("site").optString("key").equals(location.optString("key")))tail.put("until",at+VALID);
         else sites.put(new JSONObject().put("at",at).put("until",at+VALID).put("site",location).put("source","gps"));
-        if(!repo.prefs.edit().putString(SITES,sites.toString()).putString(FIX,new JSONObject().put("at",at).put("until",at+VALID).put("site",location).toString()).putLong("supplies-locations-revision",System.currentTimeMillis()).commit())throw new java.io.IOException();
+        if(!repo.prefs.edit().putString(SITES,sites.toString()).putString(FIX,new JSONObject().put("at",at).put("until",at+VALID).put("site",location).put("actual",actual).toString()).putLong("supplies-locations-revision",System.currentTimeMillis()).commit())throw new java.io.IOException();
     }
     static double distance(JSONObject a,JSONObject b){double la=Math.toRadians(a.optDouble("latitude")),lb=Math.toRadians(b.optDouble("latitude")),dlat=lb-la,dlon=Math.toRadians(b.optDouble("longitude")-a.optDouble("longitude"));double h=Math.sin(dlat/2)*Math.sin(dlat/2)+Math.cos(la)*Math.cos(lb)*Math.sin(dlon/2)*Math.sin(dlon/2);return 6371000*2*Math.asin(Math.sqrt(Math.min(1,h)));}
     static JSONObject status(Repository repo)throws JSONException{
@@ -46,7 +58,14 @@ final class SupplyLocations {
         String state=repo.prefs.getString("supplies-location-status","GPS-Nachführung wartet auf die Aufzeichnung.");
         if(auto&&!repo.running)state="GPS-Nachführung pausiert; auf dem erfassenden Handy die Aufzeichnung starten.";
         else if(auto&&fix.optLong("until")<System.currentTimeMillis()&&state.startsWith("GPS-Nachführung aktiv"))state="Letzter Standort ist veraltet; noch kein neuer GPS-Fix verfügbar.";
-        return new JSONObject().put("supported",true).put("automatic",auto).put("lastAt",fix.optLong("at")).put("place",fix.optJSONObject("site")).put("status",auto?state:"Fester Wetterort; bei einem Umzug den Wetterort ändern.");
+        JSONObject confirmed;try{confirmed=forecastSite(repo);}catch(Exception invalidPlace){confirmed=new JSONObject();}
+        double radius=radiusKm(repo);
+        JSONObject candidate=auto?candidate(confirmed,fix,System.currentTimeMillis(),radius):null;
+        if(auto&&confirmed.has("key")&&fix.optLong("until")<System.currentTimeMillis())
+            state+=" Bestätigter Wetterort: "+confirmed.optString("name")+".";
+        return new JSONObject().put("radiusKm",radius).put("confirmed",confirmed).put("candidate",candidate)
+            .put("candidateDistanceKm",candidate!=null&&confirmed.has("key")?distance(confirmed,candidate)/1000:JSONObject.NULL)
+            .put("supported",true).put("automatic",auto).put("lastAt",fix.optLong("at")).put("place",fix.optJSONObject("site")).put("status",auto?state:"Fester Wetterort; bei einem Umzug den Wetterort ändern.");
     }
     static void recover(Repository repo){
         if(repo.prefs.getBoolean("supplies-locations-recovered-v2",false))return;

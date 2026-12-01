@@ -19,7 +19,7 @@ final class SuppliesWeather {
         if(!SupplyLocations.automatic(repo)&&repo.prefs.getString("weatherPlace","").isEmpty()||!BUSY.compareAndSet(false,true))return;ATTEMPT.set(now);
         NETWORK.execute(()->{
             try{
-                JSONObject journal=SuppliesStore.read(repo.prefs),saved=new JSONObject(repo.prefs.getString(SuppliesStore.WEATHER,"{}")),current=SupplyLocations.current(repo);
+                JSONObject journal=SuppliesStore.read(repo.prefs),saved=new JSONObject(repo.prefs.getString(SuppliesStore.WEATHER,"{}")),current=SupplyLocations.forecastSite(repo);
                 JSONArray visits=new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]"));
                 LinkedHashMap<String,SupplyWeatherData.Need> needs=SupplyWeatherData.needs(journal,visits,now);
                 StringBuilder signature=new StringBuilder();for(Map.Entry<String,SupplyWeatherData.Need> e:needs.entrySet())signature.append(e.getKey()).append(e.getValue().days);
@@ -57,7 +57,7 @@ final class SuppliesWeather {
                 if(!siteKey.isEmpty())kept.put(new JSONObject().put("day",issuedDay).put("site",siteKey).put("issuedAt",now).put("days",forecast));
                 JSONObject next=new JSONObject().put("version",2).put("timezone","UTC").put("siteKey",siteKey).put("place",current).put("updated",now).put("forecastUpdated",forecastAt).put("journalRevision",journal.optLong("revision")).put("needSignature",basis).put("incomplete",incomplete).put("backfillCursor",start+calls).put("history",historic).put("forecast",forecast).put("forecastArchive",kept);
                 // Raw historic rows are valid even if the phone moved during the request.
-                if(!siteKey.equals(SupplyLocations.current(repo).optString("key")))next.put("forecast",new JSONArray()).put("siteKey","").put("incomplete",true);
+                if(!siteKey.equals(SupplyLocations.forecastSite(repo).optString("key")))next.put("forecast",new JSONArray()).put("siteKey","").put("incomplete",true);
                 android.content.SharedPreferences.Editor edit=repo.prefs.edit().putString(SuppliesStore.WEATHER,next.toString());if(incomplete)edit.putString("suppliesWeatherError","Historisches Wetter für einzelne Aufenthalte fehlt noch; der Rückblick wird schrittweise ergänzt.");else edit.remove("suppliesWeatherError");edit.commit();
             }catch(Exception e){repo.prefs.edit().putString("suppliesWeatherError","Wetterabruf gerade nicht möglich. Gespeicherte Wetterwerte bleiben erhalten; fehlende Werte werden später ergänzt.").apply();}
             finally{BUSY.set(false);}
