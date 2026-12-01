@@ -177,7 +177,7 @@ final class WeatherClient {
                 if(!place.equals(repository.prefs.getString("weatherPlace","")))return;
                 try{
                     String[] angles=geometry.split(":");
-                    JSONObject series=get(base+"&timeformat=unixtime&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1]).getJSONObject("hourly");
+                    JSONObject series=get(base+"&timeformat=unixtime&temporal_resolution=hourly&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1]).getJSONObject("hourly");
                     solar.put(compactTrendSeries(geometry,series));
                 }catch(Exception unavailable){/* Ordinary trend weather remains usable. */}
             }

@@ -9,8 +9,9 @@ Die Wochenvorschau zeigt je ISO-Kalenderwoche die erwarteten Sonnenstunden
 und den erwarteten Solarertrag im Tagesdurchschnitt. Der mobile Anteil ist
 zuschaltbar. Die Details zeigen Datenabdeckung und weitere Wettergrößen.
 Für Tage nach der Detailvorschau werden Sonnenstunden und Einstrahlung aus
-dem ECMWF-EC46-Trend verwendet. Die Ertragsrechnung berücksichtigt die
-eingestellte Anlage. Tage ohne verfügbare Werte bleiben in der Abdeckung offen.
+dem ECMWF-EC46-Trend verwendet. Die für die Ertragsrechnung stündlich
+interpolierten Strahlungswerte basieren auf dem sechsstündigen Modell.
+Die Ertragsrechnung berücksichtigt die eingestellte Anlage. Tage ohne verfügbare Werte bleiben in der Abdeckung offen.
 
 In der Rückschau stehen Soll- und Ist-Ertrag in Wh untereinander, für einzelne
 Tage und ältere Kalenderwochen. Ein optionaler Mobilbalken zeigt eine
