@@ -1,18 +1,24 @@
-# AutarPie 3.2.0
+# AutarPie 3.2.1
 
 ![AutarPie Ressourcen-Kreislauf](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.2.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.0/AutarPie-v3.2.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.2.1 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.1/AutarPie-v3.2.1.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.1.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
+Wetterkachel: links 14 Tage Soll-/Ist-Ertrag in Wh und ältere Kalenderwochen.
+Rechts bis zu 16 Wettertage, danach der Wettertrend nach Kalenderwochen.
+Überlappende Wochen weisen die bereits einzeln angezeigten Tage aus.
+
+Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
+
 ## Ansichten
 
-| Wetter-Dashboard · dunkel | Wetter-Dashboard · hell |
+| Solarertrag rückblickend · dunkel | Wettertrend nach Kalenderwochen · hell |
 | --- | --- |
-| ![AutarPie Wetter-Dashboard, dunkle Ansicht](docs/images/autarpie-3.2.0-dark.svg) | ![AutarPie Wetter-Dashboard, helle Ansicht](docs/images/autarpie-3.2.0-light.svg) |
+| ![AutarPie Wetter-Dashboard, dunkle Ansicht](docs/images/autarpie-3.2.1-dark.svg) | ![AutarPie Wetter-Dashboard, helle Ansicht](docs/images/autarpie-3.2.1-light.svg) |
 
 Die Wetteransichten stammen aus dem Browserlauf mit neutralen Beispieldaten.
 
