@@ -13,7 +13,11 @@ const waitForPage=require('./browser-wait.cjs');
    window.fixture={running:false,devices:[],readings:[],found:[],stats:{count:0},historyRevision:1,equipment:{version:1,groups:[]},settings:{theme:'dark',palette:'classic',capacity:100,sampleSeconds:10,miniRange:'today',weatherPlace:place,solarSetup:{}},weather:{timezone:'Europe/Berlin',days:[]}};
    window.WattPit={appVersion:()=> '1.8.2',snapshot:()=>JSON.stringify(fixture),dashboard:()=>JSON.stringify(window.board),saveDashboard:json=>{window.board=JSON.parse(json);localStorage.setItem('gps-board',json);return '';},settings:json=>{Object.assign(fixture.settings,JSON.parse(json));return '';},history:()=>'{"points":[]}',dashboardHistory:()=>'{"points":[],"summary":{}}',energyHistoryWindow:()=>'{"error":true}',solarSetup:()=>JSON.stringify(fixture.settings.solarSetup),saveSolarSite:(setup,place)=>{fixture.settings.solarSetup=JSON.parse(setup);fixture.settings.weatherPlace=JSON.parse(place);localStorage.setItem('gps-place',place);return '';},locateSolarSite:()=>gpsStarts++,cancelSolarLocation:()=>{},searchSolarPlaces:query=>setTimeout(()=>onSolarPlaces({query,places:[{name:'Manueller Testort',latitude:50,longitude:9}]}),0)};
   },D.defaults());
-  await page.goto('file://'+path.resolve(__dirname,'../app/src/main/assets/index.html'));await autarpieControls.prepare(page);
+  await page.route('http://autarpie-fixture.test/**',request=>{
+  const file=path.basename(new URL(request.request().url()).pathname);
+  return request.fulfill({path:path.resolve(__dirname,'../app/src/main/assets',file)});
+ });
+ await page.goto('http://autarpie-fixture.test/index.html');await autarpieControls.prepare(page);
   const heading=page.locator('#weatherPlaceName'),detail=heading.locator('.weather-place-detail');
   // Select and inspect in one browser task: a resize can rebuild the heading.
   const detailWeight=()=>page.evaluate(()=>{const e=document.querySelector('#weatherPlaceName .weather-place-detail');return e?getComputedStyle(e).fontWeight:'';});

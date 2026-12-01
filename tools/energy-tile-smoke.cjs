@@ -23,7 +23,11 @@ const C=require('../app/src/main/assets/dashboard-core.js');
    return JSON.stringify({accountingVersion:2,solar:series('solar',solar),consumption:series('consumption',consumption),balance:series('balance',solar-consumption)});
   },chooseSettingsExport:json=>{window.savedBackup=JSON.parse(json);return '';},chooseSettingsImport:()=>window.onSettingsImportPreview({backup:window.savedBackup,name:'test-settings.json'}),importSettings:json=>{const b=JSON.parse(json);save(b.dashboard);Object.assign(window.mock.settings,b.settings,{weatherPlace:b.weatherPlace});window.mock.equipment=b.equipment;return '';}};
  },old);
- await page.goto('file://'+path.resolve(__dirname,'../app/src/main/assets/index.html'));await autarpieControls.prepare(page);
+ await page.route('http://autarpie-fixture.test/**',request=>{
+  const file=path.basename(new URL(request.request().url()).pathname);
+  return request.fulfill({path:path.resolve(__dirname,'../app/src/main/assets',file)});
+ });
+ await page.goto('http://autarpie-fixture.test/index.html');await autarpieControls.prepare(page);
  const tile=metric=>page.locator(`[data-tile="${metric==='consumptionEnergy'?previous.id:'default-'+metric}"]`),number=metric=>tile(metric).locator('.tile-number').textContent();
  const edit=async metric=>{await tile(metric).click();await page.locator('#tileActionSettings').click();};
  assert.equal(await number('solarEnergy'),'40,00');assert.equal(await number('consumptionEnergy'),'70,00');assert.equal(await number('energyBalance'),'-30,00');

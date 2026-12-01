@@ -327,7 +327,8 @@ final class LanSync {
             LinkProperties link=manager.getLinkProperties(network);
             if(link==null)continue;
             for(RouteInfo route:link.getRoutes()){
-                if(!route.isDefaultRoute()&&!route.hasGateway()&&route.matches(destination))return network;
+                InetAddress gateway=route.getGateway();
+                if(!route.isDefaultRoute()&&(gateway==null||gateway.isAnyLocalAddress())&&route.matches(destination))return network;
             }
         }
         return null;
