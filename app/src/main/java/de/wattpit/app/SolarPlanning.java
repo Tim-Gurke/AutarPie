@@ -193,7 +193,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         JSONObject clean=checked(new JSONObject(json),repository.equipment());
         if(newSite){JSONArray groups=repository.equipment().getJSONArray("groups");for(int i=0;i<groups.length();i++){JSONObject g=groups.getJSONObject(i);if(g.optString("placement").equals("mobile"))clean.getJSONObject("groups").getJSONObject(g.getString("id")).put("active",false);}}
         if(!repository.prefs.edit().putString("solar-setup-v1",clean.toString()).commit())throw new java.io.IOException();
-        WeatherClient.refresh(repository,true);
+        WeatherClient.refresh(repository,false);
     }
     void saveSite(String setupJson,String placeJson)throws Exception{
         if(setupJson.length()>32000||placeJson.length()>2000)throw new IllegalArgumentException("Die Aufstellung ist zu groß.");

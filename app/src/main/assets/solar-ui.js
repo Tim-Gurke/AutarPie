@@ -83,8 +83,13 @@
       const training=plan.usageMode==='manual'&&!learned&&(!this.knowledge.updated||this.knowledge.compiledOnly)?{source:this.knowledge.source||'',updated:now,observations:[],forecasts:[],factorInputToken:'manual:'+JSON.stringify(plan.manual)}:this.knowledge;
       if(this.modelStore&&!training.compiledOnly&&training.updated>0&&weather.days?.length){
         const today=C.stamp(now,weather.timezone)?.day;
-        if(this.factorInputObject!==training||this.factorInputDay!==today||this.factorContextKey!==C.calibrationKey(eq,plan,weather.place,training.source)){this.factorInputObject=training;this.factorInputDay=today;this.factorContextKey=C.calibrationKey(eq,plan,weather.place,training.source);this.factorInputRevision=window.WattLearnedModel.solarRevision(training,today,this.factorContextKey);}
-        this.modelStore.update(this.factorInputRevision,window.WattLearnedModel.solarBuilder(C,training,weather,eq,plan,now));
+        if(this.factorInputObject!==training||this.factorInputDay!==today){
+          this.factorInputObject=training;this.factorInputDay=today;
+          this.factorBaseRevision=window.WattLearnedModel.solarRevision(training,today);
+        }
+        this.factorContextKey=C.calibrationKey(eq,plan,weather.place,training.source);
+        this.factorInputRevision=this.factorBaseRevision?JSON.stringify([this.factorBaseRevision,this.factorContextKey]):'';
+        this.modelStore.update(this.factorInputRevision,window.WattLearnedModel.solarBuilder(C,training,weather,eq,plan,now,learned,this.factorBaseRevision));
       }
       const forecastKnowledge={...this.knowledge,source:this.knowledge.source||learned?.source||'',learnedModel:learned,requireLearnedModel:!!this.modelStore};
       const weatherStale=!weather.updated||now<weather.updated||now-weather.updated>6*3600000||!!snapshot.weatherError;

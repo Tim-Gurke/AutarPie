@@ -41,5 +41,15 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
 
 ## Prüfprotokoll
 
-Noch keine neue Prüfung oder APK für diesen Arbeitsstand abgeschlossen.
-Abgeschlossene Teilschritte und Prüfungen werden mit ihrem Commit nachgetragen.
+### 01.12.2026 – Wetterort, Aufstellung und Lernmodell
+
+- Der Wetterortwechsel erhält die Anlagenaufstellung (Commit `8b80bf6`).
+- Der gespeicherte Verbrauch wird an die Anlagenhardware gebunden. Bei Orts-
+  oder Winkeländerungen werden Verbrauchsprofile und übertragbare Solarfaktoren
+  weiterverwendet, bisherige Kalibrierungen je Aufstellung gespeichert und das
+  vorherige Speicherformat bei kompatibler Anlage übernommen.
+- 395 JavaScript-Tests und der Chromium-Test für Neustart, gespeichertes Modell,
+  veraltete Messwerte und Anlagenwechsel bestanden. Der Browsertest verwendet
+  eine feste lokale Uhrzeit vor dem Sonnenuntergang.
+- Weitere Punkte der Umfangsliste, vollständige Release-Prüfung, APK-Bau und
+  Veröffentlichung stehen aus.

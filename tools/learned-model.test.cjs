@@ -8,6 +8,38 @@ function fixture(){
  return {equipment,plan,weather,knowledge:{source:'neutral-source',updated:now-60000,observations,forecasts:[],presence:{state:'home',history:[],plans:[]}}};
 }
 async function compiled(f){const model=await new Promise(done=>L.solarBuilder(C,f.knowledge,f.weather,f.equipment,f.plan,now)(()=>false,done));return {...model,version:1};}
+test('a rotated panel uses the saved consumption and portable factors, with its own irradiance',async()=>{
+ const f=fixture(),snapshot={settings:{weatherPlace:f.weather.place},devices:[]},before=L.solarKey(C,snapshot,f.equipment,f.plan);
+ const key=C.calibrationKey(f.equipment,f.plan,f.weather.place,f.knowledge.source),system=C.systemKey(f.equipment,f.knowledge.source);
+ for(const row of f.knowledge.observations){
+  Object.assign(row,{key,systemKey:system,portableEligible:true,solar:75});
+  f.knowledge.forecasts.push({key,systemKey:system,from:row.from,to:row.to,issued:row.from-D,wh:100});
+ }
+ const model=await compiled(f),original=C.forecast(f.weather,f.equipment,f.plan,{...f.knowledge,learnedModel:model,requireLearnedModel:true},now)[0];
+ f.plan.groups.roof.azimuth=157.5;
+ assert.equal(L.solarKey(C,snapshot,f.equipment,f.plan),before);
+ const forAngle={...f.weather,solar:[{geometry:'30:-22.5',values:f.weather.solar[0].values.map(v=>({...v,v:v.v*.7}))}]};
+ const next=C.forecast(forAngle,f.equipment,f.plan,{source:f.knowledge.source,presence:f.knowledge.presence,learnedModel:model,requireLearnedModel:true},now)[0];
+ assert.deepEqual(next.usage,original.usage);
+ assert.ok(next.calibration.every(row=>row.basis==='equipment'&&row.factor<1&&row.mobileDays===0));
+ assert.ok(next.total<original.total);
+ assert.equal(C.forecast(f.weather,f.equipment,f.plan,{source:f.knowledge.source,learnedModel:model,requireLearnedModel:true},now)[0].total,null);
+ const rotated=await new Promise(done=>L.solarBuilder({...C,consumption(){throw Error('consumption rebuilt');}},f.knowledge,forAngle,f.equipment,f.plan,now,model,model.baseRevision)(()=>false,done));
+ assert.equal(rotated.profiles,model.profiles);
+ f.plan.groups.roof.azimuth=180;
+ const returned=C.forecast(f.weather,f.equipment,f.plan,{source:f.knowledge.source,learnedModel:{...rotated,version:1},requireLearnedModel:true},now)[0];
+ assert.deepEqual(returned.calibration,original.calibration);
+ assert.equal(returned.total,original.total);
+});
+test('an installed 3.1.6 solar model is available at a new angle after upgrading',async()=>{
+ const f=fixture(),snapshot={settings:{weatherPlace:f.weather.place},devices:[]},prior=await compiled(f);
+ const oldKey=JSON.stringify([1,C.ALGORITHM,L.owner(snapshot),[],C.setupKey(f.equipment,f.plan,f.weather.place,'model'),f.plan.usageMode,f.plan.manual]);
+ const storage={getItem:()=>JSON.stringify({...prior,key:oldKey}),setItem(){}};
+ const store=new L.Store('solar',null,()=>{},storage);
+ f.plan.groups.roof.azimuth=157.5;
+ assert.deepEqual(store.select(L.solarKey(C,snapshot,f.equipment,f.plan)).profiles,prior.profiles);
+ assert.equal(store.select(L.solarKey(C,{...snapshot,historyEpoch:'other'},f.equipment,f.plan)),null);
+});
 const forbidden=()=>{throw Error('historical learning was accessed by a forecast');};
 test('compiled solar profiles preserve the existing 14-day forecast exactly at their learning instant',async()=>{
  const f=fixture(),model=await compiled(f),original=C.forecast(f.weather,f.equipment,f.plan,f.knowledge,now);

@@ -69,7 +69,15 @@ final class WeatherClient {
     }
     static boolean current(JSONObject cached,String signature,int pastDays,String error,long now){
         long age=now-cached.optLong("updated");
-        return error.isEmpty()&&cached.optInt("version")==5&&cached.optInt("forecastDays")>=16&&cached.optInt("pastDays",7)>=pastDays&&signature.equals(cached.optString("signature"))&&age>=0&&age<6*3600000L;
+        boolean retry=cached.optBoolean("partial")&&now-cached.optLong("geometryAttempt")>=15*60000L;
+        return !retry&&error.isEmpty()&&cached.optInt("version")==5&&cached.optInt("forecastDays")>=16&&cached.optInt("pastDays",7)>=pastDays&&signature.equals(cached.optString("signature"))&&age>=0&&age<6*3600000L;
+    }
+    static boolean reusableTimeline(JSONObject cache,JSONObject place,int pastDays,long now){
+        JSONObject old=cache.optJSONObject("place");
+        long age=now-cache.optLong("updated");
+        return old!=null&&old.optDouble("latitude")==place.optDouble("latitude")&&old.optDouble("longitude")==place.optDouble("longitude")&&
+            age>=0&&age<6*3600000L&&cache.optInt("version")==5&&cache.optInt("forecastDays")>=16&&
+            cache.optInt("pastDays",7)>=pastDays&&cache.optJSONArray("hours")!=null&&cache.optJSONArray("days")!=null;
     }
     static void refresh(Repository repository,boolean force){
         String place=repository.prefs.getString("weatherPlace","");if(place.isEmpty()||!BUSY.compareAndSet(false,true))return;
@@ -82,19 +90,28 @@ final class WeatherClient {
                 if(!force&&current(cached,signature,pastDays,repository.prefs.getString("weatherError",""),System.currentTimeMillis()))return;
                 JSONObject p=new JSONObject(place);long updated=System.currentTimeMillis();
                 String base="https://api.open-meteo.com/v1/forecast?latitude="+p.getDouble("latitude")+"&longitude="+p.getDouble("longitude")+"&forecast_days=16&past_days="+pastDays+"&timeformat=unixtime&timezone=auto";
-                JSONObject result=get(base+"&daily=weather_code,sunshine_duration,sunrise,sunset,shortwave_radiation_sum,temperature_2m_mean,temperature_2m_min,temperature_2m_max&hourly=shortwave_radiation,sunshine_duration");
-                JSONObject cache=timeline(result).put("forecastDays",16);JSONArray series=new JSONArray();
+                boolean reuse=!force&&reusableTimeline(cached,p,pastDays,updated);
+                JSONObject cache=reuse?cached:timeline(get(base+"&daily=weather_code,sunshine_duration,sunrise,sunset,shortwave_radiation_sum,temperature_2m_mean,temperature_2m_min,temperature_2m_max&hourly=shortwave_radiation,sunshine_duration")).put("forecastDays",16).put("updated",updated).put("pastDays",pastDays);
+                java.util.LinkedHashMap<String,JSONObject> byGeometry=new java.util.LinkedHashMap<>();
+                JSONArray previous=reuse?cache.optJSONArray("solar"):null;
+                if(previous!=null)for(int i=0;i<previous.length();i++){
+                    JSONObject row=previous.getJSONObject(i);
+                    byGeometry.put(row.getString("geometry"),row);
+                }
                 JSONObject eq=new JSONObject(equipment),plan=SolarPlanning.checked(new JSONObject(setup),eq);JSONArray groups=eq.getJSONArray("groups");java.util.Set<String> requested=new java.util.LinkedHashSet<>();boolean partial=false;
                 for(int i=0;i<groups.length();i++){
                     JSONObject g=groups.getJSONObject(i),setting=plan.getJSONObject("groups").getJSONObject(g.getString("id"));
                     // Keep the known mobile geometry after switching it off, for recent learning.
-                    String geometry=SolarPlanning.geometry(g,setting);if(geometry==null||!requested.add(geometry))continue;
+                    String geometry=SolarPlanning.geometry(g,setting);if(geometry==null||!requested.add(geometry)||byGeometry.containsKey(geometry))continue;
                     if(!place.equals(repository.prefs.getString("weatherPlace",""))||!setup.equals(repository.prefs.getString("solar-setup-v1","{}")))break;
                     try{
-                        String[] angles=geometry.split(":");series.put(irradiance(geometry,get(base+"&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1])));
+                        String[] angles=geometry.split(":");byGeometry.put(geometry,irradiance(geometry,get(base+"&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1])).put("updated",updated));
                     }catch(Exception e){partial=true;}
                 }
-                cache.put("signature",signature).put("place",p).put("updated",updated).put("solar",series).put("partial",partial).put("pastDays",pastDays);
+                JSONArray series=new JSONArray();
+                for(String geometry:requested)if(byGeometry.containsKey(geometry))series.put(byGeometry.get(geometry));
+                for(String geometry:byGeometry.keySet())if(!requested.contains(geometry)&&series.length()<32)series.put(byGeometry.get(geometry));
+                cache.put("signature",signature).put("place",p).put("solar",series).put("partial",partial).put("geometryAttempt",updated);
                 if(place.equals(repository.prefs.getString("weatherPlace",""))&&equipment.equals(repository.prefs.getString("equipment-v1","{\"version\":1,\"groups\":[]}"))&&setup.equals(repository.prefs.getString("solar-setup-v1","{}")))repository.prefs.edit().putString("weatherCache",cache.toString()).remove("weatherError").apply();
             }catch(Exception e){if(place.equals(repository.prefs.getString("weatherPlace","")))repository.prefs.edit().putString("weatherError","Solarvorschau gerade nicht erreichbar. Gespeicherte Daten bleiben verfügbar.").apply();}
             finally {BUSY.set(false);if(!place.equals(repository.prefs.getString("weatherPlace",""))||!equipment.equals(repository.prefs.getString("equipment-v1","{\"version\":1,\"groups\":[]}"))||!setup.equals(repository.prefs.getString("solar-setup-v1","{}")))refresh(repository,false);}

@@ -26,7 +26,8 @@ public final class QuickStartProof {
         JSONObject changedSignature=new JSONObject(signatureSnapshot.toString());changedSignature.getJSONArray("devices").getJSONObject(0).put("mac","replacement-solar");
         check(!stable.equals(ViewerAnalysis.learningSignature(changedSignature,home)),"changing the actual selected device source invalidates the saved learning checkpoint");
         changedSignature=new JSONObject(signatureSnapshot.toString());changedSignature.getJSONObject("settings").getJSONObject("weatherPlace").put("latitude",51);
-        check(!stable.equals(ViewerAnalysis.learningSignature(changedSignature,home)),"an actual site change remains relevant to consumption learning");
+        changedSignature.getJSONObject("settings").getJSONObject("solarSetup").put("groups",new JSONObject().put("wall",new JSONObject().put("azimuth",157.5)));
+        check(stable.equals(ViewerAnalysis.learningSignature(changedSignature,home)),"choosing another weather place or rotating a panel reuses previously learned consumption");
         changedSignature=new JSONObject(signatureSnapshot.toString());changedSignature.getJSONObject("settings").getJSONObject("solarSetup").put("usageMode","manual");
         check(!stable.equals(ViewerAnalysis.learningSignature(changedSignature,home))&&!stable.equals(ViewerAnalysis.learningSignature(signatureSnapshot,new JSONObject().put("state","away"))),"real planning and presence changes still invalidate the checkpoint");
         check(RollerStore.checked(new JSONObject()).getDouble("displayFreshSeconds")==15,"existing roller profiles receive a fifteen-second display tolerance");

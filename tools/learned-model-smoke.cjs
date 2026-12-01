@@ -5,6 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const errors=[],out=process.env.WATTPIT_SCREENSHOT_DIR||'app/build/reports/learned-model';fs.mkdirSync(out,{recursive:true});
  try{
   browser=await chromium.launch({headless:true,executablePath:process.env.WATTPIT_CHROMIUM,args:['--no-sandbox','--disable-gpu']});const page=await browser.newPage({viewport:{width:412,height:915},locale:'de-DE',timezoneId:'UTC'});page.on('pageerror',e=>errors.push(e.message));
+  const morning=new Date();morning.setUTCHours(9,0,0,0);await page.clock.setFixedTime(morning);
   const tile=C.tile('weather','fixture-model-weather');tile.weatherStyle={version:1,colors:{battery:'#36c280'},icons:{}};tile.layouts.compact={x:0,y:0,w:12,h:11};
   await page.addInitScript(require('./autarpie-fixture.cjs'));await page.addInitScript(board=>{
    apFixture.board=board;apFixture.factorCalls=0;apFixture.calibrationCalls=0;apFixture.gasLearningCalls=0;apFixture.weatherScale=1;apFixture.heat=5;apFixture.pendingModels=[];apFixture.shuntAge=0;
@@ -31,7 +32,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.deepEqual(await page.evaluate(()=>[apFixture.factorCalls,apFixture.calibrationCalls,apFixture.gasLearningCalls]),[0,0,0],'a new WebView must use saved compiled factors');
   const bar=page.locator('[data-solar-day="0"] .solar-scale-battery'),fill=bar.locator('.solar-track i');
   assert.match(await bar.locator('em').textContent(),/≈ .*%/);
-  assert.equal(await page.evaluate(()=>AutarPieApp.solar.knowledgeState),'loading','the historical journal is deliberately withheld');
+  assert.equal(await page.evaluate(()=>AutarPieApp.solar.knowledge.compiledOnly),true,'the compiled model is available while the historical journal is withheld');
   assert.equal(await bar.evaluate(e=>getComputedStyle(e).filter),'none','a valid saved model must release the battery bar while its journal is still loading');
   assert.equal(await fill.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(54, 194, 128)','the configured green battery color is preserved');
   await page.evaluate(()=>onSolarCachedData({id:AutarPieApp.solar.cachedRead.id,data:apFixture.knowledge}));

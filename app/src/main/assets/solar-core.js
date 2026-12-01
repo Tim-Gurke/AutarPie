@@ -157,9 +157,13 @@
   }
   function forecast(weather,equipment,plan,knowledge={},now=Date.now()){
     const today=stamp(now,weather.timezone)?.day,key=calibrationKey(equipment,plan,weather.place,knowledge.source||''),hardware=systemKey(equipment,knowledge.source||''),model=knowledge.learnedModel;
-    const compiled=model?.version===1&&model.algorithm===ALGORITHM&&Array.isArray(model.calibration)&&model.calibration.length===3&&model.calibration.every(x=>x&&finite(x.factor)&&finite(x.spread)&&finite(x.mobileFactor))&&model.source===knowledge.source&&model.calibrationKey===key&&model.systemKey===hardware;
-    const corrections=compiled?model.calibration:knowledge.requireLearnedModel?emptyCalibration():calibration(knowledge.observations,knowledge.forecasts,key,hardware,now),out=[];
-    const usageFor=(day,mode='home')=>compiled&&model.profiles?.[day]?.[mode]|| (knowledge.requireLearnedModel?unknownUsage():consumption(plan,knowledge.observations,day,now,mode));
+    const compatible=model?.version===1&&model.algorithm===ALGORITHM&&model.source===knowledge.source&&model.systemKey===hardware;
+    const site=compatible?model.sites?.[key]:null;
+    const factors=compatible&&(model.calibrationKey===key?model.calibration:site&&site.revision===model.baseRevision?site.calibration:model.portable);
+    const validFactors=Array.isArray(factors)&&factors.length===3&&factors.every(x=>x&&finite(x.factor)&&finite(x.spread)&&finite(x.mobileFactor));
+    const corrections=validFactors?factors:knowledge.requireLearnedModel?emptyCalibration():calibration(knowledge.observations,knowledge.forecasts,key,hardware,now),out=[];
+    const sameUsage=compatible&&(!model.usageSettings||model.usageSettings===JSON.stringify([plan.usageMode,plan.manual]));
+    const usageFor=(day,mode='home')=>sameUsage&&model.profiles?.[day]?.[mode]|| (knowledge.requireLearnedModel?unknownUsage():consumption(plan,knowledge.observations,day,now,mode));
     const active=(equipment.groups||[]).filter(g=>plan.groups[g.id]?.active),mapped=new Map();
     for(const series of weather.solar||[])mapped.set(series.geometry,new Map((series.values||[]).map(p=>[p.t,p.v])));
     const byDay=new Map();for(const h of weather.hours||[]){const local=stamp(h.t-HOUR/2,weather.timezone);if(!local)continue;const list=byDay.get(local.day)||[];list.push({t:h.t,slot:part(local.hour)});byDay.set(local.day,list);}
