@@ -1,12 +1,15 @@
-# AutarPie 3.2.2
+# AutarPie 3.2.3
 
 ![AutarPie Ressourcen-Kreislauf](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.2.2 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.2/AutarPie-v3.2.2.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.2.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.2.3 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.3/AutarPie-v3.2.3.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.3.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
+
+Gas, Wasser, Wetter und Solar rechnen am bestätigten Stellplatz weiter, bis
+du einen anderen Ort speicherst. GPS-Aussetzer führen zu keiner laufenden Ortsfrage.
 
 Die Wetterkachel zeigt rechts 15 Tageskarten mit Solar, Mobil und Akku,
 gefolgt von Kalenderwochen mit erwarteten Sonnenstunden und Solarertrag je Tag.
@@ -21,7 +24,9 @@ Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys 
 | --- | --- | --- |
 | ![Solar, Mobil und Akku](docs/images/autarpie-3.2.2-settings.svg) | ![Solarertrag mit Soll und Ist](docs/images/autarpie-3.2.2-dark.svg) | ![Wöchentliche Mittelwerte für Sonne und Solarertrag](docs/images/autarpie-3.2.2-light.svg) |
 
-Die Wetteransichten stammen aus dem Browserlauf mit neutralen Beispieldaten.
+![Gas-Wetterstatus mit bestätigtem Stellplatz](docs/images/autarpie-3.2.3-settings.svg)
+
+Die Ansichten stammen aus Browserprüfungen mit neutralen Beispieldaten.
 
 ## Ein Cockpit, mehrere Anwendungen
 
