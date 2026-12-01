@@ -1,22 +1,20 @@
-# AutarPie 3.1.6
+# AutarPie 3.2.0
 
 ![AutarPie Ressourcen-Kreislauf](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.1.6 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.1.6/AutarPie-v3.1.6.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.1.6.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.2.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.0/AutarPie-v3.2.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
 ## Ansichten
 
-| Gasbedarf und Ortsbestätigung · dunkel | Gasbedarf und Ortsbestätigung · hell |
+| Wetter-Dashboard · dunkel | Wetter-Dashboard · hell |
 | --- | --- |
-| ![AutarPie 3.1.6: erwarteter Gasbedarf und rückwirkende Ortsnachfrage, dunkle Ansicht](docs/images/autarpie-3.1.6-dark.svg) | ![AutarPie 3.1.6: erwarteter Gasbedarf und rückwirkende Ortsnachfrage, helle Ansicht](docs/images/autarpie-3.1.6-light.svg) |
+| ![AutarPie Wetter-Dashboard, dunkle Ansicht](docs/images/autarpie-3.2.0-dark.svg) | ![AutarPie Wetter-Dashboard, helle Ansicht](docs/images/autarpie-3.2.0-light.svg) |
 
-![AutarPie 3.1.6: native Zentralansicht auf Android 11](docs/images/autarpie-3.1.6-central.svg)
-
-Die Gasansichten stammen aus dem Browserlauf mit neutralen Beispieldaten: üblicher Durchschnitt 0,66 kg/Tag, letzter vollständiger Verbrauch 1,10 kg/Tag und vorsichtige Vorschau von mindestens 1,10 kg pro Tag bei noch fehlendem damaligem Vergleichswetter. Die rückwirkende Nachfrage erfordert keinen neuen Flaschenwechsel. Die native Zentralansicht ohne aktive Aufzeichnung wurde mit demselben App-Quellstand im Android-Emulator aufgenommen.
+Die Wetteransichten stammen aus dem Browserlauf mit neutralen Beispieldaten.
 
 ## Ein Cockpit, mehrere Anwendungen
 
@@ -50,6 +48,19 @@ Der SmartSolar-Lastausgang ist E-Scooter, Modellbau oder einem anderen Verbrauch
 Die **optionale Rollerautomatik ist zunächst aus**. Ladeziel, Wohnwagenreserve, Tagesziel, Überschussschwellen und Prognosereserve sind variabel. Ein aktives Anzeigehandy erstellt den zeitlich begrenzten Plan; die Zentrale kontrolliert direkte Abschaltbedingungen. Ein Schaltauftrag ist erst mit der tatsächlichen Geräteantwort bestätigt. Ohne gültigen Plan wird zum Ausschalten angefordert. BMS-Empfang allein beweist noch keinen eingesteckten Ladestecker.
 
 Bis zu drei 608PD erhalten getrennte Profile, private Kennungen und eigene Verbindungen. Suche und Einrichtung laufen am erfassenden Handy; Anzeigen bedienen den Ablauf. Die neue direkte Ersteinrichtung verlangt eine Bestätigung am Lader und muss am eigenen 608PD praktisch geprüft werden. Vorhandene Verbindungen aus der eigenen Bluetooth-Aufzeichnung bleiben erhalten. Unterstützt sind die nachgewiesenen Livefelder und das Beenden von Laden/Powerbank-Betrieb. App-Start ist zunächst auf das beobachtete **3S-LiPo-Profil 4,21 V/Zelle / 0,50 A** mit ausdrücklicher Profilbestätigung begrenzt. Powerbank und andere Profile am Gerät starten. Nicht belegte Temperatur-/USB-/CC-CV-Felder werden nicht erfunden.
+
+## Update 3.2.0
+
+Das Wetter-Dashboard bündelt Standort, Tages- und Wochenvorschau und den
+14-Tage-Rückblick. Neue Gasprognosen beeinflussen den geschätzten Vorrat
+zeitanteilig ab ihrer Ausgabe. Die PV-Kachel zeigt die Eingangsspannung
+des zugeordneten Reglers. Das 608PD-Journal unterscheidet Ladeziel,
+gemessene Energie und Lücken.
+
+**Zuerst die Zentrale, danach alle Anzeigen aktualisieren.** Im
+eigenständigen Betrieb genügt das jeweilige Gerät.
+[Änderungen und Prüfgrenzen](docs/changes-3.2.0.md) ·
+[Freigabelauf](https://github.com/Tim-Gurke/AutarPie/actions/runs/46626205882)
 
 ## Update 3.1.6
 
