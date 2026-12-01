@@ -1,24 +1,25 @@
-# AutarPie 3.2.1
+# AutarPie 3.2.2
 
 ![AutarPie Ressourcen-Kreislauf](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.2.1 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.1/AutarPie-v3.2.1.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.1.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.2.2 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.2/AutarPie-v3.2.2.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.2.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
-Wetterkachel: links 14 Tage Soll-/Ist-Ertrag in Wh und ältere Kalenderwochen.
-Rechts bis zu 16 Wettertage, danach der Wettertrend nach Kalenderwochen.
-Überlappende Wochen weisen die bereits einzeln angezeigten Tage aus.
+Die Wetterkachel zeigt rechts 15 Tageskarten mit Solar, Mobil und Akku,
+gefolgt von Kalenderwochen mit erwarteten Sonnenstunden und Solarertrag je Tag.
+Links stehen 14 Rückschautage und ältere Kalenderwochen mit Solar Soll und Ist.
+Der Kacheleditor speichert Reihenfolge, Farben und sichtbare Balken je Kachel.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
 ## Ansichten
 
-| Solarertrag rückblickend · dunkel | Wettertrend nach Kalenderwochen · hell |
-| --- | --- |
-| ![AutarPie Wetter-Dashboard, dunkle Ansicht](docs/images/autarpie-3.2.1-dark.svg) | ![AutarPie Wetter-Dashboard, helle Ansicht](docs/images/autarpie-3.2.1-light.svg) |
+| Tagesvorschau | Rückschau | Wochenvorschau |
+| --- | --- | --- |
+| ![Solar, Mobil und Akku](docs/images/autarpie-3.2.2-settings.svg) | ![Solarertrag mit Soll und Ist](docs/images/autarpie-3.2.2-dark.svg) | ![Wöchentliche Mittelwerte für Sonne und Solarertrag](docs/images/autarpie-3.2.2-light.svg) |
 
 Die Wetteransichten stammen aus dem Browserlauf mit neutralen Beispieldaten.
 
