@@ -90,6 +90,20 @@ final class MobileSolarDisplay {
             while(c.moveToNext())result.series.computeIfAbsent(c.getString(0)+"\n"+c.getString(1),key->new TreeMap<>()).put(c.getLong(2),new Hour(c.getDouble(3),c.getInt(4),c.getInt(5)==1,c.getLong(6),c.getLong(7)));
         }return result;
     }
+    boolean hasHistoricalSetup(long at){
+        SQLiteDatabase db=planning.getReadableDatabase();
+        String source=RollerLedger.source(repo.prefs);
+        try(Cursor row=db.rawQuery("SELECT 1 FROM display_contexts WHERE source=? AND at<=? LIMIT 1",new String[]{source,""+at})){
+            if(row.moveToFirst())return true;
+        }
+        try(Cursor row=db.rawQuery("SELECT payload FROM contexts WHERE source=? AND at<=? ORDER BY at DESC LIMIT 1",new String[]{source,""+at})){
+            if(row.moveToFirst()){
+                JSONObject context=new JSONObject(row.getString(0));
+                return context.has("equipment")&&context.has("setup");
+            }
+        }catch(JSONException invalid){return false;}
+        return false;
+    }
     private static boolean hasExtra(JSONObject snapshot)throws Exception{
         JSONArray groups=snapshot.getJSONObject("equipment").getJSONArray("groups");for(int i=0;i<groups.length();i++)if(!groups.getJSONObject(i).optString("measurement").equals("solar"))return true;return false;
     }

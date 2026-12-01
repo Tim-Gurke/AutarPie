@@ -8,6 +8,13 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### 3.2.2 · Einheitliche Wetterbalken und mobiler Solarertrag
+
+15 Tage Vorschau mit Solar, Mobil und Akku. Kalenderwochen zeigen
+durchschnittliche Sonnenstunden und erwarteten Tagesertrag. Rückschau in Soll
+und Ist mit optionaler mobiler Schätzung. Balken sind im Kacheleditor einstellbar.
+[Änderungen](docs/changes-3.2.2.md).
+
 ### 3.2.1 · Wetter-Tagesvergleich und Kalenderwochen
 
 14 Tage Soll und Ist, ältere Wochen mit Datenabdeckung und bis zu 16 Tage Vorschau mit anschließendem Wochentrend. [Änderungen](docs/changes-3.2.1.md).

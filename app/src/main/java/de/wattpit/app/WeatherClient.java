@@ -151,10 +151,11 @@ final class WeatherClient {
     private static boolean currentMix(Repository repo,String place,String cache){
         return place.equals(repo.prefs.getString("weatherPlace",""))&&cache.equals(repo.prefs.getString("weatherCache",""));
     }
+    private static final ExecutorService TREND_NETWORK=Executors.newSingleThreadExecutor();
     private static final AtomicBoolean TREND_BUSY=new AtomicBoolean();
     static void trend(Repository repository){
         String place=repository.prefs.getString("weatherPlace","");if(place.isEmpty()||!TREND_BUSY.compareAndSet(false,true))return;
-        NETWORK.execute(()->{try{
+        TREND_NETWORK.execute(()->{try{
             JSONObject previous=new JSONObject(repository.prefs.getString("weatherTrend","{}"));long now=System.currentTimeMillis();
             JSONObject p=new JSONObject(place),equipment=repository.equipment();
             JSONObject setup=SolarPlanning.checked(new JSONObject(repository.prefs.getString("solar-setup-v1","{}")),equipment);

@@ -166,7 +166,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
                     long duration=row.interval.to-row.interval.from;covered+=duration;
                     wh+=(row.interval.a+row.interval.b)*0.5*duration/3600000;
                 }
-                if(covered==end-start&&Double.isFinite(wh)&&wh>=0)
+                if(covered==end-start&&Double.isFinite(wh)&&wh>=0&&(wh>0||display.hasHistoricalSetup(start)))
                     for(int i=0;i<part.getJSONArray("days").length();i++)part.getJSONArray("days").getJSONObject(i).put("mobileWh",wh);
                 calculated++;
             }else reused++;

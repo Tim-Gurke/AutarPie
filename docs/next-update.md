@@ -1,5 +1,10 @@
 # Nächstes gemeinsames AutarPie-Update
 
+**Freigegeben am 01.12.2026:** Tim hat den zusammengefassten Umfang der
+Wetterkachel für 3.2.2 einschließlich APK-Bau und Veröffentlichung bestätigt.
+[Umfang und Bedienung](changes-3.2.2.md). Die früheren Freigaben sind
+im jeweiligen Versionsprotokoll dokumentiert.
+
 **Veröffentlicht am 01.12.2026:** AutarPie 3.2.1 mit Wetter-Zeitachse und Kalenderwochen. Der Android-Lauf 46647316098 für `4808d38` ist vollständig bestanden. Die veröffentlichte APK trägt die ursprüngliche Updatesignatur. Der Download stimmt per SHA-256 mit dem signierten Build überein. Nach der Veröffentlichung sind drei Releases gelistet. [Änderungen und Updateweg](changes-3.2.1.md).
 
 **Freigabe 30.11.2026:** Tim hat den vollständig besprochenen Gesamtumfang

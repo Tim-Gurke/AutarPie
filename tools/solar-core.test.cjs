@@ -310,3 +310,18 @@ test('model solar forecasts apply real controller clipping before averaging and 
  const fallback=C.forecast({...weather,solar:[{...solar,models:[variant('GFS',[null])]}]},equipment,plan,{source},now)[0];
  assert.equal(fallback.total,calculate(flat(500)).total);
 });
+
+test('long-range tilted radiation uses local 25-hour days and leaves uncovered dates unknown',()=>{
+ const {trendForecast,normalize}=require('../app/src/main/assets/solar-core.js');
+ const from=Date.parse('2026-10-24T22:00:00Z'),hour=3600000;
+ const equipment={groups:[{id:'roof',count:1,watts:100,tilt:30,placement:'fixed',measurement:'solar',controller:'MPPT'}]};
+ const plan=normalize({groups:{roof:{azimuth:180,shade:[0,0,0]}}},equipment);
+ const trend={place:{latitude:49,longitude:8},data:{timezone:'Europe/Berlin',daily:{time:['2026-10-25','2026-10-26']}},
+  solar:[{geometry:'30:0',from,values:Array.from({length:26},(_,i)=>i>=10&&i<15?100:0)}]};
+ const days=trendForecast(trend,equipment,plan,{},from+hour);
+ assert.equal(days[0].day,'2026-10-25');
+ assert.equal(days[0].timeline.length,25);
+ assert.ok(days[0].fixed>0);
+ assert.equal(days[0].mobile,0);
+ assert.equal(days[1].total,null);
+});

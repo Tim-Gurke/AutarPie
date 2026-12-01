@@ -16,3 +16,17 @@ test('portable weather fields cannot introduce CSS or recolor a mask and reject 
  const v=W.normalize({colors:{text:'url(unsafe)',muted:'#ABCDEF',foreign:'#123456'},icons:{partly:{sun:'#FFAA00',mask:'#ffffff'},foreign:{sun:'#123456'}}});
  assert.deepEqual(v,{version:1,colors:{muted:'#abcdef'},icons:{partly:{sun:'#ffaa00'}}});assert.deepEqual(W.normalize({version:99,colors:{text:'#000000'}}),W.normalize());
 });
+
+test('weather bar defaults and portable order are independent of historical field names',()=>{
+ assert.deepEqual(W.bars('dayBars'),['solar','mobile','battery']);
+ assert.deepEqual(W.bars('forecastWeekBars'),['sun','solar']);
+ assert.deepEqual(W.bars('pastBars'),['expected','actual']);
+ const normalized=W.normalize({dayFields:['solar','extras'],dayBars:['battery','mobile','solar','solar','extras'],
+  forecastWeekBars:['mobile','sun'],pastBars:['actual','expected','mobile'],temperaturesInline:true});
+ assert.deepEqual(normalized.dayFields,['solar','mobile']);
+ assert.deepEqual(normalized.dayBars,['battery','mobile','solar']);
+ assert.deepEqual(normalized.forecastWeekBars,['mobile','sun']);
+ assert.deepEqual(normalized.pastBars,['actual','expected','mobile']);
+ const board=D.defaults();board.tiles.find(t=>t.metric==='weather').weatherStyle=normalized;
+ assert.deepEqual(D.normalize(board).tiles.find(t=>t.metric==='weather').weatherStyle,normalized);
+});

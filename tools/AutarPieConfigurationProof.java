@@ -13,6 +13,9 @@ public final class AutarPieConfigurationProof {
         JSONArray pages=new JSONArray();for(String id:new String[]{"overview","storage","solar","supplies","model","history","devices","settings"})pages.put(new JSONObject().put("id",id).put("name",id).put("board",board));pages.put(new JSONObject().put("id","custom-winter").put("name","Winter").put("board",board));JSONObject workspace=AutarPieConfig.workspace(new JSONObject().put("pages",pages).put("navigation",new JSONArray("[\"overview\",\"custom-winter\"]")).toString());check(workspace.getJSONArray("pages").length()==9,"custom dashboards and navigation preserve the existing complete boards");
         JSONObject weather=new JSONObject("{\"id\":\"weather-portable\",\"metric\":\"weather\",\"weatherStyle\":{\"version\":1,\"colors\":{\"text\":\"#112233\"},\"icons\":{\"partly\":{\"sun\":\"#fedcba\",\"cloud\":\"#ffffff\"}}}}");
         weather.getJSONObject("weatherStyle").put("dayFields",new JSONArray().put("temperatureMin").put("gust").put("battery"));
+        weather.getJSONObject("weatherStyle").put("dayBars",new JSONArray().put("battery").put("mobile").put("solar"))
+            .put("forecastWeekBars",new JSONArray().put("mobile").put("sun")).put("pastBars",new JSONArray().put("actual").put("expected"))
+            .put("temperaturesInline",true);
         JSONObject weatherBoard=new JSONObject(board.toString());weatherBoard.getJSONArray("tiles").put(weather);
         JSONObject restored=ConfigurationBackup.dashboard(new JSONObject(weatherBoard.toString()));
         check(restored.getJSONArray("tiles").getJSONObject(restored.getJSONArray("tiles").length()-1).getJSONObject("weatherStyle").toString().equals(weather.getJSONObject("weatherStyle").toString()),"portable dashboard validation preserves independent sun, cloud and text colors");
