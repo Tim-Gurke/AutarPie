@@ -53,3 +53,17 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
   eine feste lokale Uhrzeit vor dem Sonnenuntergang.
 - Weitere Punkte der Umfangsliste, vollständige Release-Prüfung, APK-Bau und
   Veröffentlichung stehen aus.
+
+### 01.12.2026 – PV-Eingangsspannung je Solarladeregler
+
+- Die PV-Kachel verwendet die Messung des zugeordneten Reglers und deren
+  Zeitstempel. Ein separat eingestellter Lastausgang kann die Messung nicht mehr
+  überschreiben. Der Kachelhinweis nennt den Regler.
+- Chromium prüft zwei Regler, Zuordnung ohne paralleles BLE-Telegramm und
+  abgelaufene Messwerte. 395 JavaScript-Tests bestanden. Der native JVM-/LAN-Lauf
+  zum Vorbereitungsschritt `baefa5f` meldete 493 bestandene Einzelprüfungen.
+  Der Registerabruf am physischen SmartSolar bleibt praktisch zu prüfen.
+- Der ältere Dashboard-Live-Browsertest erwartet bei einem Verlaufsfehler einen
+  anderen Hinweis als das vorhandene Dashboard ausgibt. Der Fehler war auch mit
+  dem bisherigen Test reproduzierbar. Die neue PV-Regression wurde im
+  erfolgreichen Chromium-Lauf separat geprüft.

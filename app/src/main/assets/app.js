@@ -130,8 +130,13 @@ function reading(kind) {
   if (!config) return null;
   const data = config.error?null:snapshot.readings.find(r => r.device === config.mac),fresh=data&&(snapshot.running||data.liveSource==='direct')&&Date.now()>=data.t&&Date.now()-data.t<45000;
   if(!snapshot.running&&data?.liveSource!=='direct')return null;
-  const output=snapshot.energy?.output,activeFresh=kind==='solar'&&output&&Date.now()>=output.at&&Date.now()-output.at<45000;
-  if(activeFresh){const value=fresh?{...data}:{kind,t:output.at};if(typeof output.pvVoltage==='number')value.pvVoltage=output.pvVoltage;if(typeof output.current==='number')value.load=output.current;return value;}
+  const energy=snapshot.energy;
+  // The selected load output may belong to a different controller.
+  const output=kind==='solar'?(Array.isArray(energy?.outputs)
+    ?energy.outputs.find(sample=>sample.device===config.mac)
+    :(!energy?.config?.regulator||energy.config.regulator===config.mac)?energy?.output:null):null;
+  const activeFresh=output&&Date.now()>=output.at&&Date.now()-output.at<45000;
+  if(activeFresh){const value=fresh?{...data}:{kind,t:output.at};if(typeof output.pvVoltage==='number'){value.pvVoltage=output.pvVoltage;value.pvVoltageAt=output.at;}if(typeof output.current==='number')value.load=output.current;return value;}
   return fresh?data:null;
 }
 function renderOverview() {

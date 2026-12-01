@@ -55,6 +55,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await page.evaluate(()=>{apFixture.oldWeather=true;AutarPieApp.poll();});assert.equal(await page.locator('#weatherStrip').getAttribute('data-outdated'),'true','old weather retains its independent stale marker');
   await page.evaluate(()=>{apFixture.oldWeather=false;apFixture.shuntAge=60000;AutarPieApp.poll();});assert.equal(await bar.locator('em').textContent(),'—','an old Shunt sample cannot become a green numeric forecast');assert.ok(await bar.evaluate(e=>e.classList.contains('solar-no-data')));
   await page.evaluate(()=>{apFixture.shuntAge=0;apFixture.otherPlant=true;AutarPieApp.poll();});assert.equal(await bar.locator('em').textContent(),'—','another plant cannot reuse the previous battery prediction');assert.equal(await page.evaluate(()=>AutarPieApp.solar.modelStore.value),null);assert.equal(await page.evaluate(()=>AutarPieApp.solar.factorInputRevision),'','plant changes clear pending factor revisions');
+  await page.evaluate(()=>{
+   const original=WattPit.snapshot;
+   WattPit.snapshot=()=>{
+    const s=JSON.parse(original()),first=s.devices.find(d=>d.kind==='solar');
+    s.readings.find(r=>r.device===first.mac).pvVoltage=36;
+    s.devices.push({mac:'SECOND-SOLAR',name:'Zweiter Testregler',kind:'solar'});
+    const selected={device:'SECOND-SOLAR',at:Date.now(),pvVoltage:63,current:4};
+    const outputs=apFixture.ownPv?[selected,{device:first.mac,at:Date.now(),pvVoltage:38.4,current:0}]:[selected];
+    s.energy={config:{regulator:'SECOND-SOLAR'},output:selected,outputs};
+    return JSON.stringify(s);
+   };
+   poll();
+  });
+  assert.equal(await page.evaluate(()=>reading('solar').pvVoltage),36,'a second controller must not overwrite the first controller’s PV measurement');
+  await page.evaluate(()=>{apFixture.ownPv=true;poll();});
+  assert.equal(await page.evaluate(()=>reading('solar').pvVoltage),38.4,'the matching controller supplies its fresh PV measurement');
+  assert.equal(await page.evaluate(()=>{
+   const s=JSON.parse(WattPit.snapshot());
+   return WattDashboardCore.liveValue('pvVoltage',null,null,s,Date.now(),null,{device:'SECOND-SOLAR'});
+  }),63,'an explicitly selected controller supplies its own measurement without a broadcast');
+  assert.equal(await page.evaluate(()=>{
+   const s=JSON.parse(WattPit.snapshot());
+   return WattDashboardCore.liveValue('pvVoltage',null,null,s,Date.now()+46000,null,{device:'SECOND-SOLAR'});
+  }),null,'an expired PV measurement stays unknown');
   assert.deepEqual(errors,[]);console.log('PASS actual UI restart with blocked/cached journal, green saved-model bars, unchanged learning counts, atomic replacement, old weather/Shunt and other-plant rejection.');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exit(1);});

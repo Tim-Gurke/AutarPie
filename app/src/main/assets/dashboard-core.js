@@ -331,9 +331,17 @@
     else from=now-(p.mode==='live'?6*3600000:p.amount*({min:60000,h:3600000,d:86400000}[p.unit]));
     return finite(from) && finite(to) && from>=0 && to>from ? {from,to} : {from:now,to:now};
   }
+  function pvMeasurement(snapshot,device,reading,now){
+    const sample=snapshot.energy?.outputs?.find(output=>output.device===device);
+    if(snapshot.running!==false&&finite(sample?.pvVoltage)&&M.fresh({t:sample.at},now))return {value:sample.pvVoltage,at:sample.at};
+    const at=reading?.pvVoltageAt??reading?.t;
+    return finite(reading?.pvVoltage)&&(snapshot.running!==false||reading.liveSource==='direct')&&M.fresh({t:at},now)
+      ?{value:reading.pvVoltage,at}:null;
+  }
   function liveValue(metric,shunt,solar,snapshot,now=Date.now(),chargeEstimate=null,tile={}) {
     if(M.catalog[metric])return M.read({...tile,metric},snapshot,shunt,solar,source=>convert(liveValue(source.metric,shunt,source.device?(snapshot.readings||[]).find(r=>r.device===source.device):solar,snapshot,now,chargeEstimate,source),source.unit||CATALOG[source.metric]?.units[0],source.metric,snapshot),now).value;
     const m=CATALOG[metric],r=m.kind==='shunt'?shunt:tile.device?(snapshot.readings||[]).find(r=>r.device===tile.device):solar;
+    if(metric==='pvVoltage')return pvMeasurement(snapshot,tile.device||snapshot.devices?.find(d=>d.kind==='solar')?.mac,r,now)?.value??null;
     if(tile.device&&m.kind==='solar'&&!M.fresh(r,now))return null;
     if(m.kind==='roller'){const raw=snapshot.roller;if(!raw)return null;const b=R.displayState(raw,now);const l=(b.fresh?b.live:b.lastKnown)||{},v=m.field==='stored'?finite(l.remainingAh)?l.remainingAh*b.profile.nominalVoltage:finite(l.soc)?l.soc/100*b.profile.capacityAh*b.profile.nominalVoltage:null:m.field==='temperature'?Array.isArray(l.temperatures)&&l.temperatures.length?Math.max(...l.temperatures.filter(finite)):null:l[m.field];return finite(v)?Number(v):null;}
     if(m.kind==='isdt'){const l=snapshot.energy?.charger;if(!l||now-l.at>10000||now<l.at)return null;const v=m.field==='power'?finite(l.voltage)&&finite(l.current)?l.voltage*l.current:null:l[m.field];return finite(v)?Number(v):null;}
@@ -462,6 +470,12 @@
         const device=t.device||(snapshot.devices||[]).find(d=>d.kind===m.kind)?.mac;
         at=(snapshot.readings||[]).find(r=>r.device===device)?.t||reading?.t||at;
         missing=!reading;
+        if(t.metric==='pvVoltage'){
+          const last=(snapshot.readings||[]).find(r=>r.device===device);
+          const measurement=pvMeasurement(snapshot,device,t.device?last:solar,now);
+          at=measurement?.at||last?.pvVoltageAt||(finite(last?.pvVoltage)?last.t:0);
+          missing=!measurement;
+        }
       }else if(m.kind==='roller'||m.resourceCategory==='scooter'){
         const shown=R.displayState(snapshot.roller||{},now);missing=!shown.fresh;at=(missing?shown.lastKnown:shown.live)?.at||at;
       }else if(m.kind==='isdt'||m.kind==='output'){

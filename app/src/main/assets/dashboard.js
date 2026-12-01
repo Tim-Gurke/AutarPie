@@ -275,7 +275,7 @@
         if(t.type==='gauge')visual.innerHTML=this.gauge(t,value,reading);
         else if(t.type==='chart')visual.innerHTML=`<div class="tile-reading chart-reading">${reading}</div>${this.sparkline(t,data?.points || [],window,snapshot.settings.capacity,data?.summary,data)}`;
         else visual.innerHTML=`<div class="tile-reading">${reading}</div>`;
-        let hint=window?`${aggregateNames[t.period.aggregate]} · ${this.periodLabel(t,window)}`:m.kind==='shunt'?'SmartShunt':m.kind==='roller'?(snapshot.roller?.profile?.name||'Roller')+' · BMS':m.kind==='output'?'Lastausgang · Regler':m.kind==='isdt'?'608PD':'Berechnet';
+        let hint=window?`${aggregateNames[t.period.aggregate]} · ${this.periodLabel(t,window)}`:m.kind==='shunt'?'SmartShunt':m.kind==='roller'?(snapshot.roller?.profile?.name||'Roller')+' · BMS':t.metric==='pvVoltage'?(snapshot.devices.find(d=>t.device?d.mac===t.device:d.kind==='solar')?.name||'Solarladeregler'):m.kind==='output'?'Lastausgang · Regler':m.kind==='isdt'?'608PD':'Berechnet';
         if(info?.reason)hint=info.reason;
         if(!window && t.metric==='remaining' && !C.finite(value))hint=shunt?.current>.03?'Akku wird geladen':'Wert vom SmartShunt';
         if(t.metric==='chargeTime')hint=C.chargeHint(this.chargeEstimate);
