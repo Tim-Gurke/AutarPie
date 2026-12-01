@@ -144,3 +144,14 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
   ursprüngliche Updatesignierzertifikat der Sicherung ist geprüft. Die
   vollständige Freigabeprüfung und die Veröffentlichung folgen auf diesem
   Stand. Praktische Hardwareprüfungen stehen aus.
+
+## Veröffentlichung am 01.12.2026
+
+AutarPie 3.2.0 (versionCode 98) ist veröffentlicht. Der vollständige
+Freigabelauf 46626205882 für `43ca3af` war in allen sieben Jobs erfolgreich.
+Der Veröffentlichungslauf 46628056974 stellte die signierte APK, die
+Prüfsumme und die WohnPit-Übernahmehilfe bereit. Der öffentliche Download
+stimmt mit der lokal signierten APK überein. Veröffentlicht sind v3.2.0,
+v3.1.6 und v3.1.5. Praxisprüfungen an Tims Geräten stehen aus.
+
+[Release 3.2.0](https://github.com/Tim-Gurke/AutarPie/releases/tag/v3.2.0)
