@@ -91,7 +91,7 @@ final class WeatherClient {
                 JSONObject p=new JSONObject(place);long updated=System.currentTimeMillis();
                 String base="https://api.open-meteo.com/v1/forecast?latitude="+p.getDouble("latitude")+"&longitude="+p.getDouble("longitude")+"&forecast_days=16&past_days="+pastDays+"&timeformat=unixtime&timezone=auto";
                 boolean reuse=!force&&reusableTimeline(cached,p,pastDays,updated);
-                JSONObject cache=reuse?cached:timeline(get(base+"&daily=weather_code,sunshine_duration,sunrise,sunset,shortwave_radiation_sum,temperature_2m_mean,temperature_2m_min,temperature_2m_max&hourly=shortwave_radiation,sunshine_duration")).put("forecastDays",16).put("updated",updated).put("pastDays",pastDays);
+                JSONObject cache=reuse?cached:timeline(get(base+"&daily=weather_code,sunshine_duration,sunrise,sunset,shortwave_radiation_sum,temperature_2m_mean,temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max&hourly=shortwave_radiation,sunshine_duration,cloud_cover")).put("forecastDays",16).put("updated",updated).put("pastDays",pastDays);
                 java.util.LinkedHashMap<String,JSONObject> byGeometry=new java.util.LinkedHashMap<>();
                 JSONArray previous=reuse?cache.optJSONArray("solar"):null;
                 if(previous!=null)for(int i=0;i<previous.length();i++){
@@ -144,6 +144,15 @@ final class WeatherClient {
         JSONObject daily=result.getJSONObject("daily"),hourly=result.getJSONObject("hourly");
         java.time.ZoneId zone=java.time.ZoneId.of(result.getString("timezone"));int offset=result.getInt("utc_offset_seconds");
         JSONArray dates=daily.getJSONArray("time"),codes=daily.getJSONArray("weather_code"),sun=daily.getJSONArray("sunshine_duration"),days=new JSONArray(),windows=new JSONArray(),hours=new JSONArray();
+        final long hour=3600000L;
+        java.util.Map<Long,Double> cloudByHour=new java.util.HashMap<>();
+        JSONArray times=hourly.getJSONArray("time"),cloud=hourly.optJSONArray("cloud_cover");
+        for(int i=0;i<times.length();i++){
+            long time=times.getLong(i)*1000L;
+            hours.put(new JSONObject().put("t",time).put("ghi",finiteAt(hourly.optJSONArray("shortwave_radiation"),i,1)).put("sun",finiteAt(hourly.optJSONArray("sunshine_duration"),i,1)));
+            double cover=cloud==null?Double.NaN:cloud.optDouble(i,Double.NaN);
+            if(Double.isFinite(cover)&&cover>=0&&cover<=100)cloudByHour.put(time,cover);
+        }
         LocalDate previous=null;
         for(int i=0;i<dates.length();i++){
             LocalDate date=ForecastTime.providerDate(dates.getLong(i),offset);
@@ -151,10 +160,19 @@ final class WeatherClient {
             long rise=daily.getJSONArray("sunrise").optLong(i)*1000L,set=daily.getJSONArray("sunset").optLong(i)*1000L;
             days.put(new JSONObject().put("day",date.toString()).put("code",codes.isNull(i)?JSONObject.NULL:codes.getInt(i)).put("hours",finiteAt(sun,i,3600)).put("radiation",finiteAt(daily.optJSONArray("shortwave_radiation_sum"),i,.0036)).put("sunrise",rise>0?rise:JSONObject.NULL).put("sunset",set>rise?set:JSONObject.NULL));
             JSONObject day=days.getJSONObject(days.length()-1);for(String field:new String[]{"temperature","temperatureMin","temperatureMax"}){String parameter=field.equals("temperature")?"temperature_2m_mean":field.equals("temperatureMin")?"temperature_2m_min":"temperature_2m_max";JSONArray temperatures=daily.optJSONArray(parameter);Object temperature=JSONObject.NULL;if(temperatures!=null&&!temperatures.isNull(i)){double v=temperatures.optDouble(i,Double.NaN);if(Double.isFinite(v)&&v>=-90&&v<=65)temperature=v;}day.put(field,temperature);}
-            long[] bounds=ForecastTime.boundaries(date,zone);for(int slot=0;slot<3;slot++)windows.put(new JSONObject().put("day",date.toString()).put("slot",slot).put("from",bounds[slot]).put("to",bounds[slot+1]));
+            day.put("precipitation",finiteAt(daily.optJSONArray("precipitation_sum"),i,1))
+               .put("wind",finiteAt(daily.optJSONArray("wind_speed_10m_max"),i,1))
+               .put("gust",finiteAt(daily.optJSONArray("wind_gusts_10m_max"),i,1));
+            long[] bounds=ForecastTime.boundaries(date,zone);
+            for(int slot=0;slot<3;slot++)windows.put(new JSONObject().put("day",date.toString()).put("slot",slot).put("from",bounds[slot]).put("to",bounds[slot+1]));
+            double sum=0;int samples=0;
+            for(long t=bounds[0];t<bounds[3];t+=hour){
+                Double value=cloudByHour.get(t);
+                if(value!=null){sum+=value;samples++;}
+            }
+            day.put("cloud",samples>0&&samples*hour==bounds[3]-bounds[0]?sum/samples:JSONObject.NULL);
         }
         if(days.length()==0)throw new IOException();
-        JSONArray times=hourly.getJSONArray("time");for(int i=0;i<times.length();i++)hours.put(new JSONObject().put("t",times.getLong(i)*1000L).put("ghi",finiteAt(hourly.optJSONArray("shortwave_radiation"),i,1)).put("sun",finiteAt(hourly.optJSONArray("sunshine_duration"),i,1)));
         return new JSONObject().put("version",5).put("timezone",zone.getId()).put("utcOffsetSeconds",offset).put("days",days).put("windows",windows).put("hours",hours);
     }
     private static Object finiteAt(JSONArray values,int index,double divisor){

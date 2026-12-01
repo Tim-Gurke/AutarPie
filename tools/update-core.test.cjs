@@ -100,3 +100,15 @@ test('selective color restore transfers weather palettes while layout-only resto
  const restored=U.mergeView(current,saved,['colors']);assert.equal(restored.workspace.pages[0].board.tiles.find(t=>t.metric==='weather').weatherStyle.colors.text,'#abcdef');
  const layout=U.mergeView(current,saved,['layout']);assert.equal(layout.workspace.pages[0].board.tiles.find(t=>t.metric==='weather').weatherStyle.colors.text,'#112233');assert.equal(tile.weatherStyle.colors.text,'#112233');
 });
+
+test('forecast calendar weeks roll over the ISO year and preserve partial coverage',()=>{
+ const {forecastWeeks}=require('../app/src/main/assets/update-core.js');
+ const rows=forecastWeeks({time:['2026-12-30','2026-12-31','2027-01-03','2027-01-04','2027-01-05'],temperature_2m_mean:[-3,null,3,7,9],precipitation_sum:[0,0,0,1,3]});
+ assert.deepEqual(rows.map(({year,week,from,to,days})=>({year,week,from,to,days})),[
+  {year:2026,week:53,from:'2026-12-28',to:'2027-01-03',days:3},
+  {year:2027,week:1,from:'2027-01-04',to:'2027-01-10',days:2}
+ ]);
+ assert.deepEqual(rows[0].metrics.temperature,{mean:0,days:2});
+ assert.deepEqual(rows[0].metrics.rain,{mean:0,days:3});
+ assert.deepEqual(rows[1].metrics.cloud,{mean:null,days:0});
+});

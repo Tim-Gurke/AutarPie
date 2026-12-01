@@ -57,5 +57,26 @@
   const values=points.map(p=>p.v),summary=values.length?{last:values.at(-1),min:Math.min(...values),max:Math.max(...values),avg:values.reduce((a,b)=>a+b,0)/values.length,count:values.length}:{};
   return {points,summary};
  }
- return {formula,formulaSeries,calculation,calculate,mergeView,VIEW_PARTS,COLOR_KEYS};
+ function forecastWeeks(daily){
+  const dayMs=86400000,weeks=new Map(),seen=new Set();
+  for(const [index,date] of (daily?.time||[]).entries()){
+   const time=Date.parse(date+'T00:00:00Z');
+   if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date||seen.has(date))continue;
+   seen.add(date);
+   const start=time-(new Date(time).getUTCDay()+6)%7*dayMs;
+   if(!weeks.has(start))weeks.set(start,[]);
+   weeks.get(start).push(index);
+  }
+  return [...weeks.entries()].sort(([a],[b])=>a-b).map(([monday,indices])=>{
+   const thursday=new Date(monday+3*dayMs),year=thursday.getUTCFullYear();
+   const week=1+Math.floor((thursday-Date.UTC(year,0,1))/(7*dayMs));
+   const metrics={};
+   for(const [key,field] of Object.entries({temperature:'temperature_2m_mean',rain:'precipitation_sum',solar:'shortwave_radiation_sum',cloud:'cloud_cover_mean'})){
+    const values=indices.map(index=>daily[field]?.[index]).filter(Number.isFinite);
+    metrics[key]={mean:values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null,days:values.length};
+   }
+   return {year,week,from:new Date(monday).toISOString().slice(0,10),to:new Date(monday+6*dayMs).toISOString().slice(0,10),days:indices.length,metrics};
+  });
+ }
+ return {forecastWeeks,formula,formulaSeries,calculation,calculate,mergeView,VIEW_PARTS,COLOR_KEYS};
 });

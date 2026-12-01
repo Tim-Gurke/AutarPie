@@ -77,3 +77,18 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
   und Messlücken. Fehlende Daten und Abruffehler werden ausdrücklich angezeigt.
 - Chromium mit simuliertem Android-Abruf prüft Fokus, Zeitraumwechsel,
   gespeicherte Messwerte, Ladeziel und Verbindungsfehler. Keine 608PD-Hardwareprüfung.
+
+### 01.12.2026 – Tageswetter und Kalenderwochen
+
+- Die Tagesvorschau zeigt standardmäßig Tiefst- und Höchsttemperatur.
+  Im Kacheleditor lassen sich Wetterwerte, Symbole, Solar- und Akkubalken
+  für diese Kachel einzeln wählen. Die Detailansicht zeigt die Wetterwerte
+  einschließlich Bewölkung, Niederschlag, Wind und Böen.
+- Die native Wetterantwort speichert Regen, Windmaximum und Böenmaximum
+  getrennt. Das Wolkenmittel setzt einen vollständigen lokalen Tag voraus.
+- Der vorhandene EC46-Dialog zeigt wischbare ISO-Kalenderwochen mit
+  vergleichbaren Skalen und Abdeckung. Einzelne Wochenwerte bleiben ohne
+  Anbietergrundlage unbekannt. Die frei platzierbare Wochenkachel,
+  Modellmix und getrennte Wochenkonfiguration stehen noch aus.
+- 396 JavaScript-Tests, Archiv-/Wetter-Vertragstest mit der 25-Stunden-Nacht
+  und Chromium für Kacheleditor, Tageswerte und Trend bestanden.

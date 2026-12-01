@@ -4,3 +4,9 @@
 .ap-charge-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ap-charge-values div{min-width:0}.ap-charge-values dt{font-size:10px;color:var(--muted)}.ap-charge-values dd{margin:4px 0;font-size:17px;color:var(--tile-color)}.type-charge .tile-visual{overflow:auto;padding-bottom:8px}.type-charge .muted{font-size:10px}.ap-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ap-cells div{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border);border-radius:9px}.ap-formula-source{display:grid;grid-template-columns:18px 1fr;gap:7px;border-bottom:1px solid var(--border);padding:8px 0}.ap-formula-source>*:last-child{grid-column:2}.ap-journal-plot{margin:16px 0}.ap-journal-plot figcaption{font-size:11px;color:var(--muted)}.ap-journal-plot svg{display:block;width:100%;height:90px}.ap-charge-entry details>summary{cursor:pointer;padding:12px 0}
 
 .type-weather .weather-heading button{min-height:24px;padding:3px 5px}.type-weather #apWeatherToday,.type-weather #apWeatherTrend,.type-weather #solarSpecialUses{min-height:24px}
+
+.ap-week-scroller{display:flex;gap:.75rem;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain}
+.ap-week-card{flex:0 0 min(78vw,280px);scroll-snap-align:start}
+.ap-week-value{margin-block:.65rem}
+.ap-week-value dd{margin:0}
+.ap-week-value meter,.ap-week-value small{display:block;width:100%}

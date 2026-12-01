@@ -34,6 +34,23 @@ final class WeatherContractProof {
         for(int i=0;i<hours.length();i++){long t=hours.getJSONObject(i).getLong("t");if(t>from&&t<=to){count++;if(Instant.ofEpochMilli(t-1800000L).atZone(zone).getHour()==2)two++;}}
         check(to-from==25*3600000L&&count==25&&two==2,"real hourly timestamps retain both autumn 02:00 hours in one 25-hour Sunday");
         for(int i=index-1;i<index+13;i++){long a=windows.getJSONObject(i*3).getLong("from"),b=windows.getJSONObject(i*3+2).getLong("to");int found=0;JSONArray values=weather.getJSONArray("solar").getJSONObject(0).getJSONArray("values");for(int j=0;j<values.length();j++){JSONObject v=values.getJSONObject(j);if(v.getLong("t")>a&&v.getLong("t")<=b&&!v.isNull("v"))found++;}check(found==(b-a)/3600000L,"complete recorded irradiance remains available for "+days.getJSONObject(i).getString("day"));}
+        JSONObject extended=new JSONObject(raw.toString()),extendedDaily=extended.getJSONObject("daily"),extendedHourly=extended.getJSONObject("hourly");
+        extendedDaily.put("precipitation_sum",new JSONArray().put(index,0));
+        extendedDaily.put("wind_speed_10m_max",new JSONArray().put(index,25));
+        extendedDaily.put("wind_gusts_10m_max",new JSONArray().put(index,48));
+        JSONArray cloud=new JSONArray(),timestamps=extendedHourly.getJSONArray("time");int missingCloud=-1;
+        for(int i=0;i<timestamps.length();i++){
+            long time=timestamps.getLong(i)*1000L;
+            cloud.put(time==from?100:25);
+            if(time==from)missingCloud=i;
+        }
+        check(missingCloud>=0,"the recorded data cover the beginning of the autumn day");
+        extendedHourly.put("cloud_cover",cloud);
+        JSONObject details=WeatherClient.timeline(extended).getJSONArray("days").getJSONObject(index);
+        check(details.getDouble("precipitation")==0&&details.getDouble("wind")==25&&details.getDouble("gust")==48,"zero precipitation, steady wind and gusts remain distinct");
+        check(details.getDouble("cloud")==28,"cloud cover weights every real hour of the autumn day");
+        cloud.put(missingCloud,JSONObject.NULL);
+        check(WeatherClient.timeline(extended).getJSONArray("days").getJSONObject(index).isNull("cloud"),"incomplete hourly cloud cover cannot imply a full-day average");
         // Keep failures explicit rather than accepting duplicate or skipped provider labels.
         JSONObject broken=new JSONObject(raw.toString());broken.getJSONObject("daily").getJSONArray("time").put(index+1,broken.getJSONObject("daily").getJSONArray("time").getLong(index));boolean rejected=false;
         try{WeatherClient.timeline(broken);}catch(Exception expected){rejected=true;}check(rejected,"duplicate provider days are rejected before entering the cache");
