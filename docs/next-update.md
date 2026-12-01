@@ -1,9 +1,14 @@
 # Nächstes gemeinsames AutarPie-Update
 
-**Freigegeben am 01.12.2026:** Tim hat den zusammengefassten Umfang der
-Wetterkachel für 3.2.2 einschließlich APK-Bau und Veröffentlichung bestätigt.
-[Umfang und Bedienung](changes-3.2.2.md). Die früheren Freigaben sind
-im jeweiligen Versionsprotokoll dokumentiert.
+**Veröffentlicht am 01.12.2026:** AutarPie 3.2.2 (versionCode 100) mit
+einheitlichen Wetterbalken, 15 Vorschautagen und optionaler mobiler
+Ertragsschätzung für Wochenvorschau und Rückschau. Alle sieben Jobs im
+[Android-Freigabelauf 46684883057](https://github.com/Tim-Gurke/AutarPie/actions/runs/46684883057)
+für `695f517` sind bestanden. [Veröffentlichungslauf 46687064921](https://github.com/Tim-Gurke/AutarPie/actions/runs/46687064921)
+und Original-Updatesignatur sind geprüft. Der öffentliche APK-Download stimmt
+bytegenau mit dem signierten Paket überein (SHA-256 `5cc3a64d77aeb0cc7937830f60765477779912783d7a8925f6378e9789fcf0a1`).
+Veröffentlicht sind 3.2.2, 3.2.1 und 3.2.0. Praktische Gerätetests bleiben offen.
+[Änderungen und Updateweg](changes-3.2.2.md).
 
 **Veröffentlicht am 01.12.2026:** AutarPie 3.2.1 mit Wetter-Zeitachse und Kalenderwochen. Der Android-Lauf 46647316098 für `4808d38` ist vollständig bestanden. Die veröffentlichte APK trägt die ursprüngliche Updatesignatur. Der Download stimmt per SHA-256 mit dem signierten Build überein. Nach der Veröffentlichung sind drei Releases gelistet. [Änderungen und Updateweg](changes-3.2.1.md).
 
@@ -36,6 +41,22 @@ Abgleich der anderen Projektchats am **30.11.2026**: unbefristet bestätigter
 Wetterstandort, gezielte frische Standortanfragen an freigegebene Anzeigehandys,
 einstellbarer Toleranzradius und kleine nicht blockierende Wetterlücken ergänzt.
 Die folgenden Punkte bilden die aktuelle Sammlung zur gemeinsamen Umfangsauswahl.
+
+## Praxisbefund vom 01.12.2026 · Warst du weiterhin hier?
+
+Tim meldet eine erneute Gas-/Wasser-Ortsabfrage für die letzte halbe Stunde.
+Der produktive Fragenpfad in `supplies-travel.js` zeigt unbekannte Zeit ab
+15 Minuten an. Eine rückwirkende Bestätigung endet am bestätigten Zeitpunkt.
+Bei abgelaufenem letzten GPS-Intervall entsteht dadurch direkt danach wieder
+eine laufende Lücke. Mit neutralen Daten reproduziert: 30 Minuten bestätigen,
+30 weitere Minuten ohne neue Ortsaufzeichnung, erneute Abfrage am selben Ort.
+Welche Gerätegrundlage Tims konkrete Lücke ausgelöst hat, ist offen.
+
+Für den Fix kurze laufende Lücken am bekannten Ort ohne wiederholte Nachfrage
+überbrücken. Den bestätigten aktuellen Standort bei fehlenden neuen GPS-Daten
+berücksichtigen. Belegte Ortswechsel und größere rückwirkende Lücken bleiben
+korrigierbar. Fehlende Mess- oder Wetterdaten weiterhin getrennt kennzeichnen.
+Dieser Befund bleibt für den nächsten abgestimmten Umfang offen.
 
 ## Offene Entwicklungspunkte
 
