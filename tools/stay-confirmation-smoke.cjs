@@ -37,6 +37,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.evaluate(()=>{apFixture.reject='';apFixture.online=false;AutarPieApp.poll();AutarPieApp.supplies.render();});assert.equal(await page.locator('[data-stay-yes]').isDisabled(),true);assert.match(await question.textContent(),/Zentrale verbinden/);
   await page.evaluate(()=>{apFixture.online=true;apFixture.supplies.stayConfirmationSupported=false;AutarPieApp.poll();AutarPieApp.supplies.render();});assert.equal(await page.locator('[data-stay-yes]').isDisabled(),true);assert.match(await question.textContent(),/Zentrale und Anzeige aktualisieren/);
   await page.evaluate(()=>{apFixture.supplies.stayConfirmationSupported=true;AutarPieApp.poll();AutarPieApp.supplies.render();});await page.setViewportSize({width:1100,height:950});assert.equal(await page.evaluate(()=>document.body.scrollWidth>innerWidth),false);await page.locator('#supplies-gas').screenshot({path:path.join(out,'gas-forecast-wide.png')});assert.deepEqual(errors,[]);
+  // The actual card stays quiet for a new half-hour gap, including after a saved answer.
+  const expiry=await page.evaluate(()=>{
+   const expiry=Date.now()-30*60000,config=apFixture.supplies;
+   config.sites=[{...config.sites[0],until:expiry}];
+   config.events.at(-1).at=expiry-3600000;
+   AutarPieApp.supplies.render();
+   return expiry;
+  });
+  assert.equal(await question.count(),0);
+  await page.clock.setFixedTime(new Date(expiry+86400000));
+  await page.evaluate(()=>AutarPieApp.supplies.render());
+  assert.match(await question.textContent(),/Bist du weiterhin in Beispielort A/);
+  await page.locator('[data-stay-yes]').click();
+  await wait(page,()=>!document.querySelector('.supply-stay-question'));
+  await page.clock.setFixedTime(new Date(expiry+86400000+30*60000));
+  await page.evaluate(()=>AutarPieApp.supplies.render());
+  assert.equal(await question.count(),0);
   console.log('PASS actual UI: Yes without typing, acknowledged persistence and saved-model restart, No/cancel/search/edit/delete, honest weather gaps, offline/old-host/error handling, both themes and mobile/wide layouts.');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exit(1);});

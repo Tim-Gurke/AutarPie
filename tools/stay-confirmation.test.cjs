@@ -27,6 +27,35 @@ test('separate unknown spans at the same place are grouped but actual moves stay
  const f=fixture();f.sites=[{at:now-50*D,until:now-8*D,site:A},{at:now-7*D,until:now-6*D,site:A},{at:now-5*D,until:now+H,site:A}];const q=T.questions(f,now);assert.equal(q.length,1);assert.equal(q[0].unknownMillis,2*D);
  f.sites[1].site=B;assert.equal(T.questions(f,now).length,2);
 });
+test('an open location gap can ask again only after another full day',()=>{
+ const f=fixture(),minute=60000,expiry=now-30*minute;
+ f.sites=[{at:now-50*D,until:expiry,site:A}];
+ f.events[3].at=expiry-H;
+ assert.deepEqual(T.questions(f,now),[]);
+ assert.deepEqual(T.questions(f,expiry+D-minute),[]);
+ const [first]=T.questions(f,expiry+D);
+ assert.deepEqual([first.from,first.to,first.site.key,first.current],[expiry,expiry+D,A.key,true]);
+ f.confirmedStays=[{id:'confirmed-current-stay',from:first.from,to:first.to,site:A}];
+ assert.deepEqual(T.questions(f,first.to+30*minute),[]);
+ assert.deepEqual(T.questions(f,first.to+D-minute),[]);
+ assert.equal(T.questions(f,first.to+D)[0].from,first.to);
+});
+test('a short same-place GPS gap stays quiet but an observed change remains correctable',()=>{
+ const f=fixture(),minute=60000,gapStart=now-4*H,gapEnd=gapStart+30*minute;
+ f.sites=[{at:now-50*D,until:gapStart,site:A},{at:gapEnd,until:now+H,site:A}];
+ assert.deepEqual(T.questions(f,now),[]);
+ assert.equal(T.route(f.events,f.sites,gapStart,gapEnd,A)[0].site,null,'quiet gaps remain unknown in the data');
+ f.sites[1].site=B;f.events[3].site=B;
+ const [move]=T.questions(f,now);
+ assert.deepEqual([move.from,move.to,move.current],[gapStart,gapEnd,false]);
+});
+test('a large historical gap does not make the short current gap prompt early',()=>{
+ const f=fixture(),expiry=now-30*60000;
+ f.sites[1].until=expiry;f.events[3].at=expiry-H;
+ const [past,...others]=T.questions(f,now);
+ assert.deepEqual(others,[]);
+ assert.deepEqual([past.from,past.to,past.current],[now-8*D,now-6*D,false]);
+});
 test('last accepted edit wins on overlapping gap confirmations while preserving known observations',()=>{
  const f=fixture();f.confirmedStays=[confirmation(f),{...confirmation(f,B),id:'other-confirmation',updated:now+1}];const r=T.route(f.events,f.sites,now-8*D,now-6*D,A,f.confirmedStays);assert.equal(r[0].site,B.key);
  const key=C.learningKey(f,now);f.confirmedStays[0].updated=now+2;assert.notEqual(C.learningKey(f,now),key);assert.equal(T.route(f.events,f.sites,now-8*D,now-6*D,A,f.confirmedStays)[0].site,A.key);
