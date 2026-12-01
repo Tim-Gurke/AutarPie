@@ -178,6 +178,7 @@ final class KeyVault {
 'de/wattpit/app/EnergyStore.java': '''package de.wattpit.app;
 import org.json.JSONObject;
 final class EnergyStore {
+ static boolean chargerCharging(String mac,long now){return false;}
  static final String CHARGER="synthetic-charger";static String error="";static JSONObject sample;static int samples;
  static void error(boolean charger,String message){error=message;}
  static void chargerError(String mac,String message){error=message;}
