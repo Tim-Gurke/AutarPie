@@ -16,6 +16,7 @@ import de.wattpit.app.core.SolarEquipment;
 /** Forecast history is separate from measurements. All history work runs off the UI/bridge thread. */
 final class SolarPlanning extends SQLiteOpenHelper {
     static final int ALGORITHM=1722;
+    static final String DAILY_ENERGY_CACHE_VERSION="mobile-day-v2";
     private final RollerLedger rollerLedger;
     private final Context context;
     private final String previewName;
@@ -156,7 +157,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         long until=Math.min(to,System.currentTimeMillis());ZoneIdHolder zone=new ZoneIdHolder(weather.optString("analysisTimezone",weather.optString("timezone",repository.prefs.getString("analysisTimezone",TimeZone.getDefault().getID()))));
         JSONObject basis=new JSONObject(weather.toString()).put("analysisTimezone",zone.value.getId());JSONArray days=new JSONArray();int reused=0,calculated=0;
         for(long start=from;start<until;){checkpoint();long end=Math.min(until,java.time.Instant.ofEpochMilli(start).atZone(zone.value).toLocalDate().plusDays(1).atStartOfDay(zone.value).toInstant().toEpochMilli());
-            long prior=Math.max(0,start/86400000L*86400000L-4L*86400000L);String token=AnalysisResultCache.token(repository,this,rollerLedger,prior,end);String date=java.time.Instant.ofEpochMilli(start).atZone(zone.value).toLocalDate().toString();JSONArray dayBasis=new JSONArray().put(zone.value.getId());JSONArray givenDays=basis.optJSONArray("days");if(givenDays!=null)for(int j=0;j<givenDays.length();j++){JSONObject w=givenDays.getJSONObject(j);if(date.equals(w.optString("day")))dayBasis.put(w.opt("sunrise")).put(w.opt("sunset"));}token=AnalysisResultCache.hash(token+dayBasis.toString()+"-mobile-day-v2");JSONObject part=null;
+            long prior=Math.max(0,start/86400000L*86400000L-4L*86400000L);String token=AnalysisResultCache.token(repository,this,rollerLedger,prior,end);String date=java.time.Instant.ofEpochMilli(start).atZone(zone.value).toLocalDate().toString();JSONArray dayBasis=new JSONArray().put(zone.value.getId());JSONArray givenDays=basis.optJSONArray("days");if(givenDays!=null)for(int j=0;j<givenDays.length();j++){JSONObject w=givenDays.getJSONObject(j);if(date.equals(w.optString("day")))dayBasis.put(w.opt("sunrise")).put(w.opt("sunset"));}token=AnalysisResultCache.hash(token+dayBasis.toString()+DAILY_ENERGY_CACHE_VERSION);JSONObject part=null;
             try(Cursor cursor=getReadableDatabase().rawQuery("SELECT payload FROM daily_energy_results WHERE start=? AND end=? AND token=?",new String[]{""+start,""+end,token})){if(cursor.moveToFirst())try{part=new JSONObject(cursor.getString(0));}catch(JSONException ignored){}}
             if(part==null){
                 MobileSolarDisplay.Model model=displayModel(start,end,"all");

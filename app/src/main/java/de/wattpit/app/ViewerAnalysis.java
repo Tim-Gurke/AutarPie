@@ -209,7 +209,9 @@ final class ViewerAnalysis {
             long from=args.getLong(0),to=args.getLong(1),now=System.currentTimeMillis();
             if(from<0||to<=from||to-from>(method.equals("dailyEnergy")?32L:366L)*86400000||(!method.equals("dailyEnergy")&&to>now+86400000))throw new IOException("Ungültiger Zeitraum.");
             prepare(from,Math.max(from+1,Math.min(to,now)));priority();
-            String cacheKey=method+":"+args,token=AnalysisResultCache.token(repo,planning,ledger,support(from),to);JSONObject retained=results.read(cacheKey,token);
+            String cacheKey=method+":"+args,token=AnalysisResultCache.token(repo,planning,ledger,support(from),to);
+            if(method.equals("dailyEnergy"))token+=":"+SolarPlanning.DAILY_ENERGY_CACHE_VERSION;
+            JSONObject retained=results.read(cacheKey,token);
             if(retained!=null){retained.put("calculationReused",true);JSONObject stamped=stamp(retained);completed=true;return stamped;}
             note("Auswertung auf diesem Handy …");long calculating=System.nanoTime();JSONObject result;
             switch(method){
