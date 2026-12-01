@@ -26,7 +26,7 @@ Geplante Version: 3.2.0, versionCode 98. Paket bleibt `de.wattpit.app`.
 - [ ] Originalprognosen 14 Tage gewichtet vergleichen; Begrenzungsphasen kennzeichnen.
 - [ ] Sonne als belegbarer Einfluss auf Gas-Heizbedarf; bestehende Kälteuntergrenze erhalten.
 - [ ] 608PD automatisch als Sonderverbrauch/externen Beitrag erfassen; Schnellwahl der Verwendung.
-- [ ] 608PD-Journal zuverlässig öffnen; Ziel, Zeit, Energie und Lücken verständlich zeigen.
+- [x] 608PD-Journal zuverlässig öffnen; Ziel, Zeit, Energie und Lücken verständlich zeigen.
 - [ ] Geeignete lokale Netzführung bei VPN und konkrete Verbindungsdiagnose.
 - [ ] Migration, passende Regressionen, native/Browser-Prüfungen, Anleitung/README und aktuelle Bilder.
 - [ ] Vollständige GitHub-Prüfung, signierte APK, Veröffentlichung und drei neueste Releases.
@@ -67,3 +67,13 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
   anderen Hinweis als das vorhandene Dashboard ausgibt. Der Fehler war auch mit
   dem bisherigen Test reproduzierbar. Die neue PV-Regression wurde im
   erfolgreichen Chromium-Lauf separat geprüft.
+
+### 01.12.2026 – 608PD-Journal
+
+- Das geöffnete Journal hat Abrufvorrang und startet mit allen gespeicherten
+  Ladern. Anzeige und Cache unterscheiden Lader und Zeitraum. Vorhandene
+  Vorgänge bleiben während der Aktualisierung sichtbar.
+- Die Sitzung zeigt das Ziel laut damaligem Laderprofil, Zeit, beobachtete Wh
+  und Messlücken. Fehlende Daten und Abruffehler werden ausdrücklich angezeigt.
+- Chromium mit simuliertem Android-Abruf prüft Fokus, Zeitraumwechsel,
+  gespeicherte Messwerte, Ladeziel und Verbindungsfehler. Keine 608PD-Hardwareprüfung.
