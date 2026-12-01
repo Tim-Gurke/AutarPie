@@ -35,10 +35,11 @@ test('an open location gap can ask again only after another full day',()=>{
  assert.deepEqual(T.questions(f,expiry+D-minute),[]);
  const [first]=T.questions(f,expiry+D);
  assert.deepEqual([first.from,first.to,first.site.key,first.current],[expiry,expiry+D,A.key,true]);
- f.confirmedStays=[{id:'confirmed-current-stay',from:first.from,to:first.to,site:A}];
+ f.confirmedStays=[{id:'confirmed-current-stay',from:first.from,to:first.to,site:A,updated:first.to+30000}];
  assert.deepEqual(T.questions(f,first.to+30*minute),[]);
  assert.deepEqual(T.questions(f,first.to+D-minute),[]);
- assert.equal(T.questions(f,first.to+D)[0].from,first.to);
+ assert.deepEqual(T.questions(f,first.to+D),[]);
+ assert.equal(T.questions(f,first.to+D+30000)[0].from,first.to);
 });
 test('a short same-place GPS gap stays quiet but an observed change remains correctable',()=>{
  const f=fixture(),minute=60000,gapStart=now-4*H,gapEnd=gapStart+30*minute;

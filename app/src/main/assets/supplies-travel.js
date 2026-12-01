@@ -69,15 +69,16 @@
  function questions(config,now=Date.now()){
   const events=(config.events||[]).filter(e=>e.kind==='gas'&&e.type==='swap'&&finite(e.at)&&e.at<=now).sort((a,b)=>a.at-b.at);if(!events.length)return [];
   const day=24*HOUR,from=Math.max(events[0].at,now-1096*day),to=Math.floor(now/60000)*60000;
-  const segments=route(config.events||[],config.sites||[],from,to,events[0].site,config.confirmedStays||[]);
+  const stays=config.confirmedStays||[];
+  const segments=route(config.events||[],config.sites||[],from,to,events[0].site,stays);
   const known=new Map(places(config).map(s=>[s.key,s])),out=[],following=[];
   let previous=events[0].site?.key,merge=true,next;
   for(let i=segments.length-1;i>=0;i--){following[i]=next;if(segments[i].site)next=segments[i].site;}
   for(let i=0;i<segments.length;i++){
    const segment=segments[i];if(segment.site){if(segment.site!==previous)merge=false;previous=segment.site;continue;}
    const nextSite=following[i],current=segment.to===to&&segment.reason!=='unknown-transition',millis=segment.to-segment.from;
-   // A saved answer covers the open interval so the next 24 hours start at its end.
-   if(current&&millis<day)continue;
+   // Use the acknowledged response time when the previous answer ended at this gap.
+   if(current&&(millis<day||stays.some(s=>s.to===segment.from&&s.updated<=now&&now-s.updated<day)))continue;
    if(!current&&millis<=HOUR&&segment.reason!=='unknown-transition'&&(!previous||!nextSite||previous===nextSite))continue;
    const key=previous||nextSite||config.weather?.currentPlace?.key||config.weather?.siteKey,site=known.get(key);if(!site)continue;
    const tail=out.at(-1);

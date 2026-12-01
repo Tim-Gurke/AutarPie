@@ -8,6 +8,12 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### 3.2.3 · Ortsrückfrage höchstens täglich
+
+Bei einer laufenden Ortslücke erscheint die automatische Rückfrage erst nach
+24 Stunden. Frühere Lücken sind unter „Frühere Ortslücken prüfen“ erreichbar.
+[Änderungen](docs/changes-3.2.3.md).
+
 ### 3.2.2 · Einheitliche Wetterbalken und mobiler Solarertrag
 
 15 Tage Vorschau mit Solar, Mobil und Akku. Kalenderwochen zeigen

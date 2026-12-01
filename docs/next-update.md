@@ -64,9 +64,18 @@ Frische Ortsbelege beenden die laufende Lücke.
 Abgeschlossene Lücken bis einschließlich 60 Minuten bleiben bei plausibel
 gleichem Ort ohne Nachfrage. Größere historische Lücken und Hinweise auf
 tatsächliche Ortswechsel können wie bisher gezielt korrigiert werden. Die
-Fragenlogik ergänzt keine GPS-Messungen und verändert die Orts- und
-Wetterabdeckung des Archivs nicht. APK-Bau und Veröffentlichung hängen vom
-noch abzustimmenden Updateumfang ab.
+Fragenlogik verändert die Orts- und Wetterabdeckung des Archivs nicht.
+Für [Quellstand `6c78ac7`](https://github.com/Tim-Gurke/AutarPie/commit/6c78ac7ff241fe3cd1a55a6b12d84e14c82c06eb)
+sind 406 JavaScript-Tests und die Browserprüfung der Ortsbestätigung
+einschließlich der 24-Stunden-Regel bestanden. Prüfung am realen GPS,
+APK-Bau und Veröffentlichung für die weiter ergänzte 3.2.3 sind am 01.12.2026 freigegeben.
+
+### 3.2.3 · Freigegebener Akutfix
+
+Die automatische Frage betrifft den aktuell ungeklärten Aufenthalt. Nach
+einer gespeicherten Antwort gilt eine gleitende Frist von 24 Stunden. Frühere
+offene Ortsabschnitte sind in Gas / Wasser unter „Frühere Ortslücken prüfen“
+aufrufbar. Die übrigen Punkte bleiben in der folgenden Sammlung.
 
 ## Offene Entwicklungspunkte
 
