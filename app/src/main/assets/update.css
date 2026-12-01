@@ -22,5 +22,7 @@
 
 .type-weather .ap-weather-past meter{grid-column:1/-1;width:100%;height:6px;accent-color:var(--weather-solar,var(--solar))}
 .type-weather .ap-weather-past .solar-past-soc meter{accent-color:var(--weather-battery,var(--battery))}
-.type-weather .ap-weather-past[data-weather-past-week] time,.type-weather .ap-weather-past[data-weather-future-week] time{grid-column:1/-1;white-space:normal}
-.type-weather .ap-weather-past[data-weather-past-week] .solar-sun-hours,.type-weather .ap-weather-past[data-weather-future-week] .solar-sun-hours{white-space:normal}
+.type-weather .solar-day.ap-weather-week{grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "week-date" "sun" "solar" "battery";row-gap:2px}
+.ap-weather-week .ap-week-date{grid-area:week-date;text-align:left}
+.type-weather .ap-weather-week>.solar-sun-hours{white-space:normal;font-size:10px}
+.type-weather .ap-weather-week>.solar-past-value{grid-template-columns:37px minmax(0,1fr);gap:2px}

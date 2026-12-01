@@ -14,3 +14,9 @@ sichtbar sind. Der Wochenzeitraum läuft von Montag bis Sonntag.
 Beim Gas arbeitet bereits 3.2.0 mit wetterabhängig geschätztem Verbrauch
 für verstrichene Zeit, sofern Wetterdaten oder passende archivierte Prognosen
 vorliegen. Die neue Wetterdarstellung ändert diese Berechnung nicht.
+
+## Installation
+
+Android 8 oder neuer mit aktuellem System-WebView. Die APK als Update über
+die bestehende Installation einspielen. Im Verbund zuerst die Zentrale,
+anschließend alle Anzeigehandys aktualisieren. [Bedienung](AUTARPIE-3.md)

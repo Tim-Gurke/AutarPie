@@ -8,6 +8,10 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### 3.2.1 · Wetter-Tagesvergleich und Kalenderwochen
+
+14 Tage Soll und Ist, ältere Wochen mit Datenabdeckung und bis zu 16 Tage Vorschau mit anschließendem Wochentrend. [Änderungen](docs/changes-3.2.1.md).
+
 ### 3.2.0 · Wetter, Solar und Verbrauch
 
 Eigenes Wetter-Dashboard, getrennte Tages- und Wochenansichten, Modellvergleich,
