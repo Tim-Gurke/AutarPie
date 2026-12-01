@@ -33,3 +33,5 @@
 .weather-themed .solar-scale-expected .solar-track i{background:var(--weather-expected)}
 .weather-themed .solar-scale-actual .solar-track i{background:var(--weather-actual)}
 .weather-bar-option{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center}
+.solar-strip-small .ap-weather-bands .solar-bars{gap:1px}
+.solar-strip-small .ap-weather-bands .solar-scale-row{line-height:10px}
