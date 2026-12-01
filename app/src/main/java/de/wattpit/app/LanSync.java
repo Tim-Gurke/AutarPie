@@ -39,6 +39,8 @@ final class LanSync {
     private volatile long analysisAt;
     private volatile boolean analysisPending;
     private volatile long rollerDiscoveryUntil;
+    private JSONObject locationRequest,locationReply;
+    private Object locationOwner;
     private volatile String error="",resolvedHost="";
     private volatile int resolvedPort;
     private volatile boolean visible,hosting,backgroundViewer;
@@ -235,6 +237,10 @@ final class LanSync {
     private static void validateBundle(JSONObject bundle)throws JSONException{
         JSONObject snapshot=bundle.getJSONObject("snapshot");snapshot.getJSONArray("devices");snapshot.getJSONArray("readings");snapshot.getJSONObject("settings");
     }
+    private static JSONObject cacheableBundle(JSONObject bundle)throws JSONException{
+        if(!bundle.has("viewerLocationRequest"))return bundle;
+        JSONObject cached=new JSONObject(bundle.toString());cached.remove("viewerLocationRequest");return cached;
+    }
     private synchronized void accept(JSONObject bundle,JSONObject expected){
         if(expected!=config||!viewer())return;
         if(bundle.optLong("controlRevision",-1)<remote.optLong("controlRevision",-1))return;
@@ -246,14 +252,14 @@ final class LanSync {
         // A cached display never becomes live merely because the Activity or process restarts.
         // Live refreshes stay in memory; avoid rewriting the full weather/learning bundle
         // every three seconds. The saved display is explicitly timestamped on restart.
-        if(lastCacheElapsed==0||receivedElapsed-lastCacheElapsed>=60000)try{File temporary=new File(cache.getPath()+".tmp");try(OutputStream out=new FileOutputStream(temporary)){out.write(new JSONObject().put("id",config.optString("id")).put("at",receivedAt).put("bundle",bundle).toString().getBytes(StandardCharsets.UTF_8));}if(temporary.renameTo(cache))lastCacheElapsed=receivedElapsed;else temporary.delete();}catch(Exception ignored){}
+        if(lastCacheElapsed==0||receivedElapsed-lastCacheElapsed>=60000)try{File temporary=new File(cache.getPath()+".tmp");try(OutputStream out=new FileOutputStream(temporary)){out.write(new JSONObject().put("id",config.optString("id")).put("at",receivedAt).put("bundle",cacheableBundle(bundle)).toString().getBytes(StandardCharsets.UTF_8));}if(temporary.renameTo(cache))lastCacheElapsed=receivedElapsed;else temporary.delete();}catch(Exception ignored){}
         Consumer<JSONObject> callback=listener;if(callback!=null)callback.accept(bundle);
     }
     JSONObject query(String method,JSONArray args)throws Exception{
         return query(method,args,null);
     }
     JSONObject query(String method,JSONArray args,Consumer<String> progress)throws Exception{
-        if(Arrays.asList("chargerJournal","rollerEnergy","loadHistory","history","dashboardHistory","energyHistoryWindow","energyHistory","dailyEnergy").contains(method)){analysisPending=true;try{JSONObject result=analysis().query(method,args,progress);analysisAt=result.getJSONObject("analysis").optLong("at");return result;}finally{analysisPending=false;}}
+        if(Arrays.asList("forecastLimits","chargerJournal","rollerEnergy","loadHistory","history","dashboardHistory","energyHistoryWindow","energyHistory","dailyEnergy").contains(method)){analysisPending=true;try{JSONObject result=analysis().query(method,args,progress);analysisAt=result.getJSONObject("analysis").optLong("at");return result;}finally{analysisPending=false;}}
         return queryInput(method,args);
     }
     boolean analysisBatch(){return remote.optInt("analysisBatch")==1;}
@@ -375,6 +381,48 @@ final class LanSync {
         }catch(SocketTimeoutException ignored){}catch(Exception e){if(hosting)error="Lokale Verbindung wurde unterbrochen.";}}});
         register();error="";
     }
+    boolean shareViewerLocation(){
+        return viewer()&&prefs.getBoolean("shareLocation."+config.optString("id"),false);
+    }
+    void shareViewerLocation(boolean enabled)throws IOException{
+        if(!viewer()||!prefs.edit().putBoolean("shareLocation."+config.optString("id"),enabled).commit())
+            throw new IOException("Standortfreigabe konnte nicht gespeichert werden.");
+    }
+    synchronized void askViewerLocation()throws Exception{
+        if(!host()||!hosting)throw new IOException("Zuerst den lokalen Anlagenverbund starten.");
+        long now=System.currentTimeMillis();
+        locationOwner=config;locationReply=null;
+        locationRequest=new JSONObject().put("id",LanWire.random(16)).put("at",now).put("until",now+90000);
+    }
+    synchronized JSONObject viewerLocationStatus()throws JSONException{
+        long now=System.currentTimeMillis();
+        if(locationOwner!=config||locationRequest==null)return new JSONObject();
+        JSONObject status=new JSONObject().put("waiting",locationReply==null&&locationRequest.optLong("until")>=now);
+        if(locationReply!=null&&now-locationReply.optLong("at")<=120000)status.put("fix",new JSONObject(locationReply.toString()));
+        else if(!status.getBoolean("waiting"))status.put("expired",true);
+        return status;
+    }
+    void sendViewerLocation(Object owner,JSONObject fix){
+        client.execute(()->{
+            if(owner!=config||!viewer()||!visible||!shareViewerLocation())return;
+            try{rpc(config,"viewerLocation",new JSONArray().put(fix));}catch(Exception ignored){}
+        });
+    }
+    private synchronized JSONObject receiveViewerLocation(JSONObject request)throws Exception{
+        JSONObject fix=request.getJSONArray("args").getJSONObject(0);
+        long now=System.currentTimeMillis(),at=fix.optLong("at");
+        double accuracy=fix.optDouble("accuracy",Double.NaN);
+        if(locationOwner!=config||locationRequest==null||locationReply!=null
+            ||!locationRequest.getString("id").equals(fix.optString("id"))||now>locationRequest.getLong("until")
+            ||at<locationRequest.getLong("at")-10000||at>now+10000||now-at>30000
+            ||!Double.isFinite(accuracy)||accuracy<0||accuracy>2000)
+            throw new IllegalArgumentException("Keine passende frische Standortanfrage.");
+        JSONObject checked=WeatherClient.checkedPlace(new JSONObject().put("name","GPS-Standort vom Anzeigehandy")
+            .put("latitude",fix.getDouble("latitude")).put("longitude",fix.getDouble("longitude")));
+        locationReply=new JSONObject().put("place",checked).put("at",now).put("accuracy",accuracy)
+            .put("display",request.optString("name").substring(0,Math.min(60,request.optString("name").length())));
+        return new JSONObject().put("accepted",true);
+    }
     private void serve(Socket socket){
         try(Socket open=socket){open.setSoTimeout(10000);JSONObject active=config;byte[] key=LanWire.key(active.getString("key"));
             JSONObject request=new JSONObject(LanWire.read(open.getInputStream(),key,LanWire.MAX_REQUEST));String nonce=request.getString("nonce");
@@ -382,6 +430,7 @@ final class LanSync {
             synchronized(requests){if(requests.containsKey(nonce))return;requests.put(nonce,true);if(requests.size()>512)requests.remove(requests.keySet().iterator().next());}
             JSONObject response=new JSONObject().put("nonce",nonce);try{
                 if(request.optString("method").equals("rollerLink")){synchronized(this){if(active!=config||!host())return;response.put("data",RollerHandover.get(context).handle(request.optString("peer"),request.getJSONArray("args").getString(0),request.getJSONArray("args").getJSONObject(1)));}}
+                else if(request.optString("method").equals("viewerLocation")){synchronized(this){if(active!=config||!host())return;response.put("data",receiveViewerLocation(request));}}
                 else if(request.optString("method").equals("rollerSession")||request.optString("method").equals("control")||request.optString("method").equals("bundle")){synchronized(this){if(active!=config||!host())return;response.put("data",read(request.getString("method"),request.getJSONArray("args")));}}
                 else response.put("data",read(request.getString("method"),request.getJSONArray("args")));
             }catch(Exception e){response.put("error",(request.optString("method").equals("rollerSession")||request.optString("method").equals("control")||request.optString("method").equals("rollerLink"))&&e instanceof IllegalArgumentException?e.getMessage():"Die Anfrage konnte gerade nicht abgeschlossen werden. Bitte erneut versuchen.");}
@@ -418,8 +467,11 @@ final class LanSync {
         if(method.equals("bundle")){
             backgroundInputs();
             JSONObject snapshot=repository.archiveBusy?new JSONObject(repository.backgroundSnapshot()):repository.snapshot();snapshot.remove("archiveDiagnostics");snapshot.remove("event");snapshot.remove("eventId");
-            return new JSONObject().put("readoutProtocol",1).put("analysisProtocol",1).put("analysisBatch",1).put("analysisModelBatch",1).put("analysisEpoch",HistoryExchange.epoch(repository.db)).put("snapshot",snapshot).put("setup",planning.setup()).put("planning",new JSONObject().put("source",RollerLedger.source(repository.prefs))).put("roller",RollerHandover.view(context))
+            JSONObject bundle=new JSONObject().put("readoutProtocol",1).put("analysisProtocol",1).put("analysisBatch",1).put("analysisModelBatch",1).put("analysisEpoch",HistoryExchange.epoch(repository.db)).put("snapshot",snapshot).put("setup",planning.setup()).put("planning",new JSONObject().put("source",RollerLedger.source(repository.prefs))).put("roller",RollerHandover.view(context))
                 .put("supplies",SuppliesStore.snapshot(repository)).put("specialUses",SpecialUses.snapshot(repository.prefs)).put("presence",PresenceStore.get(context).snapshot()).put("controlProtocol",1).put("controlRevision",currentControlRevision()).put("sync",new JSONObject(repository.syncState())).put("bonded",PlantCommands.bonded(context));
+            if(locationOwner==config&&locationRequest!=null&&locationReply==null&&locationRequest.optLong("until")>=System.currentTimeMillis())
+                bundle.put("viewerLocationRequest",locationRequest);
+            return bundle;
         }
         long from=args.getLong(0);if(method.equals("sunsetSoc")){
             if(from<=0||from>System.currentTimeMillis())throw new IllegalArgumentException();String shunt="";JSONArray devices=repository.configs();

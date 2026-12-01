@@ -432,6 +432,66 @@ final class HistoryDb extends SQLiteOpenHelper {
         for(SampleTimeline.Interval x:clipIntervals(intervals,from,to)){covered+=x.to-x.from;min=Math.min(min,Math.min(x.a,x.b));max=Math.max(max,Math.max(x.a,x.b));}
         if(covered>=(to-from)*.98)row.put(name+"Min",min).put(name+"Max",max);
     }
+    JSONObject observedSolarLimits(long from,long to,String solarDevice,String shuntDevice)throws Exception{
+        List<List<SampleTimeline.Interval>> streams=Arrays.asList(
+            SampleTimeline.intervals(planningSamples(from,to,"state",solarDevice),from,to,false),
+            SampleTimeline.intervals(planningSamples(from,to,"solarCurrent",solarDevice),from,to,true),
+            SampleTimeline.intervals(planningSamples(from,to,"soc",shuntDevice),from,to,false));
+        JSONArray settings=deviceSettingsHistory(solarDevice,from,to);
+        TreeSet<Long> cuts=new TreeSet<>(Arrays.asList(from,to));
+        for(List<SampleTimeline.Interval> stream:streams)for(SampleTimeline.Interval interval:stream){
+            cuts.add(interval.from);cuts.add(interval.to);
+        }
+        for(int i=0;i<settings.length();i++){
+            JSONObject row=settings.getJSONObject(i);
+            long start=row.getLong("since"),end=row.getLong("until")+(i==settings.length()-1?VictronSettings.MAX_AGE:0);
+            if(start>from&&start<to)cuts.add(start);
+            if(end>from&&end<to)cuts.add(end);
+        }
+        long a=from,known=0,limited=0;int[] positions=new int[streams.size()];int omitted=0;
+        SampleTimeline.Interval[] active=new SampleTimeline.Interval[streams.size()];
+        JSONArray phases=new JSONArray();JSONObject tail=null;
+        for(long b:cuts.tailSet(from,false)){
+            for(int i=0;i<streams.size();i++){
+                List<SampleTimeline.Interval> stream=streams.get(i);
+                while(positions[i]<stream.size()&&stream.get(positions[i]).to<=a)positions[i]++;
+                SampleTimeline.Interval interval=positions[i]<stream.size()?stream.get(positions[i]):null;
+                active[i]=interval!=null&&interval.from<=a&&interval.to>=b&&!interval.interpolated?interval:null;
+            }
+            SampleTimeline.Interval state=active[0],amp=active[1],soc=active[2];
+            String reason=null;
+            if(state!=null&&state.a==state.b){
+                int mode=(int)state.a;
+                if(mode==4||mode==5||mode==6||mode==7||mode==247||mode==252){
+                    boolean full=soc!=null&&Math.min(soc.value(a),soc.value(b))>=98;
+                    reason=full?"batteryFull":"voltage";
+                    known+=b-a;
+                }else if(mode==3&&amp!=null){
+                    for(int i=settings.length()-1;i>=0;i--){
+                        JSONObject row=settings.getJSONObject(i);
+                        if(row.getLong("since")>a||row.getLong("until")+(i==settings.length()-1?VictronSettings.MAX_AGE:0)<b)continue;
+                        double cap=row.getJSONObject("values").optDouble("maxChargeCurrent",Double.NaN);
+                        if(Double.isFinite(cap)&&cap>0){
+                            known+=b-a;
+                            if(Math.min(amp.value(a),amp.value(b))>=cap*.95)reason="current";
+                        }
+                        break;
+                    }
+                }
+            }
+            if(reason!=null){
+                limited+=b-a;
+                if(tail!=null&&tail.getLong("to")==a&&reason.equals(tail.getString("reason")))tail.put("to",b);
+                else{
+                    tail=new JSONObject().put("from",a).put("to",b).put("reason",reason);
+                    if(phases.length()<120)phases.put(tail);else omitted++;
+                }
+            }
+            a=b;
+        }
+        return new JSONObject().put("phases",phases).put("limitedMillis",limited)
+            .put("unknownMillis",to-from-known).put("omitted",omitted);
+    }
     private List<EnergyIntegral.Sample> planningSamples(long from,long to,String field,String device){
         if(device==null||device.isEmpty())return new ArrayList<>();
         List<EnergyIntegral.Sample> samples=fieldSamples(from,to,field,"all",device);samples.removeIf(s->s.origin.equals("csv"));return samples;

@@ -39,6 +39,8 @@ public final class CentralActivity extends Activity {
     private TextView recording,live,network,roller,archive,message;
     private TextView historyHint,archivePolicy,suppliesStatus,backgroundHint;
     private Button backgroundSettings;
+    private Button locationConfirmButton;
+    private TextView viewerLocationStatus;
     private Button startButton,pauseButton,archiveButton,cancelArchiveButton,pairButton,reconnectButton,historyButton;
     private final SharedPreferences.OnSharedPreferenceChangeListener appearanceChanged=(preferences,key)->{if(AutarPieConfig.APPEARANCE.equals(key))main.post(()->{colors();panels.clear();build();update();});};
     private boolean foreground,pendingStart;
@@ -114,6 +116,12 @@ public final class CentralActivity extends Activity {
         button(ride,"Roller-BMS einrichten",this::editRoller);reconnectButton=button(ride,"BMS erneut verbinden",()->{RollerHandover.get(this).reconnect();notice("BMS-Verbindung wird geprüft.");});reconnectButton.setEnabled(false);
         LinearLayout lanCard=card(root,"Anlagenverbund");network=text(lanCard,"WLAN-Verbindung wird vorbereitet",15,TEXT);
         pairButton=button(lanCard,"Anzeigehandy koppeln",this::pairing);pairButton.setEnabled(false);
+        button(lanCard,"Frischen Standort anfragen",()->{
+            try{lan.askViewerLocation();}catch(Exception e){notice(Repository.safeError(e));}
+        });
+        viewerLocationStatus=text(lanCard,"",14,MUTED);
+        locationConfirmButton=button(lanCard,"Vorgeschlagenen Wetterort prüfen",this::confirmViewerLocation);
+        locationConfirmButton.setVisibility(View.GONE);
         text(lanCard,"Alle Handys müssen im selben WLAN sein. Den Code in AutarPie unter Anlagenverbund einlesen oder einfügen.",14,MUTED);
         LinearLayout settings=card(root,"Einstellungen und Daten");button(settings,"Betriebsart ändern",()->startActivity(new Intent(this,MainActivity.class).putExtra("chooseRole",true)));button(settings,"Übernahmesicherung einlesen",()->startActivity(new Intent(this,MigrationActivity.class)));button(settings,"Datensicherung · automatisch / jetzt",()->startActivity(new Intent(this,BackupActivity.class)));button(settings,"Vollständige Übernahmesicherung",()->startActivity(new Intent(this,MigrationActivity.class).putExtra("export",true)));button(settings,"Speicherintervall und Akkukapazität",this::settings);
         button(settings,"Autostart einstellen",()->{Switch toggle=new Switch(this);toggle.setText("Nach Neustart wieder starten");toggle.setChecked(repository.prefs.getBoolean("autostart",true));new AlertDialog.Builder(this).setTitle("Autostart").setMessage("Eine pausierte Aufzeichnung bleibt pausiert. Android kann den ersten Geräte-Entsperrvorgang und zusätzliche Herstellerfreigaben verlangen.").setView(toggle).setNegativeButton("Abbrechen",null).setPositiveButton("Speichern",(d,w)->repository.prefs.edit().putBoolean("autostart",toggle.isChecked()).apply()).show();});
@@ -153,6 +161,11 @@ public final class CentralActivity extends Activity {
                 historyButton.setEnabled(!active&&!busy&&!pendingStart&&!restoringHistory);
                 historyHint.setText(active||busy?"Für diesen Import zuerst die Aufzeichnung pausieren und den Archivabruf beenden.":"Diagnose-ZIP der bisherigen AutarPie-Zentrale auswählen. Ergänzt den historischen Verbrauch und den bereits gespeicherten Lernstand.");
                 JSONArray peers=n.optJSONArray("peers");network.setText((n.optBoolean("hosting")?"Zentrale im WLAN erreichbar":"Zentrale wartet auf den Start")+"\nAnzeigehandys verbunden: "+(peers==null?0:peers.length())+(!n.optString("error").isEmpty()?"\n"+n.optString("error"):""));pairButton.setEnabled(n.optBoolean("hosting"));
+                JSONObject location=lan.viewerLocationStatus(),fix=location.optJSONObject("fix");
+                viewerLocationStatus.setText(fix!=null?"Frischer Standort von "+fix.optString("display")+" · ±"+Math.round(fix.optDouble("accuracy"))+" m"
+                    :location.optBoolean("waiting")?"Warte auf ein geöffnetes Anzeigehandy mit Standortfreigabe …"
+                    :location.optBoolean("expired")?"Keine frische Position erhalten. Der Wetterort bleibt erhalten.":"");
+                locationConfirmButton.setVisibility(fix!=null?View.VISIBLE:View.GONE);
                 JSONObject profile=r.optJSONObject("profile"),h=r.optJSONObject("handover");roller.setText((profile==null?"Roller":profile.optString("name"))+"\n"+r.optString("status")+(h==null?"":"\n"+h.optString("status")));
                 reconnectButton.setEnabled(active&&profile!=null&&!profile.optString("mac").isEmpty()&&(h==null||h.optString("phase").equals("host")));
                 JSONArray list=data.getJSONArray("devices"),found=data.getJSONArray("found");String signature=list.toString()+found.toString();if(!signature.equals(lastDeviceList)){lastDeviceList=signature;showDevices(list,found);}
@@ -187,6 +200,20 @@ public final class CentralActivity extends Activity {
         text(f,"Kapazität, Ladeziel und weitere Werte kannst du wie bisher in AutarPie einstellen.",13,MUTED);
         dialog("Roller-BMS",f,()->{profile.put("name",name.getText().toString()).put("mac",mac.getText().toString()).put("autoSpecialUse",auto.isChecked());RollerStore.get(this).configure(profile.toString());notice("Roller-BMS gespeichert.");},null);
     }catch(Exception e){notice(Repository.safeError(e));}}
+    private void confirmViewerLocation(){
+        try{
+            JSONObject fix=lan.viewerLocationStatus().optJSONObject("fix");
+            if(fix==null){notice("Die Standortmessung ist abgelaufen.");return;}
+            JSONObject place=fix.getJSONObject("place");
+            String coordinates=String.format(java.util.Locale.GERMANY,"%.4f°, %.4f°",place.getDouble("latitude"),place.getDouble("longitude"));
+            new AlertDialog.Builder(this).setTitle("Wetterort übernehmen?")
+                .setMessage(fix.optString("display")+" meldet "+coordinates+". Nur bestätigen, wenn sich das Anzeigehandy beim Wohnwagen befindet.")
+                .setNegativeButton("Abbrechen",null).setPositiveButton("Wetterort übernehmen",(dialog,which)->files.execute(()->{
+                    try{WeatherClient.place(repository,place);notice("Wetterort gespeichert.");}
+                    catch(Exception failure){notice(Repository.safeError(failure));}
+                })).show();
+        }catch(Exception e){notice(Repository.safeError(e));}
+    }
     private void settings(){LinearLayout f=form();EditText capacity=field(f,"Wohnwagenakku in Ah",String.valueOf(repository.prefs.getFloat("capacity",100)),true);text(f,"Messwerte speichern alle",14,MUTED);Spinner seconds=new Spinner(this);int[] choices={5,10,30,60};seconds.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"5 Sekunden","10 Sekunden","30 Sekunden","60 Sekunden"}));for(int i=0;i<choices.length;i++)if(choices[i]==repository.prefs.getInt("sampleSeconds",10))seconds.setSelection(i);f.addView(seconds);
         dialog("Aufzeichnung",f,()->{repository.saveSettings(new JSONObject().put("capacity",Double.parseDouble(capacity.getText().toString().replace(',','.'))).put("sampleSeconds",choices[seconds.getSelectedItemPosition()]));notice("Aufzeichnungseinstellungen gespeichert.");},null);
     }

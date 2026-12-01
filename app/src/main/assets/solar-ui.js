@@ -12,6 +12,12 @@
     constructor(a){
       this.a=a;this.special=new window.WattSpecialUses({...a,render:()=>{this.renderKey='';this.render();}});$('solarSpecialUses').onclick=()=>this.special.open();this.knowledge={source:'',observations:[],forecasts:[],updated:0};this.renderKey='';this.lastRequest=0;this.contextKey=null;this.lastRemembered='';
       if(window.WattLearnedModel)this.modelStore=new window.WattLearnedModel.Store('solar',a.native,()=>{if(this.modelStore.value&&!this.knowledge.updated){const m=this.modelStore.value;this.knowledge={source:m.source,updated:m.inputAt,observations:[],forecasts:[],compiledOnly:true,cached:true};this.knowledgeState='cached';}this.renderKey='';this.render();});
+      if(a.native?.requestLearnedModel&&window.WattLearnedModel){
+        this.reviewStore=new window.WattLearnedModel.Store('review',a.native,()=>{
+          this.renderKey='';this.render();
+          window.dispatchEvent(new CustomEvent('autarpie-history-ready',{detail:{method:'forecastReview'}}));
+        });
+      }
       $('solarSetupSettings').onclick=()=>this.openSetup();$('solarSetupButton').onclick=()=>this.openSetup();$('solarConsumptionSettings').onclick=()=>this.openUsage();
       $('solarMobileToggle').onclick=()=>this.mobile();$('solarGpsSettings').onclick=()=>{this.openSetup();this.locate();};
       window.onSolarLearningProgress=data=>{if($('solarHistoryStatus'))$('solarHistoryStatus').textContent=data.message||'';};
@@ -117,6 +123,21 @@
       this.renderNote(snapshot,weather,now);
       const place=snapshot.settings.weatherPlace||weather.place,context=C.setupKey(eq,plan,place,this.knowledge.source),solarKey=C.calibrationKey(eq,plan,place,this.knowledge.source);
       if(context&&this.knowledge.source&&context!==this.contextKey){this.contextKey=context;if(!this.a.native?.isLanViewer?.()){this.a.native?.rememberSolarContext?.(JSON.stringify({key:context,solarKey,systemKey:C.systemKey(eq,this.knowledge.source)}));this.a.native?.requestSolarData?.();}}
+      if(this.reviewStore){
+        const owner=window.WattLearnedModel.owner(snapshot),devices=(snapshot.devices||[]).filter(device=>device.kind==='solar').map(device=>device.mac).sort();
+        const epoch=snapshot.lan?.role==='viewer'?snapshot.lan.sourceEpoch:snapshot.historyEpoch;
+        const key=JSON.stringify(['review',owner,devices]);
+        this.reviewStore.select(key);
+        const issueDay=C.stamp(now,weather.timezone)?.day;
+        if(!weatherStale&&solarKey&&issueDay&&epoch&&devices.length===1&&this.days.some(day=>day.complete&&known(day.measuredWh))){
+          const revision=JSON.stringify([issueDay,weather.updated,solarKey,this.days[0]?.solarModels?.names||[]]);
+          this.reviewStore.update(revision,(cancelled,done)=>{
+            if(cancelled())return;
+            const rows=window.WattWeatherHistory.retainForecasts(this.reviewStore.value?.rows,this.days,issueDay,now,solarKey);
+            done({at:now,rows});
+          });
+        }
+      }
       const remembered=solarKey+':'+weather.updated;
       if(remembered!==this.lastRemembered&&this.knowledge.source){this.lastRemembered=remembered;const rows=C.trainingRows(weather,eq,plan,this.days,this.knowledge.source);if(rows.length)this.a.native?.rememberSolarForecasts?.(JSON.stringify(rows));}
       const radiation=this.days.map(d=>d.total).filter(x=>Number.isFinite(x)&&x>=0),maximum=Math.max(1,...radiation),days=$('weatherDays');
@@ -224,8 +245,17 @@
           ['Höchstwert',d.temperatureMax,'°C'],['Mittlere Bewölkung',d.cloud,'%'],
           ['Niederschlag',d.precipitation,'mm'],['Maximaler Wind',d.wind,'km/h'],['Maximale Böen',d.gust,'km/h']
         ];
-        result.insertAdjacentHTML('beforebegin','<dl class="solar-weather-details">'+metrics.map(([label,value,unit])=>
-          `<div><dt>${label}</dt><dd>${known(value)?number(value,1)+' '+unit:'—'}</dd></div>`).join('')+'</dl>');
+        const keys=['temperatureMin','temperature','temperatureMax','cloud','precipitation','wind','gust'];
+        result.insertAdjacentHTML('beforebegin','<dl class="solar-weather-details">'+metrics.map(([label,value,unit],index)=>{
+          const spread=d.modelSpread?.[keys[index]],sources=spread?.sources||[];
+          const detail=sources.length?`<small>${sources.length>1?`Spanne ${number(spread.min,1)}–${number(spread.max,1)} ${unit} · `:''}${esc(sources.join(' · '))}</small>`:'';
+          return `<div><dt>${label}</dt><dd>${known(value)?number(value,1)+' '+unit:'—'}${detail}</dd></div>`;
+        }).join('')+'</dl>');
+        if(d.estimatedWeatherHours)result.insertAdjacentHTML('beforeend',`<small>Geschätzt: ${d.estimatedWeatherHours} fehlende Wetterstunde(n) aus benachbarten Stunden ergänzt.</small>`);
+        if(d.solarModels){
+          const {names,min,max}=d.solarModels;
+          result.insertAdjacentHTML('beforeend',`<span>${names.length>1?'Modellmittel · Spanne '+energy(min)+' bis '+energy(max):'Ein verfügbares Modell'} · ${esc(names.join(' · '))}</span>`);
+        }
       }
       const budget=document.querySelector('#modalBody .solar-budget');
       if(budget&&d.usage.presenceMode){const label={home:'Bewohnter Betrieb',away:'Abwesenheit',mixed:'Bewohnter Betrieb und geplante Abwesenheit'}[d.usage.presenceMode];budget.insertAdjacentHTML('beforebegin',`<p class="muted">Verbrauchsprofil: ${esc(label)}.${d.usage.awayFallback?' Für Abwesenheit fehlen noch eigene Vergleichsdaten; vorläufig wird der bewohnte Bedarf verwendet.':''}${d.usage.returnUnknown?' Rückkehrzeit offen; die Vorschau setzt die aktuelle Abwesenheit vorläufig fort.':''}${d.usage.presenceUnknown?' Anwesenheit momentan unklar; Bedarf vorsichtig geschätzt.':''}</p>`);}if(budget)budget.insertAdjacentHTML('afterend',this.learningPanel(d.usage));

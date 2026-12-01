@@ -45,6 +45,12 @@ final class EnergyStore {
         catch(Exception failure){error(false,"Lastmesswerte empfangen; Archivspeicherung fehlgeschlagen.");}
     }
     static synchronized void charger(JSONObject value){charger=value;String mac=value.optString("device");if(!mac.isEmpty()){chargers.put(mac,value);chargerErrors.remove(mac);}chargerError="";}
+    static synchronized boolean chargerCharging(String mac,long now){
+        JSONObject sample=chargers.get(mac);
+        if(sample==null)return false;
+        long at=sample.optLong("at");
+        return now>=at&&now-at<10000&&(sample.optInt("mode")==1||sample.optInt("mode")==3);
+    }
     static synchronized void chargerError(String mac,String text){chargerErrors.put(mac,text);}
     static synchronized void error(boolean isCharger,String text){if(isCharger)chargerError=text;else outputError=text;}
     static synchronized String regulator(Repository repo)throws JSONException{String selected=config(repo).optString("regulator");JSONArray configs=repo.configs();for(int i=0;i<configs.length();i++){JSONObject d=configs.getJSONObject(i);if(d.optString("kind").equals("solar")&&(selected.isEmpty()||selected.equals(d.optString("mac"))))return d.getString("mac");}return "";}

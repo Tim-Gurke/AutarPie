@@ -2,6 +2,7 @@ package de.wattpit.app;
 
 import android.content.SharedPreferences;
 import org.json.*;
+import java.util.Arrays;
 
 /** Shared manual supply journal. No forecasts or learned consumption are calculated here. */
 final class SuppliesStore {
@@ -88,7 +89,23 @@ final class SuppliesStore {
         SupplyLocations.recover(repo);SupplyLocations.configured(repo);
     }
     static JSONObject snapshot(Repository repo)throws JSONException {
-        JSONObject value=read(repo.prefs).put("sites",new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]"))),weather=new JSONObject(repo.prefs.getString(WEATHER,"{}"));weather.remove("forecastArchive");
+        JSONObject value=read(repo.prefs).put("sites",new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]"))),weather=new JSONObject(repo.prefs.getString(WEATHER,"{}"));JSONArray issued=weather.optJSONArray("forecastArchive");
+        weather.remove("forecastArchive");
+        long gasAnchor=0;JSONArray events=value.getJSONArray("events");
+        for(int i=0;i<events.length();i++){
+            JSONObject row=events.getJSONObject(i);
+            if(row.optString("kind").equals("gas")&&Arrays.asList("swap","stock").contains(row.optString("type"))&&row.optLong("at")<=System.currentTimeMillis())
+                gasAnchor=Math.max(gasAnchor,row.optLong("at"));
+        }
+        JSONArray applied=new JSONArray();
+        if(gasAnchor>0&&issued!=null)for(int i=0;i<issued.length();i++){
+            JSONObject row=issued.getJSONObject(i);
+            if(row.optLong("issuedAt")<gasAnchor-30L*3600000)continue;
+            JSONArray days=row.optJSONArray("days"),compact=new JSONArray();
+            if(days!=null)for(int j=0;j<Math.min(3,days.length());j++)compact.put(days.get(j));
+            applied.put(new JSONObject().put("site",row.optString("site")).put("issuedAt",row.optLong("issuedAt")).put("days",compact));
+        }
+        if(applied.length()>0)weather.put("stockForecasts",applied);
         JSONObject chosen;try{chosen=SupplyLocations.forecastSite(repo);}catch(Exception e){chosen=new JSONObject();}String chosenKey=chosen.optString("key");if(!chosenKey.equals(weather.optString("siteKey")))weather.put("forecast",new JSONArray()).put("siteKey",chosenKey);
         JSONObject observed;
         try{observed=SupplyLocations.current(repo);}catch(Exception failed){observed=new JSONObject();}

@@ -25,3 +25,4 @@
 .solar-temperatures{grid-area:temperature;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;font-size:.7rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 .solar-weather-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:.5rem 1rem;margin:.75rem 0}
 .solar-weather-details dd{margin:0;font-weight:600}
+.solar-weather-details dd small{display:block;font-weight:400}

@@ -31,6 +31,7 @@ public final class DisplayActivity extends Activity {
     private ViewerReadout viewerReadout;
     private SolarPlanning solarPlanning;
     private SiteSensors siteSensors;
+    private ViewerLocation viewerLocation;
     private boolean pendingSiteLocation;
     private static final int SITE_PERMISSION=24;
     private static final int READOUT_PERMISSION=28;
@@ -65,6 +66,7 @@ public final class DisplayActivity extends Activity {
         solarPlanning=new SolarPlanning(this,repository,value->call("onSolarPlanData",value));
         if(!lan.viewer())PresenceStore.get(this).tick();
         siteSensors=new SiteSensors(this,repository,this::call);
+        viewerLocation=new ViewerLocation(this,lan);
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(13,18,27));
         web.setFitsSystemWindows(true);
@@ -112,7 +114,10 @@ public final class DisplayActivity extends Activity {
         web.onResume();web.resumeTimers();solarPlanning.displayActive(true);
         try{call("onDisplayActive",new JSONObject().put("active",true));}catch(JSONException ignored){}
         for(java.util.Map.Entry<String,JSONObject> pending:new java.util.HashMap<>(deferredCalls).entrySet())call(pending.getKey(),pending.getValue());deferredCalls.clear();
-        lan.foreground(bundle->{});
+        lan.foreground(bundle->{
+            JSONObject request=bundle.optJSONObject("viewerLocationRequest");
+            if(request!=null)runOnUiThread(()->{if(foreground)viewerLocation.receive(request);});
+        });
         try{LanService.reconcile(this,lan);}catch(Exception ignored){}
         web.removeCallbacks(retryIncompleteArchive);web.postDelayed(retryIncompleteArchive,15000);
         // Refresh on each foreground entry; WeatherClient skips disabled weather
@@ -124,7 +129,7 @@ public final class DisplayActivity extends Activity {
             },800);
         }
     }
-    @Override protected void onStop(){pendingSiteLocation=false;siteSensors.stop();viewerReadout.active(false);solarPlanning.displayActive(false);web.evaluateJavascript("window.onDisplayActive && window.onDisplayActive({active:false})",null);foreground=false;lan.background();web.removeCallbacks(retryIncompleteArchive);web.onPause();web.pauseTimers();stoppedAt=SystemClock.elapsedRealtime();super.onStop();}
+    @Override protected void onStop(){pendingSiteLocation=false;siteSensors.stop();viewerLocation.stop();viewerReadout.active(false);solarPlanning.displayActive(false);web.evaluateJavascript("window.onDisplayActive && window.onDisplayActive({active:false})",null);foreground=false;lan.background();web.removeCallbacks(retryIncompleteArchive);web.onPause();web.pauseTimers();stoppedAt=SystemClock.elapsedRealtime();super.onStop();}
     private final Runnable retryIncompleteArchive=new Runnable(){@Override public void run(){startAutomaticImport(true);web.postDelayed(this,15000);}};
     private void startAutomaticImport(){
         startAutomaticImport(false);
@@ -418,7 +423,8 @@ public final class DisplayActivity extends Activity {
                         if(remote!=lan.viewer()||owner!=lan.identity()||!focus.equals(readFocus))return;
                         if(!foreground)throw new java.io.IOException("Anzeige pausiert. Beim Öffnen wird neu geladen.");
                         if(remote)data=lan.query(method,args,message->{try{call("onHistoryProgress",new JSONObject().put("id",id).put("message",message));}catch(JSONException ignored){}});else switch(method){
-                            case "chargerJournal":data=ChargerJournal.query(RollerLedger.get(DisplayActivity.this),ChargerJournal.source(repository),from,to,args.optString(2),System.currentTimeMillis());break;
+                            case "forecastLimits":data=solarPlanning.forecastLimits(from,to);break;
+                case "chargerJournal":data=ChargerJournal.query(RollerLedger.get(DisplayActivity.this),ChargerJournal.source(repository),from,to,args.optString(2),System.currentTimeMillis());break;
                             case "loadHistory":data=RollerLedger.get(DisplayActivity.this).loadHistory(RollerLedger.source(repository.prefs),from,to,args.getString(2),args.optString(3));break;
                             case "rollerEnergy":data=RollerLedger.get(DisplayActivity.this).summary(RollerLedger.source(repository.prefs),from,to);break;
                             case "history":data=new JSONObject().put("points",solarPlanning.history(from,to,args.getString(2),args.getString(3)));break;
@@ -535,6 +541,17 @@ public final class DisplayActivity extends Activity {
             catch(Exception e){return "{\"days\":[],\"error\":\"Tagesverbrauch konnte nicht geladen werden.\"}";}
         }
         @JavascriptInterface public void searchWeather(String query){files.execute(()->{try{call("onWeatherSearch",new JSONObject().put("query",query).put("places",WeatherClient.search(query)));}catch(Exception e){try{call("onWeatherSearch",new JSONObject().put("query",query).put("error","Ortssuche nicht möglich. Bitte Verbindung prüfen und erneut suchen."));}catch(JSONException ignored){}}});}
+        @JavascriptInterface public boolean shareViewerLocation(){return lan.shareViewerLocation();}
+        @JavascriptInterface public String setShareViewerLocation(boolean enabled){
+            try{
+                lan.shareViewerLocation(enabled);
+                runOnUiThread(()->{
+                    if(!enabled)viewerLocation.stop();
+                    else if(!viewerLocation.permitted())requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},SITE_PERMISSION);
+                });
+                return "";
+            }catch(Exception e){return Repository.safeError(e);}
+        }
         @JavascriptInterface public String weatherPlace(String json){return localControl("weatherPlace",new JSONArray().put(json));}
         @JavascriptInterface public void refreshWeather(){if(!AppRole.viewerOnly(DisplayActivity.this)&&!lan.viewer()){WeatherClient.refresh(repository,true);SuppliesWeather.refresh(repository,false);}}
         @JavascriptInterface public String solarSetup(){if(lan.viewer())return lan.part("setup");try{return solarPlanning.setup().toString();}catch(Exception e){return "{}";}}
@@ -565,7 +582,7 @@ public final class DisplayActivity extends Activity {
             if(json==null||json.length()>LearnedModelStore.LIMIT)return;Object owner=lan.identity();
             modelFiles.execute(()->{JSONObject reply=new JSONObject();try{
                 JSONObject request=new JSONObject(json);String kind=request.getString("kind"),key=request.getString("key");
-                if(!kind.equals("solar")&&!kind.equals("supplies"))return;
+                if(!kind.equals("solar")&&!kind.equals("supplies")&&!kind.equals("review"))return;
                 reply.put("id",request.getLong("id")).put("kind",kind).put("key",key).put("action",save?"save":"read");
                 if(owner!=lan.identity())return;String namespace=modelNamespace();
                 if(save){LearnedModelStore.save(DisplayActivity.this,namespace,kind,key,request.getJSONObject("data"),System.currentTimeMillis());reply.put("ok",true);}

@@ -10,12 +10,12 @@ import java.nio.file.*;
 final class LearnedModelStore {
     static final int LIMIT=2*1024*1024;
     private static File file(Context context,String plant,String kind)throws IOException{
-        if(!plant.matches("[A-Za-z0-9_-]{1,80}")||!kind.matches("solar|supplies|energy"))throw new IOException("Ungültiger Lernspeicher.");
+        if(!plant.matches("[A-Za-z0-9_-]{1,80}")||!kind.matches("solar|supplies|energy|review"))throw new IOException("Ungültiger Lernspeicher.");
         return new File(new File(context.getFilesDir(),"learned-models-v1"),plant+"-"+kind+".json");
     }
     static synchronized JSONObject read(Context context,String plant,String kind,String key,long now){
         try{File f=file(context,plant,kind);
-            if(kind.equals("solar")){
+            if(kind.equals("solar")||kind.equals("review")){
                 File specific=solarFile(f,key);
                 if(specific.isFile())f=specific;
             }
@@ -41,7 +41,7 @@ final class LearnedModelStore {
         long at=data.optLong("at");if(data.optInt("version")!=1||!key.equals(data.optString("key"))||key.length()>64000||at<=0||at>now+5000||data.has("error"))throw new IOException("Ungültiges Lernmodell.");
         byte[] bytes=data.toString().getBytes(StandardCharsets.UTF_8);if(bytes.length>LIMIT)throw new IOException("Lernmodell ist zu groß.");
         File target=file(context,plant,kind);
-        if(kind.equals("solar"))target=solarFile(target,key);
+        if(kind.equals("solar")||kind.equals("review"))target=solarFile(target,key);
         Files.createDirectories(target.getParentFile().toPath());Path temporary=new File(target.getPath()+".tmp").toPath();
         try{Files.write(temporary,bytes);Files.move(temporary,target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(temporary);}
     }

@@ -40,7 +40,7 @@ test('retrospective keeps its three local calendar dates and labels zero sunshin
  assert.equal(result.container.dataset.backlook,'true');
 });
 test('retrospective details explain the day symbol without changing regulator yield or stored battery data',()=>{
- let modal;const context={app:{openModal:(title,html)=>{modal={title,html};}},pastValues:()=>({yieldWh:600,point:{v:70,t:Date.parse('2026-11-23T17:00:00Z')}}),pastValue:(v,unit)=>v+' '+unit,esc:String,window:{},pastContext:null};
+ let modal;const context={app:{openModal:(title,html)=>{modal={title,html};}},pastValues:()=>({yieldWh:600,point:{v:70,t:Date.parse('2026-11-23T17:00:00Z')}}),reviewMarkup:()=>'',limitationMarkup:()=>'',pastValue:(v,unit)=>v+' '+unit,esc:String,window:{},pastContext:null};
  vm.createContext(context);vm.runInContext(pastDetail,context);context.showPastDay(day('2026-11-23',6.0,45));
  assert.equal(modal.title,'Wetterrückschau');
  assert.match(modal.html,/Tagessymbol beschreibt den Sonnenanteil des Tages/);

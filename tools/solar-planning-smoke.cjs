@@ -143,6 +143,13 @@ function fixture(){
  assert.equal(await page.locator('[data-tile="weather-weatherHours"] .ap-weather-hour').count(),2);
  assert.equal(await page.locator('[data-tile="weather-weatherPast"] button[data-weather-past]').count(),14);
  assert.match(await page.locator('[data-tile="weather-weatherPlace"]').textContent(),/Berlin/);
+ if(output){
+  for(const theme of ['dark','light']){
+   await page.evaluate(theme=>{AutarPieUI.appearance.theme=theme;AutarPieUI.applyAppearance();},theme);
+   await page.locator('#weather').screenshot({path:path.join(output,`weather-dashboard-${theme}.png`),animations:'disabled'});
+  }
+ }
+
  await page.evaluate(()=>AutarPieApp.dashboard.editor('weather-weatherTrend'));
  await page.getByText('Inhalte der Wochenvorschau',{exact:true}).click();
  await page.locator('[data-weather-day-field="temperature"]').uncheck();

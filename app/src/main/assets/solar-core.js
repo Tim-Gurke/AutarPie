@@ -155,7 +155,7 @@
     if(finite(day.hours)&&finite(day.sunrise)&&finite(day.sunset)&&day.sunset>day.sunrise){const share=clamp(day.hours/((day.sunset-day.sunrise)/HOUR),0,1);return share>=.75?0:share>=.2?2:3;}
     return day.code??null;
   }
-  function forecast(weather,equipment,plan,knowledge={},now=Date.now()){
+  function forecastSingle(weather,equipment,plan,knowledge,now){
     const today=stamp(now,weather.timezone)?.day,key=calibrationKey(equipment,plan,weather.place,knowledge.source||''),hardware=systemKey(equipment,knowledge.source||''),model=knowledge.learnedModel;
     const compatible=model?.version===1&&model.algorithm===ALGORITHM&&model.source===knowledge.source&&model.systemKey===hardware;
     const site=compatible?model.sites?.[key]:null;
@@ -170,7 +170,8 @@
     const dated=new Map(),counts=new Map();for(const d of weather.days||[]){counts.set(d.day,(counts.get(d.day)||0)+1);if(today&&d.day>=today&&!dated.has(d.day))dated.set(d.day,d);}
     const days=[...dated.values()].slice(0,16);
     for(let index=0;index<days.length;index++){
-      const d=days[index],bins=PARTS.map(()=>({fixed:0,mobile:0,raw:0,remaining:0})),timeline=new Map((byDay.get(d.day)||[]).map(h=>[h.t,{from:h.t-HOUR,to:h.t,wh:0,raw:0,slot:h.slot}])),issues=[],add=(kind,g)=>{if(!issues.some(x=>x.kind===kind&&x.group===(g?.label||g?.id||'')))issues.push({kind,group:g?.label||g?.id||''});};const contributions=[];let complete=(equipment.groups||[]).length>0,unknownShade=false,seen=0;
+      const d=days[index],bins=PARTS.map(()=>({fixed:0,mobile:0,raw:0,remaining:0})),timeline=new Map((byDay.get(d.day)||[]).map(h=>[h.t,{from:h.t-HOUR,to:h.t,wh:0,raw:0,slot:h.slot}])),issues=[],add=(kind,g)=>{if(!issues.some(x=>x.kind===kind&&x.group===(g?.label||g?.id||'')))issues.push({kind,group:g?.label||g?.id||''});};const contributions=[];let complete=(equipment.groups||[]).length>0,unknownShade=false,seen=0,measuredWh=0;
+      const weatherEstimates=new Set();
       if(!complete)add('equipment');
       const windows=(weather.windows||[]).filter(w=>w.day===d.day).sort((a,b)=>a.slot-b.slot),validWindows=windows.length===3&&windows.every((w,i)=>w.slot===i&&finite(w.from)&&finite(w.to)&&w.to>w.from&&(i===0||w.from===windows[i-1].to));
       const expected=validWindows?windows.reduce((sum,w)=>sum+(w.to-w.from)/HOUR,0):null;
@@ -182,24 +183,70 @@
         if(!series){complete=false;if(measured)measuredComplete=false;add('weather');continue;}let groupHours=0;
         if(!validWindows||counts.get(d.day)!==1){complete=false;add('time');}
         const yieldFactor=Equipment.yieldModel(g).factor;
-        for(const {t,slot} of byDay.get(d.day)||[]){const value=series.get(t);if(!finite(value)||value<0){complete=false;if(measured)measuredComplete=false;continue;}groupHours++;const shade=setting.shade[slot];unknownShade=unknownShade||shade===null;const wh=g.count*g.watts*value/1000*yieldFactor*[1,.8,.55,.25][shade??0],isMobile=g.placement==='mobile',referenceAllowed=active.filter(x=>x.measurement==='solar').every(x=>plan.groups[x.id]?.shade?.[slot]===0),factor=measured?corrections[slot].factor:referenceAllowed?corrections[slot].mobileFactor:1;
+        const hours=byDay.get(d.day)||[];
+        const missing=hours.filter(({t})=>!finite(series.get(t))||series.get(t)<0);
+        const estimateAt=missing.length===1?missing[0].t:null;
+        for(const {t,slot} of hours){
+          let value=series.get(t);
+          if(t===estimateAt&&validWindows&&t-HOUR>windows[0].from&&t+HOUR<=windows[2].to){
+            const left=series.get(t-HOUR),right=series.get(t+HOUR);
+            if(finite(left)&&left>=0&&finite(right)&&right>=0){
+              value=(left+right)*.5;weatherEstimates.add(t);if(measured)measuredComplete=false;
+            }
+          }
+          if(!finite(value)||value<0){complete=false;if(measured)measuredComplete=false;continue;}groupHours++;const shade=setting.shade[slot];unknownShade=unknownShade||shade===null;const wh=g.count*g.watts*value/1000*yieldFactor*[1,.8,.55,.25][shade??0],isMobile=g.placement==='mobile',referenceAllowed=active.filter(x=>x.measurement==='solar').every(x=>plan.groups[x.id]?.shade?.[slot]===0),factor=measured?corrections[slot].factor:referenceAllowed?corrections[slot].mobileFactor:1;
           contributions.push({g,t,slot,wh,factor,isMobile,measured});
         }
         if(groupHours!==expected){complete=false;if(measured)measuredComplete=false;if(validWindows)add('weather');}seen=Math.max(seen,groupHours);
       }
       for(const {t,slot,wh,factor,isMobile,measured}of Equipment.limitContributions(contributions,knowledge.batteryVoltage)){
-        bins[slot][isMobile?'mobile':'fixed']+=wh*factor;if(measured){bins[slot].raw+=wh;timeline.get(t).raw+=wh;}bins[slot].remaining+=wh*factor*clamp((t-now)/HOUR,0,1);timeline.get(t).wh+=wh*factor;
+        bins[slot][isMobile?'mobile':'fixed']+=wh*factor;if(measured){measuredWh+=wh*factor;bins[slot].raw+=wh;timeline.get(t).raw+=wh;}bins[slot].remaining+=wh*factor*clamp((t-now)/HOUR,0,1);timeline.get(t).wh+=wh*factor;
       }
       if(active.length&&!seen)complete=false;
       const fixed=complete?bins.reduce((a,b)=>a+b.fixed,0):null,mobile=complete?bins.reduce((a,b)=>a+b.mobile,0):null,total=fixed===null?null:fixed+mobile,baseline=usageFor(d.day);
       const usageHours=validWindows?windows.map(w=>(w.to-w.from)/HOUR):[11,5,8],usage={...baseline,hours:usageHours,parts:baseline.parts.map((x,i)=>x===null?null:x*usageHours[i]/[11,5,8][i]),slotStats:baseline.slotStats?.map((s,i)=>({...s,candidateWh:s.candidateWh===null?null:s.candidateWh*usageHours[i]/[11,5,8][i]}))};usage.wh=baseline.wh===null?null:usage.parts.reduce((a,b)=>a+b,0);
-      const spread=clamp(Math.max(...corrections.map(x=>x.spread))+.025*index+(unknownShade?.2:0),.2,.8);
-      out.push({...d,code:sunshineCode(d),index,complete,measuredComplete,issues,unknownShade,fixed,mobile,total,low:total===null?null:total*(1-spread),high:total===null?null:total*(1+spread),spread,timeline:[...timeline.values()],parts:bins,usage,balance:total===null||usage.wh===null?null:total-usage.wh,key,calibration:corrections.map((x,i)=>({...x,mobileApplied:active.filter(g=>g.measurement==='solar').every(g=>plan.groups[g.id]?.shade?.[i]===0)&&x.mobileDays>=3})),learningDays:Math.min(...corrections.map(x=>x.days))});
+      const spread=clamp(Math.max(...corrections.map(x=>x.spread))+.025*index+(unknownShade?.2:0)+(weatherEstimates.size?.1:0),.2,.9);
+      out.push({...d,code:sunshineCode(d),index,complete,measuredComplete,measuredWh:measuredComplete?measuredWh:null,estimatedWeatherHours:weatherEstimates.size,issues,unknownShade,fixed,mobile,total,low:total===null?null:total*(1-spread),high:total===null?null:total*(1+spread),spread,timeline:[...timeline.values()],parts:bins,usage,balance:total===null||usage.wh===null?null:total-usage.wh,key,calibration:corrections.map((x,i)=>({...x,mobileApplied:active.filter(g=>g.measurement==='solar').every(g=>plan.groups[g.id]?.shade?.[i]===0)&&x.mobileDays>=3})),learningDays:Math.min(...corrections.map(x=>x.days))});
     }if(knowledge.presence?.state)for(const d of out){
       const scaled=mode=>{const u=usageFor(d.day,mode),hours=d.usage.hours||[11,5,8];return {...u,hours,parts:u.parts.map((x,i)=>x===null?null:x*hours[i]/[11,5,8][i])};};
       Presence.apply(d,{home:scaled('home'),away:scaled('away')},knowledge.presence,now);
     }
     return out;
+  }
+  function forecast(weather,equipment,plan,knowledge={},now=Date.now()){
+    const fallback=forecastSingle(weather,equipment,plan,knowledge,now);
+    const required=new Set((equipment.groups||[]).filter(group=>plan.groups[group.id]?.active)
+      .map(group=>geometry(group,plan.groups[group.id])));
+    if(!required.size||required.has(null))return fallback;
+    const series=(weather.solar||[]).filter(geometry=>required.has(geometry.geometry));
+    if(series.length!==required.size||series.some(geometry=>!geometry.models?.length))return fallback;
+    const layers=new Map();
+    for(const entry of series)for(const model of entry.models){
+      if(!finite(model.from)||!Array.isArray(model.values))continue;
+      if(!layers.has(model.name))layers.set(model.name,[]);
+      layers.get(model.name).push({geometry:entry.geometry,values:model.values.map((v,index)=>({t:model.from+index*HOUR,v}))});
+    }
+    const estimates=[];
+    for(const [name,solar] of layers){
+      if(solar.length!==required.size)continue;
+      estimates.push({name,days:forecastSingle({...weather,solar},equipment,plan,knowledge,now)});
+    }
+    return fallback.map((day,index)=>{
+      const available=estimates.filter(estimate=>estimate.days[index]?.complete&&!estimate.days[index].estimatedWeatherHours);
+      if(!available.length)return day;
+      const models=available.map(estimate=>estimate.days[index]);
+      const mean=read=>models.reduce((sum,row)=>sum+read(row),0)/models.length;
+      const fixed=mean(row=>row.fixed),mobile=mean(row=>row.mobile),total=fixed+mobile;
+      const low=Math.min(...models.map(row=>row.low)),high=Math.max(...models.map(row=>row.high));
+      const spread=total>0?clamp(Math.max(total-low,high-total)/total,day.spread,.95):day.spread;
+      const parts=day.parts.map((part,slot)=>({...part,fixed:mean(row=>row.parts[slot].fixed),
+        mobile:mean(row=>row.parts[slot].mobile),remaining:mean(row=>row.parts[slot].remaining)}));
+      const timeline=day.timeline.map((hour,i)=>({...hour,wh:mean(row=>row.timeline[i].wh)}));
+      return {...day,fixed,mobile,total,low,high,spread,parts,timeline,complete:true,
+        estimatedWeatherHours:0,measuredWh:models.every(row=>finite(row.measuredWh))?mean(row=>row.measuredWh):null,
+        issues:day.issues.filter(issue=>issue.kind!=='weather'),balance:day.usage.wh===null?null:total-day.usage.wh,
+        solarModels:{names:available.map(estimate=>estimate.name),min:Math.min(...models.map(row=>row.total)),max:Math.max(...models.map(row=>row.total))}};
+    });
   }
   function nextDay(day){const t=Date.parse(day+'T12:00:00Z');return finite(t)?new Date(t+DAY).toISOString().slice(0,10):'';}
   function batteryForecast(days,weather,battery,now=Date.now(),extraLoads=[]){

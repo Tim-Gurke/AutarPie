@@ -6,7 +6,8 @@
   const groups=new Map();let order=0;
   for(const row of input){
    if(!sources.includes(row.source)||!row.site||!finite(row.from)||!finite(row.to)||row.to<=row.from)continue;
-   const rows=Array.isArray(row.hours)?row.hours.flatMap((slot,i)=>Array.isArray(slot)&&finite(slot[0])?[{...row,from:row.from+i*HOUR,to:Math.min(row.to,row.from+(i+1)*HOUR),heat:Math.max(0,18-slot[0]),windHeat:finite(slot[1])?Math.max(0,18-slot[0])*slot[1]/20:null,hours:undefined,resolution:'hour'}]:[]):[row];
+   const rows=Array.isArray(row.hours)?row.hours.flatMap((slot,i)=>Array.isArray(slot)&&finite(slot[0])?[{...row,from:row.from+i*HOUR,to:Math.min(row.to,row.from+(i+1)*HOUR),heat:Math.max(0,18-slot[0]),windHeat:finite(slot[1])?Math.max(0,18-slot[0])*slot[1]/20:null,
+    sunHeat:finite(slot[2])?Math.max(0,18-slot[0])*slot[2]/400:null,hours:undefined,resolution:'hour'}]:[]):[row];
    for(const r of rows){if(!finite(r.heat)||r.to<=r.from)continue;const candidate={...r,index:order++},list=groups.get(r.site)||[];list.push(candidate);groups.set(r.site,list);}
   }
   const result=[];
@@ -21,13 +22,13 @@
   result.sort((a,b)=>a.from-b.from||String(a.site).localeCompare(String(b.site)));Object.defineProperty(result,READY,{value:true});return result;
  }
  function totals(rows,from,to,site){
-  let covered=0,heat=0,windCovered=0,windHeat=0,coarse=0;
-  for(const row of rows){if(row.site!==site||!finite(row.heat))continue;const span=Math.max(0,Math.min(to,row.to)-Math.max(from,row.from));if(!span)continue;covered+=span;heat+=span*row.heat;if(finite(row.windHeat)){windCovered+=span;windHeat+=span*row.windHeat;}if(row.resolution!=='hour'&&row.to-row.from>HOUR)coarse+=span;}
-  return {covered,heat,windCovered,windHeat,coarse};
+  let covered=0,heat=0,windCovered=0,windHeat=0,sunCovered=0,sunHeat=0,coarse=0;
+  for(const row of rows){if(row.site!==site||!finite(row.heat))continue;const span=Math.max(0,Math.min(to,row.to)-Math.max(from,row.from));if(!span)continue;covered+=span;heat+=span*row.heat;if(finite(row.windHeat)){windCovered+=span;windHeat+=span*row.windHeat;}if(finite(row.sunHeat)){sunCovered+=span;sunHeat+=span*row.sunHeat;}if(row.resolution!=='hour'&&row.to-row.from>HOUR)coarse+=span;}
+  return {covered,heat,windCovered,windHeat,sunCovered,sunHeat,coarse};
  }
  function features(rows,from,to,site){
   if(!site||to<=from)return null;const t=totals(rows[READY]?rows:canonical(rows,['archive','recent','forecast',undefined]),from,to,site),duration=to-from;
-  return t.covered/duration>=.9?{heat:t.heat/t.covered,windHeat:t.windCovered/duration>=.9?t.windHeat/t.windCovered:null,coverage:t.covered/duration,windCoverage:t.windCovered/duration,coarseMillis:t.coarse}:null;
+  return t.covered/duration>=.9?{heat:t.heat/t.covered,windHeat:t.windCovered/duration>=.9?t.windHeat/t.windCovered:null,coverage:t.covered/duration,windCoverage:t.windCovered/duration,sunHeat:t.sunCovered/duration>=.9?t.sunHeat/t.sunCovered:null,coarseMillis:t.coarse}:null;
  }
  /** Explicit location history supplies transitions. Journal snapshots alone cannot date a move. */
  function route(events,sites,from,to,initialSite,confirmedStays=[]){
@@ -78,10 +79,10 @@
   return out.filter(q=>q.unknownMillis>=15*60000).reverse();
  }
  function across(rows,segments,from,to){
-  const canonicalRows=rows[READY]?rows:canonical(rows);let covered=0,heat=0,windCovered=0,windHeat=0,known=0,coarse=0;const places=new Set();
-  for(const segment of segments){if(!segment.site)continue;known+=segment.to-segment.from;places.add(segment.site);const t=totals(canonicalRows,segment.from,segment.to,segment.site);covered+=t.covered;heat+=t.heat;windCovered+=t.windCovered;windHeat+=t.windHeat;coarse+=t.coarse;}
+  const canonicalRows=rows[READY]?rows:canonical(rows);let covered=0,heat=0,windCovered=0,windHeat=0,sunCovered=0,sunHeat=0,known=0,coarse=0;const places=new Set();
+  for(const segment of segments){if(!segment.site)continue;known+=segment.to-segment.from;places.add(segment.site);const t=totals(canonicalRows,segment.from,segment.to,segment.site);covered+=t.covered;heat+=t.heat;windCovered+=t.windCovered;windHeat+=t.windHeat;sunCovered+=t.sunCovered;sunHeat+=t.sunHeat;coarse+=t.coarse;}
   const duration=to-from,coverage=duration>0?covered/duration:0;
-  return {features:coverage>=.9?{heat:heat/covered,windHeat:windCovered/duration>=.9?windHeat/windCovered:null,coverage,windCoverage:windCovered/duration,coarseMillis:coarse,sites:places.size}:null,coverage,locationCoverage:duration>0?known/duration:0,unknownLocationMillis:Math.max(0,duration-known),missingWeatherMillis:Math.max(0,known-covered),coarseMillis:coarse,sites:places.size};
+  return {features:coverage>=.9?{heat:heat/covered,windHeat:windCovered/duration>=.9?windHeat/windCovered:null,coverage,windCoverage:windCovered/duration,sunHeat:sunCovered/duration>=.9?sunHeat/sunCovered:null,coarseMillis:coarse,sites:places.size}:null,coverage,locationCoverage:duration>0?known/duration:0,unknownLocationMillis:Math.max(0,duration-known),missingWeatherMillis:Math.max(0,known-covered),coarseMillis:coarse,sites:places.size};
  }
  return {canonical,features,route,across,applyStays,places,questions};
 });

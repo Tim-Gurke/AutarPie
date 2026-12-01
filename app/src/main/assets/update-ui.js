@@ -99,7 +99,11 @@
  window.onSolarSunsetSoc=result=>{const pending=pastRequests.get(result.id);if(!pending){originalSunsetSoc?.(result);return;}pastRequests.delete(result.id);pending.done=true;pending.point=result.point;pending.error=result.error;refreshPast();};
  const pastValue=(v,unit)=>C.finite(v)?v.toLocaleString('de-DE',{maximumFractionDigits:1})+' '+unit:'—';
  function pastValues(d){
-  const row=(app.snapshot.solarDaily||[]).find(r=>r.day===d.day),yieldWh=row?.['Yield(Wh)'];let point=null,pending=false;
+  const archive=(app.snapshot.solarDaily||[]).filter(row=>row.day===d.day);
+  const regulator=(app.snapshot.devices||[]).find(device=>device.kind==='solar')?.mac;
+  const row=archive.find(row=>row.device===regulator)||archive.find(row=>!row.device);
+  const yieldWh=row?.['Yield(Wh)'];
+  let point=null,pending=false;
   if(C.finite(d.sunset)&&app.native?.requestSunsetSoc){
    const key=d.sunset+':'+(app.snapshot.devices||[]).filter(v=>v.kind==='shunt').map(v=>v.mac).join('|'),revision=app.snapshot.historyRevision,now=Date.now();let cached=pastCache.get(key);
    if(!cached||cached.done&&cached.revision!==revision&&now-cached.requested>=60000){cached={id:pastRequestId--,revision,requested:now,done:false};pastCache.set(key,cached);pastRequests.set(cached.id,cached);app.native.requestSunsetSoc(d.sunset,cached.id);}
@@ -107,7 +111,28 @@
   }
   return {yieldWh,point,pending};
  }
- function showPastDay(d){const v=pastValues(d);app.openModal('Wetterrückschau',`<h3>${esc(new Date(d.day+'T12:00:00').toLocaleDateString('de-DE'))}</h3><p>${pastValue(d.hours,'Sonnenstunden')}</p><p>Solarertrag · Regler-Tagesarchiv: <strong>${pastValue(v.yieldWh,'Wh')}</strong></p><p>Wohnwagenakku bei Sonnenuntergang: <strong>${pastValue(v.point?.v,'%')}</strong>${v.point?' · gemessen um '+esc(new Date(v.point.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})):v.pending?' · Messwert wird geladen':' · kein gespeicherter Wert innerhalb von 15 Minuten zum Sonnenuntergang'}</p><p class="muted">Das Tagessymbol beschreibt den Sonnenanteil des Tages. Fehlen passende Sonnenzeiten, wird das Wettersymbol des Anbieters verwendet.</p><p class="muted">Wetter: archivierte beziehungsweise modellbasierte Daten von Open-Meteo. Solar: gespeicherter Tageswert des Reglers. Akku: gespeicherter SmartShunt-Messwert; fehlende Messungen bleiben offen. Ungemessenes mobiles Solar ist im Reglerertrag nicht enthalten.</p>`);window.WattWeatherStyleUI?.addEditAction(pastContext);}
+ function limitationMarkup(day){
+  if(!C.finite(day.sunrise)||!C.finite(day.sunset)||day.sunset<=day.sunrise)
+   return '<p>Begrenzung unklar · Tageslichtfenster fehlt.</p>';
+  let result;
+  try{result=JSON.parse(app.read('forecastLimits',[day.sunrise,day.sunset],JSON.stringify(['forecast-limits',day.day])));}
+  catch(_){result={error:'Ladephasen konnten nicht gelesen werden.'};}
+  if(!Array.isArray(result?.phases))
+   return '<p>'+esc(result?.progress||result?.error||(result?.pending?'Ladephasen werden geladen …':'Begrenzung unklar'))+'</p>';
+  const duration=ms=>pastValue(ms/60000,'min'),zone=app.snapshot.weather?.timezone;
+  const labels={voltage:'Spannungsregelung',current:'Regler nahe Stromlimit',batteryFull:'Laderegelung bei vollem Akku'};
+  const rows=result.phases.map(phase=>
+   `<li>${esc(weatherTime(phase.from,zone))}–${esc(weatherTime(phase.to,zone))} · ${esc(labels[phase.reason]||'Begrenzung')} · ${duration(phase.to-phase.from)}</li>`).join('');
+  return `<p>Beobachtete Begrenzungsphasen · ${duration(result.limitedMillis)}${result.unknownMillis?' · Begrenzung unklar für '+duration(result.unknownMillis):''}${result.stale?' · gespeicherter Stand':''}</p>${rows?`<details><summary>Zeiten im Tagesverlauf</summary><ul>${rows}</ul>${result.omitted?'<p>Weitere kurze Abschnitte sind in der Gesamtdauer enthalten.</p>':''}</details>`:''}`;
+ }
+ function reviewMarkup(day,actual){
+  const review=window.WattWeatherHistory.weightedForecast(solar.reviewStore?.value?.rows,day.day);
+  const old=review.wh,delta=C.finite(actual)&&C.finite(old)?actual-old:null;
+  const percent=delta!==null&&old>0?delta/old*100:null;
+  const records=review.forecasts.map(row=>`<li>${esc(new Date(row.issued).toLocaleString('de-DE'))} · ${row.lead} Tage Vorlauf · ${pastValue(row.wh,'Wh')} · Gewicht ${row.weight}</li>`).join('');
+  return `<section class="card"><h3>Ursprüngliche Ertragsprognose</h3><p>Gewichteter Mittelwert · ${review.forecasts.length} von 14 Vorlauftagen · <strong>${pastValue(old,'Wh')}</strong></p><p>Ist minus Prognose · <strong>${pastValue(delta,'Wh')}</strong>${percent===null?'':' · '+pastValue(percent,'%')}</p>${records?`<details><summary>Gespeicherte Ausgaben</summary><ul>${records}</ul></details>`:'<p class="muted">Für diesen Tag fehlt ein gespeicherter Prognosestand derselben Aufstellung.</p>'}</section>`;
+ }
+ function showPastDay(d){const v=pastValues(d);app.openModal('Wetterrückschau',`<h3>${esc(new Date(d.day+'T12:00:00').toLocaleDateString('de-DE'))}</h3><p>${pastValue(d.hours,'Sonnenstunden')}</p><p>Solarertrag · Regler-Tagesarchiv: <strong>${pastValue(v.yieldWh,'Wh')}</strong></p><p>Wohnwagenakku bei Sonnenuntergang: <strong>${pastValue(v.point?.v,'%')}</strong>${v.point?' · gemessen um '+esc(new Date(v.point.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})):v.pending?' · Messwert wird geladen':' · kein gespeicherter Wert innerhalb von 15 Minuten zum Sonnenuntergang'}</p><p class="muted">Das Tagessymbol beschreibt den Sonnenanteil des Tages. Fehlen passende Sonnenzeiten, wird das Wettersymbol des Anbieters verwendet.</p><p class="muted">Wetter: archivierte beziehungsweise modellbasierte Daten von Open-Meteo. Solar: gespeicherter Tageswert des Reglers. Akku: gespeicherter SmartShunt-Messwert; fehlende Messungen bleiben offen. Ungemessenes mobiles Solar ist im Reglerertrag nicht enthalten.</p>${reviewMarkup(d,v.yieldWh)}${limitationMarkup(d)}`);window.WattWeatherStyleUI?.addEditAction(pastContext);}
  function refreshPast(){for(const b of document.querySelectorAll('[data-weather-history]')){const d=(app.snapshot.weather?.days||[]).find(d=>d.day===b.dataset.weatherHistory);if(!d)continue;const v=pastValues(d);b.querySelector('[data-past-solar]').textContent=pastValue(v.yieldWh,'Wh');b.querySelector('[data-past-soc]').textContent=pastValue(v.point?.v,'%');}if(pastDay&&!$('modal').hidden&&$('modalTitle').textContent==='Wetterrückschau')showPastDay(pastDay);}
  window.addEventListener('autarpie-history-ready',()=>refreshPast());
  const trendCard=document.createElement('article');trendCard.className='card';trendCard.innerHTML='<h2>Wettertrend</h2><label class="check-field"><input id="apWeatherTrendEnabled" type="checkbox">Wettertrend anzeigen · bis zu 46 Tage</label><p class="muted">Optionaler Langfristtrend mit erhöhter Unsicherheit. Normale Vorschau und Rückblick bleiben erhalten.</p>';ui.group('solar').append(trendCard);

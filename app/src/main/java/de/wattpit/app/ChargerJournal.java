@@ -47,12 +47,33 @@ final class ChargerJournal {
         }}
         for(State state:states.values())state.finish();
         sessions.sort((a,b)->Long.compare(b.optLong("lastAt"),a.optLong("lastAt")));commands.sort((a,b)->Long.compare(b.optLong("at"),a.optLong("at")));
+        JSONObject observed=new JSONObject();
+        for(String role:new String[]{"model","house-source"}){
+            double wh=0;long coverage=0;int count=0;
+            for(JSONObject session:sessions){
+                if(session.optInt("mode")!=1||!role.equals(session.optString("role"))||session.optLong("observedMillis")<=0)continue;
+                wh+=session.optDouble("batteryWh",0);coverage+=session.optLong("observedMillis");count++;
+            }
+            observed.put(role,new JSONObject().put("wh",count>0?wh:JSONObject.NULL).put("observedMillis",coverage).put("sessions",count));
+        }
         JSONArray output=new JSONArray(),requests=new JSONArray();for(int i=0;i<Math.min(1000,sessions.size());i++){
             JSONObject session=sessions.get(i);boolean ended=session.optLong("endAt")>0;
             session.put("state",ended?(session.optBoolean("startObserved")&&session.optBoolean("endObserved")&&!session.optBoolean("hasGap")?"complete":"incomplete"):now>=session.optLong("lastAt")&&now-session.optLong("lastAt")<=15000?"active":"unknown");output.put(session);
         }
         for(int i=0;i<Math.min(500,commands.size());i++)requests.put(commands.get(i));
-        return new JSONObject().put("version",1).put("from",from).put("to",to).put("at",now).put("energySide","608PD-Akkuseite").put("sessions",output).put("commands",requests).put("sampleCount",samples).put("truncated",sessions.size()>1000||commands.size()>500);
+        return new JSONObject().put("version",1).put("from",from).put("to",to).put("at",now).put("energySide","608PD-Akkuseite").put("sessions",output).put("observedEnergy",observed).put("commands",requests).put("sampleCount",samples).put("truncated",sessions.size()>1000||commands.size()>500);
+    }
+    static void appendLearningWindows(Repository repo,RollerLedger ledger,JSONArray windows,long from,long to)throws Exception{
+        String journal=repo.prefs.getString(SOURCE_KEY,"");
+        if(journal.isEmpty()||to<=from)return;
+        JSONArray sessions=query(ledger,journal,from,to,"",to).getJSONArray("sessions");
+        for(int i=0;i<sessions.length();i++){
+            JSONObject row=sessions.getJSONObject(i);
+            String role=row.optString("role");
+            if(row.optInt("mode")!=1||(!role.equals("model")&&!role.equals("house-source")))continue;
+            long a=row.getLong("startAt"),b=row.optLong("endAt",row.getLong("lastAt"));
+            if(b>a)windows.put(new JSONObject().put("type","special-use").put("from",a).put("to",b).put("chargerRole",role));
+        }
     }
     private static final class State {
         final String mac;final List<JSONObject> output,commands;final List<JSONObject> pending=new ArrayList<>();

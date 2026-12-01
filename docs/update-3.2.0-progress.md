@@ -124,3 +124,23 @@ belegen keine realen Funk-, GPS-, WLAN- oder Laufzeittests an Tims Handys.
   ausgegebenen Prognosen samt Abregelung steht weiterhin aus.
 - 396 JavaScript-Tests, Chromium für alle sechs Kacheln und getrennte Auswahl,
   native Konfigurationsprüfung und Stunden-Vertragstest bestanden.
+
+### 01.12.2026 – Baukandidat 3.2.0
+
+- Die Wetter- und Solarvorschau enthält vorhandene Modellmittel und Spannen.
+  Für kurze, einzelne Lücken bleiben gekennzeichnete Schätzungen möglich.
+- Die Anzeige archiviert erstmals die tatsächlich ausgegebenen Prognosen.
+  Der 14-Tage-Vergleich für einen Regler zeigt Vorlauf, Abweichung und beobachtete
+  Begrenzung. Frühere Tage füllen sich mit den ab dem Update gespeicherten Werten.
+- Anfragen an freigegebene Anzeigehandys erfordern einen frischen Fix im
+  Vordergrund und eine Ortsbestätigung am Hauptgerät. Der Schalter gilt pro Verbund.
+- 608PD-Vorgänge werden als Sondernutzungsfenster berücksichtigt. Die
+  gemessene Akkuseitenenergie steht getrennt nach Einsatz im Journal.
+- Sonneneinfluss beim Gaslernen setzt ausreichend belegte Flaschenabschnitte
+  und eine Verbesserung im Vergleichstest voraus. Der bisherige Mindestbedarf
+  bei Kälte gilt weiter. Neue Gasprognosen beeinflussen den Restvorrat
+  zeitanteilig ab ihrer Ausgabe, soweit historisches Ortswetter fehlt.
+- 399 JavaScript-Tests und gezielte Chromium-Prüfungen bestanden. Das
+  ursprüngliche Updatesignierzertifikat der Sicherung ist geprüft. Die
+  vollständige Freigabeprüfung und die Veröffentlichung folgen auf diesem
+  Stand. Praktische Hardwareprüfungen stehen aus.

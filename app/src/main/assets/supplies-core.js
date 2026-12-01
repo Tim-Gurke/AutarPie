@@ -41,12 +41,24 @@
     }
     return {journal,rows:out.slice(-24)};
   }
-  function fit(rows,dimensions){
-    const coefficients=Array(dimensions).fill(0),x=rows.map(r=>[1,r.features.heat,r.features.windHeat].slice(0,dimensions));coefficients[0]=rows.reduce((s,r)=>s+r.amount,0)/rows.reduce((s,r)=>s+r.days,0);
+  const variables=(features,wind,sun)=>[1,features.heat,...(wind?[features.windHeat]:[]),...(sun?[-features.sunHeat]:[])];
+  function fit(rows,dimensions,sun=false){
+    const wind=dimensions-Number(sun)===3;
+    const coefficients=Array(dimensions).fill(0),x=rows.map(r=>variables(r.features,wind,sun));coefficients[0]=rows.reduce((s,r)=>s+r.amount,0)/rows.reduce((s,r)=>s+r.days,0);
     for(let pass=0;pass<180;pass++)for(let j=0;j<dimensions;j++){let numerator=0,denominator=1e-6;for(let i=0;i<rows.length;i++){let other=0;for(let k=0;k<dimensions;k++)if(k!==j)other+=coefficients[k]*x[i][k];numerator+=rows[i].days*x[i][j]*(rows[i].rate-other);denominator+=rows[i].days*x[i][j]*x[i][j];}coefficients[j]=Math.max(0,numerator/denominator);}
     return coefficients;
   }
-  const predict=(coefficients,features)=>coefficients.reduce((sum,c,i)=>sum+c*[1,features.heat,features.windHeat][i],0);
+  function predict(coefficients,features,sun=false){
+    const inputs=variables(features,coefficients.length-Number(sun)===3,sun);
+    return coefficients.reduce((sum,c,i)=>sum+c*inputs[i],0);
+  }
+  function comparisonError(rows,dimensions,sun){
+    return rows.reduce((error,row,index)=>{
+      const training=rows.filter((_,i)=>i!==index);
+      const estimated=predict(fit(training,dimensions,sun),row.features,sun);
+      return error+row.days*(row.rate-estimated)**2;
+    },0);
+  }
   function weatherModel(rows){
     const usable=rows.filter(r=>r.features&&finite(r.days)&&r.days>0&&finite(r.amount)&&r.amount>0);if(!usable.length)return null;
     const days=usable.reduce((sum,r)=>sum+r.days,0),daily=usable.reduce((sum,r)=>sum+r.amount,0)/days,heat=usable.reduce((sum,r)=>sum+r.days*r.features.heat,0)/days;
@@ -58,13 +70,25 @@
       if(dimensions===3&&(usable.length<9||usable.some(r=>!finite(r.features.windHeat))))continue;let baseError=0,modelError=0;
       for(let i=0;i<usable.length;i++){const training=usable.filter((_,j)=>j!==i),baseline=training.reduce((s,r)=>s+r.amount,0)/training.reduce((s,r)=>s+r.days,0),estimated=predict(fit(training,dimensions),usable[i].features);baseError+=usable[i].days*(usable[i].rate-baseline)**2;modelError+=usable[i].days*(usable[i].rate-estimated)**2;}
       if(baseError>1e-8&&modelError<baseError*.85&&(!best||modelError<best.error*.95))best={coefficients:fit(usable,dimensions),error:modelError,intervals:usable.length,wind:dimensions===3};
-    }return best||provisional;
+    }
+    const sunlight=best&&usable.filter(row=>finite(row.features.sunHeat)&&(!best.wind||finite(row.features.windHeat)));
+    if(sunlight&&sunlight.length>=8&&Math.max(...sunlight.map(r=>r.features.sunHeat))-Math.min(...sunlight.map(r=>r.features.sunHeat))>=1){
+      const size=best.coefficients.length,base=comparisonError(sunlight,size,false),error=comparisonError(sunlight,size+1,true);
+      if(base>1e-8&&error<base*.85){
+        const coefficients=fit(sunlight,size+1,true);
+        if(coefficients.at(-1)>0)return {...best,coefficients,sun:true,fallback:best,error,intervals:sunlight.length};
+      }
+    }
+    return best||provisional;
   }
-  const correctedRate=(profile,features)=>Math.min(profile.daily*(profile.model.provisional?1.6:5),Math.max(profile.daily*(profile.model.provisional?.65:.15),predict(profile.model.coefficients,features)));
+  const supportedModel=(model,features)=>features&&model&&(!model.wind||finite(features.windHeat))?
+    model.sun&&!finite(features.sunHeat)?model.fallback:model:null;
+  const correctedRate=(profile,features,model=supportedModel(profile.model,features))=>Math.min(profile.daily*(model.provisional?1.6:5),
+    Math.max(profile.daily*(model.provisional?.65:.15),predict(model.coefficients,features,!!model.sun)));
   const freshForecast=(weather,now)=>weather.enabled!==false&&finite(weather.forecastUpdated??weather.updated)&&now-(weather.forecastUpdated??weather.updated)<30*HOUR;
   const forecastRows=weather=>weather[FORECAST]||T.canonical(weather.forecast||[],['forecast']);
   function projectedRate(profile,features,weatherReady,comparison=features){
-    const corrected=!!(profile.model&&features&&(!profile.model.wind||finite(features.windHeat))&&weatherReady);let rate=corrected?correctedRate(profile,features):profile.daily,floorReason='';
+    const corrected=!!(weatherReady&&supportedModel(profile.model,features));let rate=corrected?correctedRate(profile,features):profile.daily,floorReason='';
     if(profile.kind==='gas'&&finite(profile.lastDaily)&&profile.lastDaily>0){const reason=!corrected?'forecast-weather-missing':!profile.lastFeatures?'last-weather-missing':!comparison?'forecast-weather-missing':comparison.heat>=profile.lastFeatures.heat?'not-warmer':'';if(reason&&rate<profile.lastDaily){rate=profile.lastDaily;floorReason=reason;}}
     return {rate,weather:corrected,floorReason};
   }
@@ -80,7 +104,7 @@
     const rows=future?forecastRows(weather):historyRows(weather),parts=segments||[{from,to,site}],comparisons=new Map();
     for(const part of parts){let cursor=Math.max(from,part.from),limit=Math.min(to,part.to);while(cursor<limit){const end=Math.min(limit,cursor+(future?HOUR:DAY));let rate=profile.daily;
       if(future){const projection=rateAt(profile,weather,cursor,end,part.site,from,comparisons);rate=projection.rate;if(projection.weather)corrected+=end-cursor;floorReason=floorReason||projection.floorReason;}
-      else{const features=weatherFeatures(rows,cursor,end,part.site);if(profile.model&&features&&(!profile.model.wind||finite(features.windHeat))){rate=correctedRate(profile,features);corrected+=end-cursor;}}
+      else{const features=weatherFeatures(rows,cursor,end,part.site);if(supportedModel(profile.model,features)){rate=correctedRate(profile,features);corrected+=end-cursor;}}
       const addition=rate*(end-cursor)/DAY-compensation,next=result+addition;compensation=(next-result)-addition;result=next;cursor=end;
     }}return {amount:result,weather:corrected>0,coverage:to>from?corrected/(to-from):0,...(future?{floorReason}:{})};
   }
@@ -111,6 +135,40 @@
     if(profile.historyWeatherCorrected)detail+=' Der bisherige Verbrauch seit dem letzten bekannten Vorrat wurde mit Wetterrückblick korrigiert.';
     return {...status,state,title,detail,baseline};
   }
+  function estimatedGasUse(profile,weather,anchor,now,route){
+    const archived=(weather.stockForecasts||[]).filter(row=>finite(row.issuedAt)&&row.issuedAt>0&&row.issuedAt<=now&&row.site)
+      .sort((a,b)=>a.issuedAt-b.issuedAt);
+    const currentIssue=weather.forecastUpdated;
+    if(finite(currentIssue)&&currentIssue>0&&currentIssue<=now&&weather.siteKey&&
+       !archived.some(row=>row.site===weather.siteKey&&row.issuedAt===currentIssue)){
+      archived.push({issuedAt:currentIssue,site:weather.siteKey,days:weather.forecast});
+      archived.sort((a,b)=>a.issuedAt-b.issuedAt);
+    }
+    if(!archived.length)return consumption(profile,weather,anchor.at,now,anchor.site?.key,false,route);
+    const actual=historyRows(weather);
+    const sources=archived.map(row=>({...row,rows:null,comparisons:new Map()}));
+    let amount=0,forecastMillis=0,actualMillis=0,issue=-1;
+    for(const stay of route){
+      let from=Math.max(anchor.at,stay.from),limit=Math.min(now,stay.to);
+      while(from<limit){
+        while(issue+1<sources.length&&sources[issue+1].issuedAt<=from)issue++;
+        const source=sources[issue],nextIssue=sources[issue+1]?.issuedAt??Infinity;
+        const to=Math.min(limit,Math.floor(from/HOUR)*HOUR+HOUR,nextIssue);
+        let rate=profile.daily;
+        const measured=weatherFeatures(actual,from,to,stay.site),model=supportedModel(profile.model,measured);
+        if(model){rate=correctedRate(profile,measured,model);actualMillis+=to-from;}
+        else if(source&&source.site===(stay.site||weather.siteKey)&&from-source.issuedAt<30*HOUR){
+          source.rows??=T.canonical(source.days||[],['forecast']);
+          const retained={enabled:true,forecastUpdated:source.issuedAt,forecast:source.days,[FORECAST]:source.rows};
+          const prediction=rateAt(profile,retained,from,to,source.site,source.issuedAt,source.comparisons);
+          rate=prediction.rate;
+          if(prediction.weather||prediction.floorReason)forecastMillis+=to-from;
+        }
+        amount+=rate*(to-from)/DAY;from=to;
+      }
+    }
+    return {amount,weather:actualMillis>0,forecastMillis};
+  }
   function learningKey(input={},now=Date.now()){
     const config=normalize(input),basis=[1,Math.floor(now/DAY),config.events.filter(e=>e.at<=now).map(e=>[e.id,e.order,e.kind,e.type,e.at,e.amount,e.empty,e.site?.key]),(config.sites||[]).map(s=>[s.at,s.until,s.site?.key]),(config.weather?.history||[]).filter(r=>['archive','recent'].includes(r.source)).map(r=>[r.site,r.from,r.to,r.source,r.heat,r.windHeat,r.hours,r.resolution])];if(config.confirmedStays?.length)basis.push(config.confirmedStays.map(s=>[s.id,s.from,s.to,s.site?.key,s.updated]));const text=JSON.stringify(basis);
     let a=2166136261,b=3339675911;for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619);b=Math.imul(b^text.charCodeAt(i),2246822519);}return 'supply-factors-v1:'+(a>>>0).toString(16)+':'+(b>>>0).toString(16)+':'+text.length;
@@ -129,7 +187,7 @@
       const profile={kind,daily,model,lastDaily:rows.at(-1)?.rate??null,lastFeatures:rows.at(-1)?.features??null,expectedDaily:null,expectedDailyWeatherCorrected:false,expectedDailyFloorReason:'',forecastFloorReason:'',containerSize:kind==='gas'?config.defaults.gas:config.defaults.waterContainer,intervals:rows.length,intervalHours:mean(rows.map(r=>r.days*24)),lastAt:journal.at(-1)?.at??null,stock:null,remainingHours:null,rangeHours:null,nextSupplyAt:null,needs:{},weatherCorrected:false,historyWeatherCorrected:false,forecastWeatherCorrected:false,rangeWeatherCorrected:false};
       if(profile.lastAt!==null&&finite(profile.intervalHours))profile.nextSupplyAt=profile.lastAt+profile.intervalHours*HOUR;
       const anchors=config.events.filter(e=>e.kind===kind&&e.at<=now&&(e.type==='stock'||kind==='gas'&&e.type==='swap')),anchor=anchors.at(-1),site=weather.siteKey||anchor?.site?.key;
-      if(anchor){let stock=anchor.amount;if(finite(daily)&&daily>0){const route=kind==='gas'?T.route(config.events,config.sites||[],anchor.at,now,anchor.site,config.confirmedStays||[]):null;const used=consumption(profile,weather,anchor.at,now,anchor.site?.key,false,route);stock-=used.amount;profile.historyWeatherCorrected=used.weather;}else if(now-anchor.at>HOUR)stock=null;
+      if(anchor){let stock=anchor.amount;if(finite(daily)&&daily>0){const route=kind==='gas'?T.route(config.events,config.sites||[],anchor.at,now,anchor.site,config.confirmedStays||[]):null;const used=kind==='gas'?estimatedGasUse(profile,weather,anchor,now,route):consumption(profile,weather,anchor.at,now,anchor.site?.key,false,route);stock-=used.amount;profile.historyWeatherCorrected=used.weather;profile.stockForecastEstimated=used.forecastMillis>0;}else if(now-anchor.at>HOUR)stock=null;
         if(stock!==null){if(kind==='water')for(const e of journal)if(e.at>anchor.at||e.at===anchor.at&&e.order>anchor.order)stock+=e.amount;profile.stock=Math.max(0,stock);profile.stockEstimated=now>anchor.at;}}
       if(finite(daily)&&daily>0){
         const expected=consumption(profile,weather,now,now+DAY,site,true);profile.expectedDaily=expected.amount;profile.expectedDailyWeatherCorrected=expected.weather;profile.expectedDailyFloorReason=expected.floorReason;
@@ -142,9 +200,9 @@
       if(kind==='gas')profile.weatherStatus=weatherStatus(profile,rows,weather,site,now);
       profile.basis=rows.length===0?'Noch kein vollständiger Nutzungsabschnitt':rows.length<3?'Vorläufig · '+rows.length+' Abschnitt'+(rows.length===1?'':'e'):rows.length+' Nutzungsabschnitte';
       if(kind==='water'&&rows.length)profile.basis+=' · aus Beschaffungen geschätzt';
-      if(kind==='gas'&&model)profile.basis+=model.provisional?' · Temperatur vorläufig berücksichtigt':' · Temperatur'+(model.wind?' und Wind':'')+' gelernt';
-      profile.modelPending=!factors;if(profile.modelPending)profile.basis='Verbrauchsmodell wird geladen';profile.hint=profile.basis+(profile.stock===null?' · Vorrat unbekannt':'')+(profile.modelPending?' · Verbrauchsmodell wird geladen':'');result[kind]=profile;
+      if(kind==='gas'&&model)profile.basis+=model.provisional?' · Temperatur vorläufig berücksichtigt':' · Temperatur'+(model.wind?' und Wind':'')+(model.sun?' und Sonneneinfluss':'')+' gelernt';
+      profile.modelPending=!factors;if(profile.modelPending)profile.basis='Verbrauchsmodell wird geladen';profile.hint=profile.basis+(profile.stockForecastEstimated?' · Vorrat teilweise aus damaliger Prognose geschätzt':'')+(profile.stock===null?' · Vorrat unbekannt':'')+(profile.modelPending?' · Verbrauchsmodell wird geladen':'');result[kind]=profile;
     }return result;
   }
-  return {HOUR,DAY,normalize,duration,quantityUnits,quantity,containerHint,weatherFeatures,historyRows,intervals,weatherModel,consumption,learningKey,learn,build};
+  return {HOUR,DAY,normalize,duration,quantityUnits,quantity,containerHint,weatherFeatures,historyRows,intervals,weatherModel,consumption,estimatedGasUse,learningKey,learn,build};
 });

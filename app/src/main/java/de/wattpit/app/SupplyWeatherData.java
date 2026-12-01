@@ -9,11 +9,15 @@ final class SupplyWeatherData {
     static long day(long at){return Math.floorDiv(at,DAY)*DAY;}
     static String key(JSONObject row){return row.optString("site")+"/"+row.optLong("from")+"/"+row.optString("source")+"/"+(row.has("hours")?"hour":"day");}
     static JSONArray hours(JSONObject response,String site,String source,long now,boolean future)throws Exception{
-        JSONObject data=response.getJSONObject("hourly");JSONArray time=data.getJSONArray("time"),temp=data.getJSONArray("temperature_2m"),wind=data.optJSONArray("wind_speed_10m");Map<Long,JSONArray> slots=new TreeMap<>();
+        JSONObject data=response.getJSONObject("hourly");JSONArray time=data.getJSONArray("time"),temp=data.getJSONArray("temperature_2m"),wind=data.optJSONArray("wind_speed_10m"),sun=data.optJSONArray("shortwave_radiation");Map<Long,JSONArray> slots=new TreeMap<>();
         for(int i=0;i<time.length();i++){
             long at=time.getLong(i)*1000L;if(future?at+HOUR<=now:at+HOUR>now)continue;
             double t=temp.optDouble(i,Double.NaN),w=wind==null?Double.NaN:wind.optDouble(i,Double.NaN);if(!Double.isFinite(t)||t< -90||t>65)continue;if(!Double.isFinite(w)||w<0||w>500)w=Double.NaN;
-            long start=day(at);JSONArray row=slots.get(start);if(row==null){row=new JSONArray();for(int h=0;h<24;h++)row.put(JSONObject.NULL);slots.put(start,row);}row.put((int)((at-start)/HOUR),new JSONArray().put(t).put(Double.isFinite(w)?w:JSONObject.NULL));
+            // Radiation is averaged over the hour ending at its provider timestamp.
+            double radiation=sun!=null&&i+1<time.length()&&time.optLong(i+1)*1000L==at+HOUR?sun.optDouble(i+1,Double.NaN):Double.NaN;
+            JSONArray values=new JSONArray().put(t).put(Double.isFinite(w)?w:JSONObject.NULL);
+            if(Double.isFinite(radiation)&&radiation>=0&&radiation<=1500)values.put(radiation);
+            long start=day(at);JSONArray row=slots.get(start);if(row==null){row=new JSONArray();for(int h=0;h<24;h++)row.put(JSONObject.NULL);slots.put(start,row);}row.put((int)((at-start)/HOUR),values);
         }
         JSONArray out=new JSONArray();for(Map.Entry<Long,JSONArray> entry:slots.entrySet())out.put(summarize(new JSONObject().put("site",site).put("from",entry.getKey()).put("to",entry.getKey()+DAY).put("hours",entry.getValue()).put("source",source).put("issuedAt",now).put("resolution","hour")));return out;
     }

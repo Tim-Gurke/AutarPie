@@ -23,7 +23,7 @@
    try{let value=JSON.parse(this.storage?.getItem('autarpie-learned-'+this.kind)||'null');if(this.kind==='solar')value=migrateSolar(value,key);if(valid(value,key))this.value=value;}catch(_){}
    this.readId=++nextId;this.awaitingRead=false;
    if(this.native?.requestLearnedModel){
-    const id=this.readId;this.awaitingRead=this.kind==='solar';
+    const id=this.readId;this.awaitingRead=this.kind==='solar'||this.kind==='review';
     this.native.requestLearnedModel(JSON.stringify({id,kind:this.kind,key}));
     if(this.awaitingRead)setTimeout(()=>{if(this.readId===id&&this.awaitingRead){this.awaitingRead=false;this.changed();}},2000);
    }

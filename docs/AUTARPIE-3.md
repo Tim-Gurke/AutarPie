@@ -156,3 +156,24 @@ Grau-/Lädt-Kennzeichnung, während der Abgleich weiterläuft. Das Tagesarchiv b
 abgeschlossene Auswertungen und zeigt verfügbare Tagesmitteltemperaturen als
 Wettermodell. Geänderte Messwerte aktualisieren betroffene Tage und notwendige
 Abhängigkeiten. Einstellungen, Kopplungen und Layouts werden dabei erhalten.
+
+## Wetter-Dashboard und Gasvorrat
+
+Öffne im Menü **Wetter**, um die sechs Wetterkacheln zu sehen. Über das
+Kachelmenü lassen sich Position, Größe, Farben und bei Tages- und
+Wochenvorschau die gezeigten Werte anpassen. Im Rückblick öffnet jedes Datum
+den verfügbaren Reglerertrag, den Akkustand und den Prognosevergleich.
+
+Für eine Standortanfrage schalte am gewünschten Anzeigehandy unter
+**Anlagenverbund** die Standortfreigabe ein und lasse die App geöffnet.
+Wähle an der Zentrale **Frischen Standort anfragen**. Prüfe den Vorschlag
+vor dem Übernehmen. Gas/Wasser bietet außerdem einen einstellbaren Radius
+für Vorschläge aus der GPS-Aufzeichnung des erfassenden Handys.
+
+Der Gasvorrat ist eine Schätzung seit dem letzten Wechsel oder der letzten
+Standkorrektur. Wird beispielsweise um 12 Uhr ein Bedarf von 1,4 kg pro Tag
+ausgegeben, gilt dieser Ansatz für die Zeit ab 12 Uhr, solange tatsächliches
+Ortswetter noch fehlt. Die prognostizierte Restlaufzeit reagiert sofort.
+Sobald historisches Ortswetter vorliegt, kann die App die Schätzung für die
+betroffenen Stunden korrigieren. Ein eingegebener oder gemessener Stand
+bleibt der Bezugspunkt.

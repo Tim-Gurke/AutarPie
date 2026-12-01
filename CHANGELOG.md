@@ -8,6 +8,14 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### 3.2.0 · Wetter, Solar und Verbrauch
+
+Eigenes Wetter-Dashboard, getrennte Tages- und Wochenansichten, Modellvergleich,
+gewichtet gespeicherte Ertragsprognosen, bestätigter Wetterort und gezielte
+Standortanfragen an Anzeigen. Dazu kommen PV-Spannung je Regler, lokale
+WLAN-Verbindung bei VPN, 608PD-Journal und Verbrauchsschätzung für Gas.
+[Änderungen und Updateweg](docs/changes-3.2.0.md).
+
 ### 3.1.6 · Rückwirkende Ortsbestätigung und vorsichtiger Gasbedarf
 
 Die Gasansicht fragt bei belegten Ortszeitlücken „Warst du weiterhin in …?“.

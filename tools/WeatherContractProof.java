@@ -60,6 +60,22 @@ final class WeatherContractProof {
 
         cloud.put(missingCloud,JSONObject.NULL);
         check(WeatherClient.timeline(extended).getJSONArray("days").getJSONObject(index).isNull("cloud"),"incomplete hourly cloud cover cannot imply a full-day average");
+        JSONObject modelDaily=new JSONObject(extendedDaily.toString());
+        modelDaily.put("temperature_2m_mean_icon_seamless",new JSONArray().put(index,-2));
+        modelDaily.put("temperature_2m_mean_ecmwf_ifs025",new JSONArray().put(index,2));
+        modelDaily.put("temperature_2m_mean_ncep_gfs_seamless",new JSONArray().put(index,JSONObject.NULL));
+        JSONObject modelResponse=new JSONObject().put("daily",modelDaily).put("timezone","Europe/Berlin").put("utc_offset_seconds",7200);
+        JSONObject mixed=new JSONObject(weather.toString());
+        check(WeatherModelMix.mergeDays(mixed,modelResponse),"explicit individual NOAA, DWD and ECMWF data are optional");
+        JSONObject mixedDay=mixed.getJSONArray("days").getJSONObject(index),spread=mixedDay.getJSONObject("modelSpread").getJSONObject("temperature");
+        check(mixedDay.getDouble("temperature")==0&&spread.getDouble("min")==-2&&spread.getDouble("max")==2&&spread.getJSONArray("sources").length()==2,
+            "model mean and span count only the available forecasts on the correct local date");
+        JSONObject modelHour=new JSONObject().put("hourly",new JSONObject().put("time",new JSONArray().put(from/1000).put(from/1000+3600))
+            .put("global_tilted_irradiance_icon_seamless",new JSONArray().put(0).put(456))
+            .put("global_tilted_irradiance_ncep_gfs_seamless",new JSONArray().put(JSONObject.NULL).put(530)));
+        JSONArray models=WeatherModelMix.irradiance(modelHour);
+        check(models.length()==2&&models.getJSONObject(0).getJSONArray("values").getDouble(0)==0&&models.getJSONObject(1).getJSONArray("values").isNull(0),
+            "compacted model radiation preserves the difference between zero and missing");
         // Keep failures explicit rather than accepting duplicate or skipped provider labels.
         JSONObject broken=new JSONObject(raw.toString());broken.getJSONObject("daily").getJSONArray("time").put(index+1,broken.getJSONObject("daily").getJSONArray("time").getLong(index));boolean rejected=false;
         try{WeatherClient.timeline(broken);}catch(Exception expected){rejected=true;}check(rejected,"duplicate provider days are rejected before entering the cache");

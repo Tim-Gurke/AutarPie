@@ -213,6 +213,7 @@ final class ViewerAnalysis {
             if(retained!=null){retained.put("calculationReused",true);JSONObject stamped=stamp(retained);completed=true;return stamped;}
             note("Auswertung auf diesem Handy …");long calculating=System.nanoTime();JSONObject result;
             switch(method){
+                case "forecastLimits":result=planning.forecastLimits(from,to);break;
                 case "chargerJournal":if(!metadata.getJSONObject("tables").has("charger_raw"))throw new IOException("Für das Laderjournal zuerst die Zentrale auf 3.0.8 aktualisieren.");result=ChargerJournal.query(ledger,ChargerJournal.source(repo),from,to,args.optString(2),now);break;
                 case "loadHistory":result=ledger.loadHistory(RollerLedger.source(repo.prefs),from,to,args.getString(2),args.optString(3));break;
                             case "rollerEnergy":result=ledger.summary(RollerLedger.source(repo.prefs),from,to);break;

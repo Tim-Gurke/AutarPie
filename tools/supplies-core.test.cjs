@@ -119,3 +119,16 @@ test('provisional temperature correction is bounded and responds in the correct 
  assert.ok(w.needs[3]>=w.daily*3*.65-1e-8);assert.ok(c.needs[3]<=c.daily*3*1.6+1e-8);assert.equal(w.model.wind,false);
  const incomplete=structuredClone(f);incomplete.weather.history=[];assert.equal(C.build(incomplete,now).gas.model,null);
 });
+
+test('a higher gas forecast changes the stock slope only from its issue time',()=>{
+ const H=C.HOUR,start=now-2*H,change=now-H,site='site-1';
+ const profile={kind:'gas',daily:1.1,lastDaily:1.1,lastFeatures:{heat:6},model:{coefficients:[.5,.1]}};
+ const anchor={at:start,site:{key:site}},route=[{from:start,to:now+H,site}];
+ const row=(from,heat,source='forecast')=>({from,to:from+D,site,heat,source});
+ const original={issuedAt:start,site,days:[row(start,6)]};
+ const later={issuedAt:change,site,days:[row(change,9)]};
+ const use=(end,records,history=[])=>C.estimatedGasUse(profile,{siteKey:site,stockForecasts:records,history},anchor,end,route);
+ assert.equal(use(change,[original,later]).amount,use(change,[original]).amount);
+ assert.ok(Math.abs(use(now,[original,later]).amount-(1.1+1.4)/24)<1e-10);
+ assert.ok(Math.abs(use(now,[original,later],[row(start,3,'recent')]).amount-(.8+.8)/24)<1e-10);
+});

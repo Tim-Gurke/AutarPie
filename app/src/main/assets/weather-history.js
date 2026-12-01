@@ -44,5 +44,27 @@
     const required=Math.max(0,end-start)/3600000,available=basis.coverage*required,unknown=basis.unknownLocationMillis/3600000;
     return {travel:true,state:!required?'idle':unknown>0?'unassigned':required-available>1e-6?'incomplete':'complete',required,available,missing:Math.max(0,required-available),unknown,sites,pending:!!weather.pending,error:weather.error||'',updated:weather.updated||null,truncated:!!first&&first.at<now-1096*DAY};
   }
-  return {coverage};
+  const dayTime=day=>Date.parse(day+'T00:00:00Z');
+  function retainForecasts(previous,days,issueDay,issued,key){
+    const from=dayTime(issueDay)-28*DAY,rows=new Map();
+    const id=row=>JSON.stringify([row.day,row.issueDay,row.context]);
+    for(const row of previous||[])if(dayTime(row.issueDay)>=from&&dayTime(row.issueDay)<=dayTime(issueDay))rows.set(id(row),row);
+    for(const day of days||[]){
+      const lead=(dayTime(day.day)-dayTime(issueDay))/DAY;
+      if(lead<1||lead>14||!day.complete||!finite(day.measuredWh)||day.measuredWh<0)continue;
+      const row={day:day.day,issueDay,issued,context:key,wh:day.measuredWh};
+      if(!rows.has(id(row)))rows.set(id(row),row);
+    }
+    return [...rows.values()].slice(-1000);
+  }
+  function weightedForecast(rows,target){
+    const eligible=(rows||[]).map(row=>({...row,lead:(dayTime(target)-dayTime(row.issueDay))/DAY}))
+      .filter(row=>row.day===target&&Number.isInteger(row.lead)&&row.lead>=1&&row.lead<=14&&finite(row.wh)&&row.wh>=0&&finite(row.issued))
+      .sort((a,b)=>a.lead-b.lead||a.issued-b.issued);
+    const chosen=new Map(),context=eligible[0]?.context;
+    for(const row of eligible)if(row.context===context&&!chosen.has(row.lead))chosen.set(row.lead,{...row,weight:row.lead<=3?3:row.lead<=7?2:1});
+    const forecasts=[...chosen.values()],weight=forecasts.reduce((sum,row)=>sum+row.weight,0);
+    return {wh:weight?forecasts.reduce((sum,row)=>sum+row.weight*row.wh,0)/weight:null,forecasts};
+  }
+  return {coverage,retainForecasts,weightedForecast};
 });

@@ -202,6 +202,11 @@ final class SolarPlanning extends SQLiteOpenHelper {
         if(given.length()>0)WeatherClient.storePlace(repository,edit,WeatherClient.checkedPlace(given));
         if(!edit.commit())throw new java.io.IOException();SuppliesStore.recordSite(repository);WeatherClient.refresh(repository,false);
     }
+    JSONObject forecastLimits(long from,long to)throws Exception{
+        if(from<0||to<=from||to-from>26L*3600000||to>System.currentTimeMillis())throw new java.io.IOException("Ungültiges Tageslichtfenster.");
+        String[] devices=devices();
+        return repository.db.observedSolarLimits(from,to,devices[0],devices[1]);
+    }
     private String[] devices()throws JSONException{
         return selectedDevices(repository.configs());
     }
@@ -413,6 +418,9 @@ final class SolarPlanning extends SQLiteOpenHelper {
             if(inputRange[1]>previousInputEnd)since=Math.max(LearningWindow.since(now),Math.min(since,previousInputEnd>0?previousInputEnd-3600000:inputRange[0]));
             try{java.time.ZoneId zone=java.time.ZoneId.of(weather.optString("timezone",java.time.ZoneId.systemDefault().getId()));since=java.time.Instant.ofEpochMilli(since).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli();}catch(Exception ignored){}
             JSONArray specialUses=SpecialUses.windows(repository.prefs,new JSONArray(repository.prefs.getString("rollerChargeWindows","[]"))),previousUses=new JSONArray(repository.prefs.getString("planningSpecialUsage."+source,"[]"));
+            // The charger battery's Wh are not the house-side load. Exclude its observed
+            // windows from ordinary demand learning without adjusting measured balances.
+            ChargerJournal.appendLearningWindows(repository,rollerLedger,specialUses,since,now);
             Map<Long,Long> previousWindows=new HashMap<>(),nextWindows=new HashMap<>();
             for(int i=0;i<previousUses.length();i++){JSONObject use=previousUses.getJSONObject(i);previousWindows.put(use.getLong("from"),use.optLong("to"));}
             for(int i=0;i<specialUses.length();i++){JSONObject use=specialUses.getJSONObject(i);nextWindows.put(use.getLong("from"),use.optLong("to"));}

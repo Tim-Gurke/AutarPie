@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Opt-in weather only. Energy data and device identifiers never enter requests. */
 final class WeatherClient {
     private static final ExecutorService NETWORK=Executors.newSingleThreadExecutor();
+    private static final ExecutorService MODELS=Executors.newSingleThreadExecutor();
     private static final AtomicBoolean BUSY=new AtomicBoolean();
     static JSONObject get(String url) throws Exception {
         URL target=new URL(url);
@@ -113,10 +114,42 @@ final class WeatherClient {
                 for(String geometry:requested)if(byGeometry.containsKey(geometry))series.put(byGeometry.get(geometry));
                 for(String geometry:byGeometry.keySet())if(!requested.contains(geometry)&&series.length()<32)series.put(byGeometry.get(geometry));
                 cache.put("signature",signature).put("place",p).put("solar",series).put("partial",partial).put("geometryAttempt",updated);
-                if(place.equals(repository.prefs.getString("weatherPlace",""))&&equipment.equals(repository.prefs.getString("equipment-v1","{\"version\":1,\"groups\":[]}"))&&setup.equals(repository.prefs.getString("solar-setup-v1","{}")))repository.prefs.edit().putString("weatherCache",cache.toString()).remove("weatherError").apply();
+                if(place.equals(repository.prefs.getString("weatherPlace",""))&&equipment.equals(repository.prefs.getString("equipment-v1","{\"version\":1,\"groups\":[]}"))&&setup.equals(repository.prefs.getString("solar-setup-v1","{}"))){
+                    String saved=cache.toString();
+                    repository.prefs.edit().putString("weatherCache",saved).remove("weatherError").apply();
+                    MODELS.execute(()->mixModels(repository,place,p,saved,requested));
+                }
             }catch(Exception e){if(place.equals(repository.prefs.getString("weatherPlace","")))repository.prefs.edit().putString("weatherError","Solarvorschau gerade nicht erreichbar. Gespeicherte Daten bleiben verfügbar.").apply();}
             finally {BUSY.set(false);if(!place.equals(repository.prefs.getString("weatherPlace",""))||!equipment.equals(repository.prefs.getString("equipment-v1","{\"version\":1,\"groups\":[]}"))||!setup.equals(repository.prefs.getString("solar-setup-v1","{}")))refresh(repository,false);}
         });
+    }
+    private static void mixModels(Repository repo,String place,JSONObject location,String original,java.util.Set<String> geometries){
+        try{
+            if(!currentMix(repo,place,original))return;
+            JSONObject cache=new JSONObject(original);
+            String base="https://api.open-meteo.com/v1/forecast?latitude="+location.getDouble("latitude")+"&longitude="+location.getDouble("longitude")
+                +"&forecast_days=16&timeformat=unixtime&timezone=auto&models="+WeatherModelMix.QUERY;
+            boolean changed=false;
+            if(!cache.has("modelMixAt"))try{
+                changed=WeatherModelMix.mergeDays(cache,get(base+"&daily="+WeatherModelMix.DAILY+"&hourly=cloud_cover"));
+                if(changed)cache.put("modelMixAt",System.currentTimeMillis());
+            }catch(Exception unavailable){/* The usual forecast is already available. */}
+            JSONArray solar=cache.getJSONArray("solar");
+            for(int i=0;i<solar.length();i++){
+                JSONObject series=solar.getJSONObject(i);String geometry=series.getString("geometry");
+                if(!geometries.contains(geometry)||series.has("models"))continue;
+                if(!currentMix(repo,place,original))return;
+                try{
+                    String[] angles=geometry.split(":");
+                    JSONArray mix=WeatherModelMix.irradiance(get(base+"&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1]));
+                    if(mix.length()>0){series.put("models",mix);changed=true;}
+                }catch(Exception unavailable){/* Keep regular irradiance for this geometry. */}
+            }
+            if(changed&&currentMix(repo,place,original))repo.prefs.edit().putString("weatherCache",cache.toString()).apply();
+        }catch(Exception unavailable){/* Optional model spread never blocks ordinary weather. */}
+    }
+    private static boolean currentMix(Repository repo,String place,String cache){
+        return place.equals(repo.prefs.getString("weatherPlace",""))&&cache.equals(repo.prefs.getString("weatherCache",""));
     }
     private static final AtomicBoolean TREND_BUSY=new AtomicBoolean();
     static void trend(Repository repository){

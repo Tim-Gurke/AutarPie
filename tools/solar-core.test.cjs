@@ -149,6 +149,8 @@ test('reserve keeps missing SOC, stale readings, capacity, consumption, weather 
  assert.match(run({...f.battery,voltage:null}).evening.reason,/Spannung|Batteriespannung/);
  const waiting=run(f.battery,C.forecast(f.w,f.eq,plan(f.eq),{},now));assert.match(waiting.evening.reason,/Verbrauch/);assert.equal(waiting.evening.reasonCode,'consumption');
  const gap=structuredClone(f.w);gap.solar[0].values.find(v=>v.t===now+H).v=null;
+ const estimated=C.forecast(gap,f.eq,f.p,{},now)[0];assert.equal(estimated.estimatedWeatherHours,1);assert.equal(estimated.measuredComplete,false);
+ gap.solar[0].values.find(v=>v.t===now+2*H).v=null;
  const missing=run(f.battery,C.forecast(gap,f.eq,f.p,{},now),gap);assert.equal(missing.evening.soc,undefined);assert.match(missing.evening.reason,/Ertragsdaten/);
  const noSun=structuredClone(f.days);noSun[0].sunset=null;assert.match(run(f.battery,noSun).evening.reason,/Sonnenuntergang/);
  const noRise=structuredClone(f.w);noRise.days[1].sunrise=null;assert.match(run(f.battery,f.days,noRise).morning.reason,/Sonnenaufgang/);
@@ -285,4 +287,26 @@ test('pending rebuilt knowledge is preserved separately and never counted as ver
  const t=now-D,observations=[{day:'2026-10-22',from:t,to:t+5*H,slot:1,rebuildPending:true,learningVersion:2,usage:{duration:5*H,wh:500,estimatedDuration:0,latest:t+5*H}}];
  const u=C.consumption({usageMode:'auto'},observations,'2026-10-23',now);assert.equal(u.usedHours,0);assert.equal(u.retainedHours,5);assert.equal(u.wh,null);
  const ready=C.consumption({usageMode:'auto'},observations.map(o=>({...o,rebuildPending:false})),'2026-10-23',now);assert.equal(ready.usedHours,5);assert.equal(ready.retainedHours,0);
+});
+
+test('model solar forecasts apply real controller clipping before averaging and exclude incomplete model days',()=>{
+ const day='2026-10-23',at=Date.parse(day+'T00:00:00Z'),source='test';
+ const groups=[{id:'one',placement:'fixed',measurement:'solar',tilt:30,count:1,watts:1000,controller:'MPPT',
+  electrical:{regulator:'common',maxPower:300,systemVoltage:12.8}}];
+ const equipment={groups},plan=C.normalize({groups:{one:{active:true,azimuth:180,shade:[0,0,0]}}},equipment);
+ const base=Array.from({length:24},(_,i)=>({t:at+(i+1)*H,v:500}));
+ const solar={geometry:'30:0',values:base};
+ const weather={timezone:'UTC',place:{latitude:50,longitude:10},updated:at-H,days:[{day}],hours:base,
+  windows:[{day,slot:0,from:at,to:at+11*H},{day,slot:1,from:at+11*H,to:at+16*H},{day,slot:2,from:at+16*H,to:at+24*H}],solar:[solar]};
+ const variant=(name,values)=>({name,from:at+H,values});
+ const flat=value=>base.map(()=>value);
+ const calculate=values=>C.forecast({...weather,solar:[{...solar,values:base.map((row,i)=>({...row,v:values[i]}))}]},equipment,plan,{source},now)[0];
+ const low=calculate(flat(100)),high=calculate(flat(900));
+ const mixed=C.forecast({...weather,solar:[{...solar,models:[variant('DWD',flat(100)),variant('ECMWF',flat(900)),variant('GFS',[null])]}]},equipment,plan,{source},now)[0];
+ assert.equal(mixed.total,(low.total+high.total)*.5);
+ assert.ok(mixed.total<calculate(flat(500)).total,'controller clipping happens per model');
+ assert.deepEqual(mixed.solarModels,{names:['DWD','ECMWF'],min:low.total,max:high.total});
+ assert.equal(mixed.parts[0].raw,calculate(flat(500)).parts[0].raw,'the learning basis is still the original irradiance');
+ const fallback=C.forecast({...weather,solar:[{...solar,models:[variant('GFS',[null])]}]},equipment,plan,{source},now)[0];
+ assert.equal(fallback.total,calculate(flat(500)).total);
 });

@@ -47,14 +47,25 @@ final class SuppliesWeather {
                 int start=jobs.isEmpty()?0:Math.floorMod(saved.optInt("backfillCursor"),jobs.size());
                 for(int n=0;n<Math.min(5,jobs.size());n++){
                     String[] job=jobs.get((start+n)%jobs.size()).split("\\|");JSONObject place=places.get(job[0]);calls++;
-                    try{JSONObject result=job[1].equals("recent")?WeatherClient.get(url(place,1,14)):WeatherClient.get("https://archive-api.open-meteo.com/v1/archive?latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude")+"&start_date="+Instant.ofEpochMilli(Long.parseLong(job[1])).atZone(ZoneOffset.UTC).toLocalDate()+"&end_date="+Instant.ofEpochMilli(Long.parseLong(job[2])).atZone(ZoneOffset.UTC).toLocalDate()+"&timeformat=unixtime&timezone=UTC&wind_speed_unit=kmh&hourly=temperature_2m,wind_speed_10m");SupplyWeatherData.merge(history,SupplyWeatherData.hours(result,job[0],job[1].equals("recent")?"recent":"archive",now,false));}
+                    try{JSONObject result=job[1].equals("recent")?WeatherClient.get(url(place,1,14)):WeatherClient.get("https://archive-api.open-meteo.com/v1/archive?latitude="+place.getDouble("latitude")+"&longitude="+place.getDouble("longitude")+"&start_date="+Instant.ofEpochMilli(Long.parseLong(job[1])).atZone(ZoneOffset.UTC).toLocalDate()+"&end_date="+Instant.ofEpochMilli(Long.parseLong(job[2])).atZone(ZoneOffset.UTC).toLocalDate()+"&timeformat=unixtime&timezone=UTC&wind_speed_unit=kmh&hourly=temperature_2m,wind_speed_10m,shortwave_radiation");SupplyWeatherData.merge(history,SupplyWeatherData.hours(result,job[0],job[1].equals("recent")?"recent":"archive",now,false));}
                     catch(Exception unavailable){incomplete=true;}
                 }
                 if(jobs.size()>calls)incomplete=true;
                 for(Map.Entry<String,SupplyWeatherData.Need> e:needs.entrySet())for(long d:e.getValue().days)if(!covered(history,e.getKey(),d,Math.min(d+DAY,Math.floorDiv(now,HOUR)*HOUR)))incomplete=true;
                 JSONArray historic=new JSONArray();for(JSONObject row:history.values())historic.put(row);
-                JSONArray issued=saved.optJSONArray("forecastArchive"),kept=new JSONArray();String issuedDay=Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).toLocalDate().toString();if(issued!=null)for(int i=Math.max(0,issued.length()-119);i<issued.length();i++){JSONObject row=issued.getJSONObject(i);if(!issuedDay.equals(row.optString("day"))||!siteKey.equals(row.optString("site")))kept.put(row);}
-                if(!siteKey.isEmpty())kept.put(new JSONObject().put("day",issuedDay).put("site",siteKey).put("issuedAt",now).put("days",forecast));
+                JSONArray issued=saved.optJSONArray("forecastArchive"),kept=new JSONArray();
+                boolean newForecast=!siteKey.isEmpty()&&forecastAt==now&&forecast.length()>0;
+                if(issued!=null)for(int i=Math.max(0,issued.length()-(newForecast?119:120));i<issued.length();i++){
+                    JSONObject row=issued.getJSONObject(i);
+                    JSONArray days=row.optJSONArray("days"),compact=new JSONArray();
+                    if(days!=null)for(int j=0;j<Math.min(3,days.length());j++)compact.put(days.get(j));
+                    kept.put(new JSONObject().put("site",row.optString("site")).put("issuedAt",row.optLong("issuedAt")).put("days",compact));
+                }
+                if(newForecast){
+                    JSONArray compact=new JSONArray();
+                    for(int i=0;i<Math.min(3,forecast.length());i++)compact.put(forecast.get(i));
+                    kept.put(new JSONObject().put("site",siteKey).put("issuedAt",now).put("days",compact));
+                }
                 JSONObject next=new JSONObject().put("version",2).put("timezone","UTC").put("siteKey",siteKey).put("place",current).put("updated",now).put("forecastUpdated",forecastAt).put("journalRevision",journal.optLong("revision")).put("needSignature",basis).put("incomplete",incomplete).put("backfillCursor",start+calls).put("history",historic).put("forecast",forecast).put("forecastArchive",kept);
                 // Raw historic rows are valid even if the phone moved during the request.
                 if(!siteKey.equals(SupplyLocations.forecastSite(repo).optString("key")))next.put("forecast",new JSONArray()).put("siteKey","").put("incomplete",true);
@@ -63,7 +74,7 @@ final class SuppliesWeather {
             finally{BUSY.set(false);}
         });
     }
-    private static String url(JSONObject site,int future,int past)throws Exception{return "https://api.open-meteo.com/v1/forecast?latitude="+site.getDouble("latitude")+"&longitude="+site.getDouble("longitude")+"&forecast_days="+future+"&past_days="+past+"&timeformat=unixtime&timezone=UTC&wind_speed_unit=kmh&hourly=temperature_2m,wind_speed_10m";}
+    private static String url(JSONObject site,int future,int past)throws Exception{return "https://api.open-meteo.com/v1/forecast?latitude="+site.getDouble("latitude")+"&longitude="+site.getDouble("longitude")+"&forecast_days="+future+"&past_days="+past+"&timeformat=unixtime&timezone=UTC&wind_speed_unit=kmh&hourly=temperature_2m,wind_speed_10m,shortwave_radiation";}
     private static boolean covered(Map<String,JSONObject> history,String site,long from,long to){for(long h=from;h<to;h+=HOUR)if(!SupplyWeatherData.covered(history,site,h,h+HOUR,"archive")&&!SupplyWeatherData.covered(history,site,h,h+HOUR,"recent"))return false;return true;}
     static JSONArray days(JSONObject response,String site,String source,long issuedAt)throws Exception {
         JSONObject hourly=response.getJSONObject("hourly");JSONArray time=hourly.getJSONArray("time"),temp=hourly.getJSONArray("temperature_2m"),wind=hourly.getJSONArray("wind_speed_10m");
