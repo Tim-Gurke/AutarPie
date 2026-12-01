@@ -67,7 +67,7 @@
     return {wh:weight?forecasts.reduce((sum,row)=>sum+row.weight*row.wh,0)/weight:null,forecasts};
   }
   const shiftDay=(day,count)=>new Date(dayTime(day)+count*DAY).toISOString().slice(0,10);
-  function retrospective(today,weather,archive,regulator,forecasts,weekGroups){
+  function retrospective(today,weather,archive,regulator,forecasts,weekGroups,mobileByDay=new Map()){
     const first=shiftDay(today,-14);
     const weatherByDay=new Map(weather.map(row=>[row.day,row]));
     const measured=new Map();
@@ -83,7 +83,7 @@
       byTarget.get(row.day).push(row);
     }
     const compare=day=>({
-      day,weather:weatherByDay.get(day)||{day},actual:measured.get(day)??null,
+      day,weather:weatherByDay.get(day)||{day},actual:measured.get(day)??null,mobile:mobileByDay.get(day)??null,
       expected:weightedForecast(byTarget.get(day),day).wh
     });
     const days=Array.from({length:14},(_,index)=>compare(shiftDay(first,index)));
@@ -92,9 +92,10 @@
       const rows=Array.from({length:7},(_,index)=>compare(shiftDay(week.from,index))).filter(row=>row.day<today);
       const measuredRows=rows.filter(row=>finite(row.actual));
       const paired=measuredRows.filter(row=>finite(row.expected));
+      const modelled=rows.filter(row=>finite(row.mobile));
       const total=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0):null;
       return {...week,overlap:rows.filter(row=>row.day>=first).length,
-        paired:paired.length,measured:measuredRows.length,
+        paired:paired.length,measured:measuredRows.length,mobileDays:modelled.length,mobile:total(modelled,'mobile'),
         expected:total(paired,'expected'),actual:total(paired,'actual'),measuredTotal:total(measuredRows,'actual')};
     });
     return {days,weeks};

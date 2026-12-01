@@ -11,9 +11,25 @@
 .weather-themed .solar-scale-extras .solar-track i{background:var(--weather-extras)}
 .weather-themed .solar-no-data .solar-track{background:repeating-linear-gradient(135deg,var(--weather-track),var(--weather-track) 3px,transparent 3px,transparent 6px)}
 .weather-themed .ap-weather-past{border-right-color:var(--weather-line)}
-.ap-weather-past .solar-past-yield{grid-area:solar}.ap-weather-past .solar-past-soc{grid-area:battery}
-.type-weather .ap-weather-past>.solar-past-value{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px;min-width:0;font-size:10px;line-height:1.2;white-space:normal;align-items:baseline}
-.solar-past-value b{font-weight:500;text-align:left}.solar-past-value em{font-size:10px;font-style:normal;text-align:right;overflow-wrap:anywhere;min-width:0}
 .weather-color-field{margin:12px 0}.weather-color-field .check-field{font-size:12px}.weather-style-preview{display:grid;grid-template-columns:40px minmax(0,1fr);gap:7px;padding:12px;border:1px solid var(--weather-line);border-radius:10px;color:var(--weather-text);margin:14px 0}
-.weather-style-preview .weather-symbol{grid-row:span 3;width:36px;height:38px}.weather-style-preview>span{font-size:11px}.weather-preview-tracks{grid-column:1/-1;display:flex;gap:6px}.weather-preview-tracks i{width:30%;height:8px;background:var(--weather-solar);border-radius:3px}.weather-preview-tracks i:nth-child(2){background:var(--weather-battery)}.weather-preview-tracks i:nth-child(3){background:var(--weather-extras)}
+.weather-style-preview .weather-symbol{grid-row:span 3;width:36px;height:38px}.weather-style-preview>span{font-size:11px}.weather-preview-tracks{grid-column:1/-1;display:flex;gap:6px}.weather-preview-tracks i{width:30%;height:8px;background:var(--weather-solar);border-radius:3px}.weather-preview-tracks i:nth-child(2){background:var(--weather-mobile)}.weather-preview-tracks i:nth-child(3){background:var(--weather-battery)}
 .weather-detail{padding:12px;border-radius:12px;color:var(--weather-text)}.weather-detail>.weather-edit-action{display:block;width:100%;margin-top:18px;color:var(--weather-control);border-color:var(--weather-line)}
+.solar-day.ap-weather-bands{grid-template-areas:"icon date" "icon sun" "temperature temperature" "bars bars"}
+.type-weather .solar-day.ap-weather-bands.ap-weather-week{grid-template-columns:minmax(0,1fr);grid-template-areas:"date" "week-date" "sun" "bars"}
+.ap-weather-bands .solar-bars{grid-area:bars;display:grid;gap:3px;min-width:0;width:100%}
+.ap-weather-bands .solar-scale-row{display:grid;grid-template-columns:24px minmax(0,1fr) max-content;gap:3px;align-items:center;min-width:0;font-size:10px;line-height:1.15}
+.ap-weather-bands .solar-scale-row b{display:block;font-size:inherit}
+.ap-weather-bands .solar-scale-row em{font-size:inherit;font-variant-numeric:tabular-nums}
+.ap-weather-week .solar-scale-row,.ap-weather-hour .solar-scale-row{grid-template-columns:39px minmax(0,1fr) max-content}
+.ap-weather-week .solar-scale-row b,.ap-weather-hour .solar-scale-row b{white-space:nowrap}
+.ap-weather-bands .solar-sun-hours{display:flex;flex-wrap:wrap;gap:0 3px}
+.solar-inline-temperatures{white-space:nowrap;font-size:.88em}
+.solar-scale-mobile .solar-track i{background:var(--weather-mobile,#e8bb57)}
+.solar-scale-hours .solar-track i{background:var(--weather-sun,#f6cd68)}
+.solar-scale-expected .solar-track i{background:var(--weather-expected,var(--weather-solar,var(--orange)))}
+.solar-scale-actual .solar-track i{background:var(--weather-actual,var(--weather-battery,var(--mint)))}
+.weather-themed .solar-scale-mobile .solar-track i{background:var(--weather-mobile)}
+.weather-themed .solar-scale-hours .solar-track i{background:var(--weather-sun)}
+.weather-themed .solar-scale-expected .solar-track i{background:var(--weather-expected)}
+.weather-themed .solar-scale-actual .solar-track i{background:var(--weather-actual)}
+.weather-bar-option{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center}

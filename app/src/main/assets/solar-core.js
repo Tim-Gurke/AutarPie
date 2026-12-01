@@ -155,7 +155,7 @@
     if(finite(day.hours)&&finite(day.sunrise)&&finite(day.sunset)&&day.sunset>day.sunrise){const share=clamp(day.hours/((day.sunset-day.sunrise)/HOUR),0,1);return share>=.75?0:share>=.2?2:3;}
     return day.code??null;
   }
-  function forecastSingle(weather,equipment,plan,knowledge,now){
+  function forecastSingle(weather,equipment,plan,knowledge,now,maxDays=16){
     const today=stamp(now,weather.timezone)?.day,key=calibrationKey(equipment,plan,weather.place,knowledge.source||''),hardware=systemKey(equipment,knowledge.source||''),model=knowledge.learnedModel;
     const compatible=model?.version===1&&model.algorithm===ALGORITHM&&model.source===knowledge.source&&model.systemKey===hardware;
     const site=compatible?model.sites?.[key]:null;
@@ -168,7 +168,7 @@
     for(const series of weather.solar||[])mapped.set(series.geometry,new Map((series.values||[]).map(p=>[p.t,p.v])));
     const byDay=new Map();for(const h of weather.hours||[]){const local=stamp(h.t-HOUR/2,weather.timezone);if(!local)continue;const list=byDay.get(local.day)||[];list.push({t:h.t,slot:part(local.hour)});byDay.set(local.day,list);}
     const dated=new Map(),counts=new Map();for(const d of weather.days||[]){counts.set(d.day,(counts.get(d.day)||0)+1);if(today&&d.day>=today&&!dated.has(d.day))dated.set(d.day,d);}
-    const days=[...dated.values()].slice(0,16);
+    const days=[...dated.values()].slice(0,maxDays);
     for(let index=0;index<days.length;index++){
       const d=days[index],bins=PARTS.map(()=>({fixed:0,mobile:0,raw:0,remaining:0})),timeline=new Map((byDay.get(d.day)||[]).map(h=>[h.t,{from:h.t-HOUR,to:h.t,wh:0,raw:0,slot:h.slot}])),issues=[],add=(kind,g)=>{if(!issues.some(x=>x.kind===kind&&x.group===(g?.label||g?.id||'')))issues.push({kind,group:g?.label||g?.id||''});};const contributions=[];let complete=(equipment.groups||[]).length>0,unknownShade=false,seen=0,measuredWh=0;
       const weatherEstimates=new Set();
@@ -248,6 +248,29 @@
         solarModels:{names:available.map(estimate=>estimate.name),min:Math.min(...models.map(row=>row.total)),max:Math.max(...models.map(row=>row.total))}};
     });
   }
+  function trendForecast(trend,equipment,plan,knowledge,now){
+    const timezone=trend?.data?.timezone,dates=trend?.data?.daily?.time;
+    if(!timezone||!Array.isArray(dates)||!trend.solar?.length)return [];
+    const solar=trend.solar.map(row=>({geometry:row.geometry,values:row.values.map((v,i)=>({t:row.from+i*HOUR,v}))}));
+    const hours=[],windows=[],byDay=new Map();
+    const reference=solar[0].values;
+    for(let i=1;i<reference.length;i++){
+      const {t}=reference[i],local=stamp(t-HOUR/2,timezone);
+      if(!local)continue;
+      if(!byDay.has(local.day))byDay.set(local.day,[]);
+      byDay.get(local.day).push({t,hour:local.hour,slot:part(local.hour)});
+    }
+    for(const [day,rows] of byDay){
+      if(rows[0].hour!==0||rows.at(-1).hour!==23||rows.length<23||rows.length>25)continue;
+      hours.push(...rows);
+      for(let slot=0;slot<PARTS.length;slot++){
+        const span=rows.filter(row=>row.slot===slot);
+        if(span.length)windows.push({day,slot,from:span[0].t-HOUR,to:span.at(-1).t});
+      }
+    }
+    const weather={timezone,place:trend.place,days:dates.map(day=>({day})),hours,windows,solar};
+    return forecastSingle(weather,equipment,plan,{...knowledge,requireLearnedModel:true},now,46);
+  }
   function nextDay(day){const t=Date.parse(day+'T12:00:00Z');return finite(t)?new Date(t+DAY).toISOString().slice(0,10):'';}
   function batteryForecast(days,weather,battery,now=Date.now(),extraLoads=[]){
     const calendar=new Map((weather.days||[]).map(d=>[d.day,d]));
@@ -282,5 +305,5 @@
     if(!groups.length||groups.some(g=>!geometry(g,plan.groups[g.id])))return [];
     const rows=[];for(const d of days){if(!d.measuredComplete)continue;for(let slot=0;slot<3;slot++){const bounds=(weather.windows||[]).find(w=>w.day===d.day&&w.slot===slot);if(bounds&&bounds.from>weather.updated)rows.push({key,systemKey:systemKey(equipment,source),from:bounds.from,to:bounds.to,issued:weather.updated,wh:d.parts[slot].raw,intervals:d.timeline.filter(h=>h.from>=bounds.from&&h.to<=bounds.to).map(h=>({from:h.from,to:h.to,wh:h.raw}))});}}return rows;
   }
-  return {ALGORITHM,HOUR,DAY,learningSince,usageRows,DIRECTIONS,PARTS,bearing,direction,panelHeading,geometry,normalize,newSite,stamp,part,setupKey,calibrationKey,systemKey,median,seasonWeights,consumption,calibration,sunshineCode,forecast,batteryForecast,trainingRows};
+  return {ALGORITHM,HOUR,DAY,learningSince,usageRows,DIRECTIONS,PARTS,bearing,direction,panelHeading,geometry,normalize,newSite,stamp,part,setupKey,calibrationKey,systemKey,median,seasonWeights,consumption,calibration,sunshineCode,forecast,trendForecast,batteryForecast,trainingRows};
 });

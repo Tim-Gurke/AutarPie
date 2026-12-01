@@ -156,12 +156,46 @@ final class WeatherClient {
         String place=repository.prefs.getString("weatherPlace","");if(place.isEmpty()||!TREND_BUSY.compareAndSet(false,true))return;
         NETWORK.execute(()->{try{
             JSONObject previous=new JSONObject(repository.prefs.getString("weatherTrend","{}"));long now=System.currentTimeMillis();
-            if(place.equals(previous.optString("placeKey"))&&now-previous.optLong("updated")<24*3600000L)return;
-            JSONObject p=new JSONObject(place);
-            JSONObject data=get("https://seasonal-api.open-meteo.com/v1/seasonal?latitude="+p.getDouble("latitude")+"&longitude="+p.getDouble("longitude")+"&forecast_days=46&models=ecmwf_ec46_ensemble_mean&daily=temperature_2m_mean,precipitation_sum,shortwave_radiation_sum&timezone=auto");
+            JSONObject p=new JSONObject(place),equipment=repository.equipment();
+            JSONObject setup=SolarPlanning.checked(new JSONObject(repository.prefs.getString("solar-setup-v1","{}")),equipment);
+            java.util.Set<String> geometries=new java.util.TreeSet<>();
+            JSONArray groups=equipment.getJSONArray("groups");
+            for(int i=0;i<groups.length();i++){
+                JSONObject group=groups.getJSONObject(i),config=setup.getJSONObject("groups").getJSONObject(group.getString("id"));
+                String geometry=SolarPlanning.geometry(group,config);
+                if(geometry!=null&&config.optBoolean("active"))geometries.add(geometry);
+            }
+            String signature=geometries.toString();
+            if(place.equals(previous.optString("placeKey"))&&signature.equals(previous.optString("geometrySignature"))&&
+                now-previous.optLong("updated")<(previous.optBoolean("solarPartial")?15*60000L:24*3600000L))return;
+            String base="https://seasonal-api.open-meteo.com/v1/seasonal?latitude="+p.getDouble("latitude")+"&longitude="+p.getDouble("longitude")+"&forecast_days=46&models=ecmwf_ec46_ensemble_mean&timezone=auto";
+            JSONObject data=get(base+"&daily=temperature_2m_mean,precipitation_sum,shortwave_radiation_sum,cloud_cover_mean,sunshine_duration");
             if(data.optJSONObject("daily")==null||data.getJSONObject("daily").optJSONArray("time")==null)throw new IOException("Trenddaten fehlen.");
-            if(place.equals(repository.prefs.getString("weatherPlace","")))repository.prefs.edit().putString("weatherTrend",new JSONObject().put("updated",now).put("placeKey",place).put("place",p).put("source","Open-Meteo · ECMWF EC46").put("data",data).toString()).remove("weatherTrendError").apply();
+            JSONArray solar=new JSONArray();
+            for(String geometry:geometries){
+                if(!place.equals(repository.prefs.getString("weatherPlace","")))return;
+                try{
+                    String[] angles=geometry.split(":");
+                    JSONObject series=get(base+"&timeformat=unixtime&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1]).getJSONObject("hourly");
+                    solar.put(compactTrendSeries(geometry,series));
+                }catch(Exception unavailable){/* Ordinary trend weather remains usable. */}
+            }
+            JSONObject trend=new JSONObject().put("updated",now).put("placeKey",place).put("place",p)
+                .put("source","Open-Meteo · ECMWF EC46").put("data",data).put("solar",solar)
+                .put("geometrySignature",signature).put("solarPartial",solar.length()<geometries.size());
+            if(place.equals(repository.prefs.getString("weatherPlace","")))repository.prefs.edit()
+                .putString("weatherTrend",trend.toString()).remove("weatherTrendError").apply();
         }catch(Exception e){repository.prefs.edit().putString("weatherTrendError","Langfristtrend konnte nicht geladen werden. Letzten Datenstand prüfen.").apply();}finally{TREND_BUSY.set(false);}});
+    }
+    static JSONObject compactTrendSeries(String geometry,JSONObject hourly)throws Exception{
+        JSONArray times=hourly.getJSONArray("time"),values=hourly.getJSONArray("global_tilted_irradiance"),clean=new JSONArray();
+        long from=times.getLong(0);
+        if(times.length()!=values.length()||times.length()>46*25)throw new IOException("Unvollständige Trendstrahlung.");
+        for(int i=0;i<times.length();i++){
+            if(times.getLong(i)!=from+3600L*i)throw new IOException("Stündliche Trendstrahlung hat Lücken.");
+            clean.put(finiteAt(values,i,1));
+        }
+        return new JSONObject().put("geometry",geometry).put("from",from*1000L).put("values",clean);
     }
     static int pastDays(long since,long now,String timezone){
         if(since<=0||since>now)return 7;java.time.ZoneId zone;try{zone=java.time.ZoneId.of(timezone);}catch(Exception e){zone=java.time.ZoneId.of("Europe/Berlin");}

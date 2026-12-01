@@ -85,9 +85,10 @@
       let rollerState={};try{rollerState=JSON.parse(this.a.native?.rollerSnapshot?.()||'{}');}catch(_){}
       const specialConfig=this.special.read(),rollerLoads=[];
       const weatherTile=window.AutarPieApp?.dashboard?.config.tiles.find(tile=>tile.metric==='weather');
-      const fields=window.WattWeatherStyle?.dayFields(weatherTile?.weatherStyle?.dayFields)||['symbol','sun','temperatureMin','temperatureMax','solar','battery','extras'];
-      const show=field=>fields.includes(field);
-      const snapshot=this.a.getSnapshot(),weather=snapshot.weather||{},eq=this.equipment(),plan=this.plan(),now=Date.now(),shunt=this.a.getReading?.('shunt'),key=JSON.stringify([fields,weather,eq,plan,this.knowledge.updated,this.knowledgeState,this.knowledge.stale,this.knowledge.error,Math.floor(now/60000),shunt?[Math.round(shunt.soc),Math.round(shunt.voltage*10)/10]:null,snapshot.settings.capacity,snapshot.deviceSettings,this.modelStore?.value?.revision,this.modelStore?.error,[rollerState.profile,rollerState.fresh,rollerState.session?.active,Math.round(rollerState.live?.soc??0),Math.round((rollerState.live?.power??0)/10)],specialConfig,this.a.getPresence?.()]);
+      const style=weatherTile?.weatherStyle,W=window.WattWeatherStyle;
+      const fields=W.dayFields(style?.dayFields),show=field=>fields.includes(field);
+      const barOrder=W.bars('dayBars',style?.dayBars).filter(field=>style?.dayBars||show(field));
+      const snapshot=this.a.getSnapshot(),weather=snapshot.weather||{},eq=this.equipment(),plan=this.plan(),now=Date.now(),shunt=this.a.getReading?.('shunt'),key=JSON.stringify([fields,barOrder,style?.temperaturesInline,weather,eq,plan,this.knowledge.updated,this.knowledgeState,this.knowledge.stale,this.knowledge.error,Math.floor(now/60000),shunt?[Math.round(shunt.soc),Math.round(shunt.voltage*10)/10]:null,snapshot.settings.capacity,snapshot.deviceSettings,this.modelStore?.value?.revision,this.modelStore?.error,[rollerState.profile,rollerState.fresh,rollerState.session?.active,Math.round(rollerState.live?.soc??0),Math.round((rollerState.live?.power??0)/10)],specialConfig,this.a.getPresence?.()]);
       let learned=this.modelStore?.select(window.WattLearnedModel.solarKey(C,snapshot,eq,plan));
       const training=plan.usageMode==='manual'&&!learned&&(!this.knowledge.updated||this.knowledge.compiledOnly)?{source:this.knowledge.source||'',updated:now,observations:[],forecasts:[],factorInputToken:'manual:'+JSON.stringify(plan.manual)}:this.knowledge;
       if(this.modelStore&&!training.compiledOnly&&training.updated>0&&weather.days?.length){
@@ -112,6 +113,7 @@
         this.lastRequest=Date.now();this.revision=snapshot.historyRevision;this.a.native.requestSolarData();
       }
       if(key===this.renderKey){this.renderNote(snapshot,weather,now);return;}this.renderKey=key;
+      this.forecastBasis={...forecastKnowledge,batteryVoltage:shunt?.voltage};
       this.days=C.forecast(weather,eq,plan,{...forecastKnowledge,batteryVoltage:shunt?.voltage,presence:this.a.getPresence?.()||this.knowledge.presence},now);
       const battery=shunt?{...shunt,capacity:snapshot.settings.capacity}:null,reserves=C.batteryForecast(this.days,weather,battery,now);
       this.extraPlan=window.WattSpecialUseCore.build(this.days,specialConfig,rollerState,window.WattRollerCore,now,weather.timezone);
@@ -140,21 +142,28 @@
       }
       const remembered=solarKey+':'+weather.updated;
       if(remembered!==this.lastRemembered&&this.knowledge.source){this.lastRemembered=remembered;const rows=C.trainingRows(weather,eq,plan,this.days,this.knowledge.source);if(rows.length)this.a.native?.rememberSolarForecasts?.(JSON.stringify(rows));}
-      const radiation=this.days.map(d=>d.total).filter(x=>Number.isFinite(x)&&x>=0),maximum=Math.max(1,...radiation),days=$('weatherDays');
-      days.innerHTML=this.days.length?this.days.map((d,i)=>{
-        const date=new Date(d.day+'T12:00:00'),reserve=d.reserve.evening,label=`${date.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}, ${number(d.hours,1)} Sonnenstunden, Gesamtpotenzial aller aktiven Kreise: ${d.total==null?'noch nicht bestimmbar':energy(d.low)+' bis '+energy(d.high)}, Akku bei Sonnenuntergang: ${known(reserve.soc)?reserve.mode==='measured'?'gespeichert '+percent(reserve.soc):percent(reserve.low)+' bis '+percent(reserve.high):reserve.reason}`;
-        const bar=Number.isFinite(d.total)?Math.round(100*d.total/maximum):null;
-        const temperatureValues=[['temperatureMin','Tief',d.temperatureMin],['temperatureMax','Hoch',d.temperatureMax]]
-          .filter(([key])=>show(key)).map(([,name,value])=>`<span title="${name}">${number(value,0)} °C</span>`);
-        const weatherNumbers=[['temperature','Ø',d.temperature,'°C'],['cloud','Wolken',d.cloud,'%'],
-          ['precipitation','Regen',d.precipitation,'mm'],['wind','Wind',d.wind,'km/h'],['gust','Böen',d.gust,'km/h']]
-          .filter(([key])=>show(key)).map(([,name,value,unit])=>`<span>${name} ${number(value,1)} ${unit}</span>`);
-        const details=temperatureValues.concat(weatherNumbers);
+      const preview=this.days.slice(0,15),days=$('weatherDays');
+      const maximum=Math.max(1,...preview.flatMap(d=>[d.fixed,d.mobile]).filter(known));
+      const yieldBar=(kind,label,wh,description)=>this.scale(kind,label,known(wh)?100*wh/maximum:null,known(wh)?'≈ '+number(wh)+' Wh':'—',description);
+      days.innerHTML=preview.length?preview.map((d,i)=>{
+        const date=new Date(d.day+'T12:00:00'),reserve=d.reserve.evening;
+        const temperatureValues=[['temperatureMin','Tief',d.temperatureMin,0],['temperatureMax','Hoch',d.temperatureMax,0],['temperature','Ø',d.temperature,1]]
+          .filter(([key])=>show(key)).map(([,name,value,digits])=>`<span title="${name}">${known(value)?number(value,digits)+' °C':'—'}</span>`);
+        const weatherValues=[['cloud','Wolken',d.cloud,'%'],['precipitation','Regen',d.precipitation,'mm'],['wind','Wind',d.wind,'km/h'],['gust','Böen',d.gust,'km/h']]
+          .filter(([key])=>show(key)).map(([,name,value,unit])=>`<span>${name} ${known(value)?number(value,1)+' '+unit:'—'}</span>`);
+        const inline=style?.temperaturesInline&&show('sun'),sunMarkup=show('sun')?`<span class="solar-sun-hours">${known(d.hours)?number(d.hours,1)+' h':'—'}${inline&&temperatureValues.length?` · <span class="solar-inline-temperatures">${temperatureValues.join(' ')}</span>`:''}</span>`:'';
+        const details=inline?weatherValues:temperatureValues.concat(weatherValues);
         const temperatures=details.length?`<span class="solar-temperatures">${details.join('')}</span>`:'';
-        return `<button class="weather-day solar-day" data-solar-day="${i}" aria-label="${esc(label)}" title="${esc(label)}"><time datetime="${d.day}">${date.toLocaleDateString('de-DE',{weekday:'short'})}<small>${date.toLocaleDateString('de-DE',{day:'2-digit'})}</small></time>${show('symbol')?this.a.symbol(d.code):''}${show('sun')?`<span class="solar-sun-hours">${number(d.hours,1)} h</span>`:''}${temperatures}${show('solar')?this.scale('sun','Solar',bar,d.total==null?'— Wh':'≈ '+number(d.total)+' Wh','Erwarteter Tagesertrag · Balken relativ zum besten Vorschautag'):''}${show('battery')?this.scale('battery','Akku',reserve.soc,known(reserve.soc)?(reserve.mode==='measured'?'':'≈ ')+percent(reserve.soc):'—','Akkustand bei Sonnenuntergang · '+(reserve.mode==='measured'?'gespeicherter SmartShunt-Wert'+(reserve.reason?' · '+reserve.reason:''):reserve.reason||percent(reserve.low)+' bis '+percent(reserve.high)),!!reserve.stale||knowledgeStale&&reserve.mode!=='measured'):''}${show('extras')&&this.extraPlan.profiles.length?this.scale('extras','Mit Extras',d.extraReserve.evening.soc,known(d.extraReserve.evening.soc)?(d.extraReserve.evening.mode==='measured'?'':'≈ ')+percent(d.extraReserve.evening.soc):'—','Wohnwagenakku bei Sonnenuntergang mit Sondernutzungen · '+(d.extraReserve.evening.reason||percent(d.extraReserve.evening.low)+' bis '+percent(d.extraReserve.evening.high)),!!d.extraReserve.evening.stale||knowledgeStale&&d.extraReserve.evening.mode!=='measured'):''}</button>`;
+        const bars={
+          solar:yieldBar('sun','Solar',d.fixed,'Erwarteter Ertrag der fest verbauten Module'),
+          mobile:yieldBar('mobile','Mobil',d.mobile,'Geschätzter erwarteter Solarertrag des Solarkoffers'),
+          battery:this.scale('battery','Akku',reserve.soc,known(reserve.soc)?(reserve.mode==='measured'?'':'≈ ')+percent(reserve.soc):'—','Akkustand bei Sonnenuntergang · '+(reserve.mode==='measured'?'gespeicherter SmartShunt-Wert'+(reserve.reason?' · '+reserve.reason:''):reserve.reason||percent(reserve.low)+' bis '+percent(reserve.high)),!!reserve.stale||knowledgeStale&&reserve.mode!=='measured')
+        };
+        const label=date.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+        return `<button class="weather-day solar-day ap-weather-bands" data-solar-day="${i}" title="${esc(label)}"><time datetime="${d.day}">${date.toLocaleDateString('de-DE',{weekday:'short'})}<small>${date.toLocaleDateString('de-DE',{day:'2-digit'})}</small></time>${show('symbol')?this.a.symbol(d.code):''}${sunMarkup}${temperatures}<span class="solar-bars">${barOrder.map(key=>bars[key]).join('')}</span></button>`;
       }).join(''):'<p class="muted">Solarvorschau lädt · Standort wählen und Internet einschalten.</p>';
       days.querySelectorAll('[data-solar-day]').forEach(b=>b.onclick=()=>this.openDay(+b.dataset.solarDay));
-      $('weatherPeriod').textContent=this.days.length+' Tage';
+      $('weatherPeriod').textContent=preview.length+' Tage';
       const mobile=eq.groups.filter(g=>g.placement==='mobile'),active=mobile.filter(g=>plan.groups[g.id]?.active);
       $('solarMobileToggle').hidden=true;let mobileButtons=$('solarMobileButtons');if(!mobileButtons){mobileButtons=document.createElement('div');mobileButtons.id='solarMobileButtons';mobileButtons.className='mobile-circuit-buttons';$('solarMobileToggle').before(mobileButtons);}mobileButtons.replaceChildren();for(const g of mobile){const b=document.createElement('button');b.textContent=g.label;b.setAttribute('aria-pressed',String(!!plan.groups[g.id]?.active));b.title='Für die Prognose ein-/ausschalten';b.onclick=async()=>{b.disabled=true;try{const next=this.plan();next.groups[g.id].active=!next.groups[g.id].active;await this.save(next);}catch(e){this.a.toast(e.message);}finally{b.disabled=false;}};mobileButtons.append(b);}
 
@@ -189,8 +198,8 @@
     renderNote(snapshot,weather,now){
       const index=this.days?.findIndex(d=>known(d.reserve?.evening.at)&&d.reserve.evening.at>=now);this.noteDay=index>=0?index:0;
       const reserve=this.days?.[this.noteDay]?.reserve?.evening,labels={soc:'Akku: aktueller Shuntwert fehlt',capacity:'Akku: Kapazität fehlt',voltage:'Akku: Batteriespannung fehlt',consumption:'Akku: Verbrauch wird ermittelt',weather:'Akku: Ertragsdaten unvollständig',sun:'Akku: Sonnenzeit fehlt',past:'Akku: Zeitpunkt bereits vergangen'};
-      const text=(labels[reserve?.reasonCode]||'Akku bei Sonnenuntergang')+(this.modelStore?.value&&!this.knowledgeStale&&(this.knowledgeState==='cached'||this.knowledgeState==='loading')?' · gespeichertes Lernmodell':this.knowledgeState==='cached'?' · bisheriger Lernstand':this.knowledgeState==='loading'?' · Lernstand wird geladen':'')+(this.extraPlan?.profiles.length?' · mit Extras'+(this.days?.[this.noteDay]?.specialUses?.wh===null?': Bedarf unklar':''):'')+(snapshot.weatherError?' · Wetter nicht aktuell':weather.partial?' · Wetterdaten teilweise unvollständig':'');
-      $('weatherNote').textContent=text;$('weatherNote').title=(reserve?.reason?reserve.reason+' ':'')+'Akku bei Sonnenuntergang · feste Skala von 0 bis 100 %. Sonne: Einstrahlung relativ zum besten Vorschautag. Antippen öffnet die Erklärung und die Reserve beim nächsten Sonnenaufgang.'+(snapshot.weatherError?' '+snapshot.weatherError:weather.updated?' Stand '+new Date(weather.updated).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'');
+      const text=(labels[reserve?.reasonCode]||'Akku bei Sonnenuntergang')+(this.modelStore?.value&&!this.knowledgeStale&&(this.knowledgeState==='cached'||this.knowledgeState==='loading')?' · gespeichertes Lernmodell':this.knowledgeState==='cached'?' · bisheriger Lernstand':this.knowledgeState==='loading'?' · Lernstand wird geladen':'')+(snapshot.weatherError?' · Wetter nicht aktuell':weather.partial?' · Wetterdaten teilweise unvollständig':'');
+      $('weatherNote').textContent=text;$('weatherNote').title=(reserve?.reason?reserve.reason+' ':'')+'Akku bei Sonnenuntergang · feste Skala von 0 bis 100 %. Solarbalken: gemeinsame Wh-Skala über die sichtbaren Vorschautage. Antippen öffnet die Erklärung und die Reserve beim nächsten Sonnenaufgang.'+(snapshot.weatherError?' '+snapshot.weatherError:weather.updated?' Stand '+new Date(weather.updated).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'');
     }
     scale(kind,label,value,text,title,stale=false){return `<span class="solar-scale-row solar-scale-${kind}${known(value)?'':' solar-no-data'}${stale?' data-outdated':''}" title="${esc(title+(stale?' · Berechnungsstand noch nicht aktuell.':''))}"><b>${label}</b><span class="solar-track"><i style="width:${known(value)?Math.max(0,Math.min(100,value)):0}%"></i></span><em>${esc(text)}</em></span>`;}
     learningPanel(usage){

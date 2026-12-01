@@ -71,12 +71,26 @@
    const thursday=new Date(monday+3*dayMs),year=thursday.getUTCFullYear();
    const week=1+Math.floor((thursday-Date.UTC(year,0,1))/(7*dayMs));
    const metrics={};
-   for(const [key,field] of Object.entries({temperature:'temperature_2m_mean',rain:'precipitation_sum',solar:'shortwave_radiation_sum',cloud:'cloud_cover_mean'})){
+   for(const [key,field] of Object.entries({temperature:'temperature_2m_mean',rain:'precipitation_sum',solar:'shortwave_radiation_sum',cloud:'cloud_cover_mean',sun:'sunshine_duration',yield:'yield',mobile:'mobile'})){
     const values=indices.map(index=>daily[field]?.[index]).filter(Number.isFinite);
     metrics[key]={mean:values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null,days:values.length};
    }
    return {year,week,from:new Date(monday).toISOString().slice(0,10),to:new Date(monday+6*dayMs).toISOString().slice(0,10),days:indices.length,metrics};
   });
  }
- return {forecastWeeks,formula,formulaSeries,calculation,calculate,mergeView,VIEW_PARTS,COLOR_KEYS};
+ function solarWeeks(daily,days,longRange){
+  const detailed=new Map(days.map(day=>[day.day,day])),trend=new Map(longRange.map(day=>[day.day,day]));
+  const time=[...new Set([...(daily?.time||[]),...detailed.keys()])].sort()
+   .filter(day=>!days.length||day>=days[0].day);
+  const oldIndices=new Map((daily?.time||[]).map((day,index)=>[day,index]));
+  const field=(day,key)=>daily?.[key]?.[oldIndices.get(day)];
+  const preferred=(value,fallback)=>Number.isFinite(value)?value:Number.isFinite(fallback)?fallback:null;
+  const seconds=day=>{const hours=detailed.get(day)?.hours;return preferred(Number.isFinite(hours)?hours*3600:null,field(day,'sunshine_duration'));};
+  const base={time,sunshine_duration:time.map(seconds)};
+  for(const key of ['temperature_2m_mean','precipitation_sum','shortwave_radiation_sum','cloud_cover_mean'])base[key]=time.map(day=>field(day,key));
+  const energy=key=>time.map(day=>preferred(detailed.get(day)?.[key],trend.get(day)?.[key]));
+  base.yield=energy('total');base.mobile=energy('mobile');
+  return forecastWeeks(base);
+ }
+ return {forecastWeeks,solarWeeks,formula,formulaSeries,calculation,calculate,mergeView,VIEW_PARTS,COLOR_KEYS};
 });
