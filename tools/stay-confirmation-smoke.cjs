@@ -53,15 +53,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.clock.setFixedTime(new Date(expiry+86400000));
   await page.evaluate(()=>AutarPieApp.supplies.render());
   assert.match(await question.textContent(),/Bist du weiterhin in Beispielort A/);
-  if(process.env.AUTARPIE_DAILY_STAY_SCREENSHOT){
-   const clip=await question.evaluate(el=>{el.scrollIntoView({block:'center'});return el.getBoundingClientRect().toJSON();});
-   await page.screenshot({path:process.env.AUTARPIE_DAILY_STAY_SCREENSHOT,clip:{x:clip.x,y:clip.y,width:clip.width,height:clip.height}});
-  }
   await page.locator('[data-stay-yes]').click();
   await wait(page,()=>!document.querySelector('.supply-stay-question'));
   await page.clock.setFixedTime(new Date(expiry+86400000+30*60000));
   await page.evaluate(()=>AutarPieApp.supplies.render());
   assert.equal(await question.count(),0);
+  await page.clock.setFixedTime(new Date(expiry+3*86400000));
+  await page.evaluate(()=>{
+   const config=apFixture.supplies,site=config.events[0].site;
+   config.confirmedStays=[];
+   config.weatherSites=[{at:config.events[0].at,site}];
+   config.weather.location={automatic:true,confirmed:site,lastAt:config.sites[0].until,
+    status:'Bestätigter Stellplatz: Beispielort A. Er gilt bis zu deiner nächsten Ortsänderung.'};
+   AutarPieApp.supplies.render();
+  });
+  await wait(page,()=>document.querySelector('.supply-weather')?.textContent.includes('Bestätigter Stellplatz: Beispielort A'));
+  assert.equal(await question.count(),0,'a known stationary site never triggers a question because GPS is stale');
+  assert.match(await page.locator('.supply-weather').textContent(),/davon 3 fürs Wetterlernen geeignet/);
+  if(process.env.AUTARPIE_STATIONARY_SCREENSHOT){
+   await page.locator('.supply-weather').screenshot({path:process.env.AUTARPIE_STATIONARY_SCREENSHOT,animations:'disabled'});
+  }
   console.log('PASS actual UI: Yes without typing, acknowledged persistence and saved-model restart, No/cancel/search/edit/delete, honest weather gaps, offline/old-host/error handling, both themes and mobile/wide layouts.');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -8,10 +8,11 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
-### 3.2.3 · Ortsrückfrage höchstens täglich
+### 3.2.3 · Bestätigter Stellplatz für das gesamte System
 
-Bei einer laufenden Ortslücke erscheint die automatische Rückfrage erst nach
-24 Stunden. Frühere Lücken sind unter „Frühere Ortslücken prüfen“ erreichbar.
+Gas, Wasser, Wetter und Solar verwenden den bestätigten Stellplatz bis
+zur nächsten bewussten Ortsänderung. GPS-Aussetzer erzeugen keine laufenden
+Ortsfragen. Die getrennt gespeicherte Solaranlage bleibt erhalten.
 [Änderungen](docs/changes-3.2.3.md).
 
 ### 3.2.2 · Einheitliche Wetterbalken und mobiler Solarertrag

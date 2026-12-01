@@ -52,21 +52,30 @@
   append(cursor,to,site?.key,site?.key?'':'unknown-location');return applyStays(out,confirmedStays);
  }
  // User confirmations fill gaps; original observed locations always win.
- function applyStays(segments,stays=[]){
+ function applyStays(segments,stays=[],overrideAssumed=false){
   const valid=stays.filter(s=>s.site?.key&&finite(s.from)&&finite(s.to)&&s.to>s.from);
   if(!valid.length)return segments;
   const out=[],append=s=>{const prior=out.at(-1);if(prior&&prior.to===s.from&&prior.site===s.site&&prior.reason===s.reason&&prior.confirmationId===s.confirmationId)prior.to=s.to;else out.push({...s});};
   for(const segment of segments){
-   if(segment.site){append(segment);continue;}
+   if(segment.site&&!overrideAssumed){append(segment);continue;}
    const matching=valid.filter(s=>s.from<segment.to&&s.to>segment.from),cuts=[...new Set([segment.from,segment.to,...matching.flatMap(s=>[Math.max(segment.from,s.from),Math.min(segment.to,s.to)])])].sort((a,b)=>a-b);
    for(let i=1;i<cuts.length;i++){const from=cuts[i-1],to=cuts[i],stay=matching.filter(s=>s.from<=from&&s.to>=to).sort((a,b)=>(a.updated||0)-(b.updated||0)||valid.indexOf(a)-valid.indexOf(b)).at(-1);append(stay?{from,to,site:stay.site.key,reason:'user-confirmed',confirmationId:stay.id}:{...segment,from,to});}
   }
   return out;
  }
+ function supplyRoute(config,from,to,initialSite){
+  const confirmed=config.weatherSites;
+  if(!Array.isArray(confirmed))return route(config.events||[],config.sites||[],from,to,initialSite,config.confirmedStays||[]);
+  const fallback=initialSite?.key?initialSite:
+   confirmed.find(row=>row.site?.key)?.site||config.weather?.currentPlace||config.weather?.place;
+  const assumed=route([],confirmed,from,to,fallback).map(segment=>segment.site?{...segment,reason:'assumed-stationary'}:segment);
+  return applyStays(assumed,config.confirmedStays||[],true);
+ }
  function places(config){
-  const found=new Map();for(const s of [...(config.events||[]).map(e=>e.site),...(config.sites||[]).map(e=>e.site),...(config.confirmedStays||[]).map(e=>e.site),config.weather?.place,config.weather?.currentPlace])if(s?.key)found.set(s.key,s);return [...found.values()];
+  const found=new Map();for(const s of [...(config.events||[]).map(e=>e.site),...(config.weatherSites||config.sites||[]).map(e=>e.site),...(config.confirmedStays||[]).map(e=>e.site),config.weather?.place,config.weather?.currentPlace])if(s?.key)found.set(s.key,s);return [...found.values()];
  }
  function questions(config,now=Date.now()){
+  if(Array.isArray(config.weatherSites))return [];
   const events=(config.events||[]).filter(e=>e.kind==='gas'&&e.type==='swap'&&finite(e.at)&&e.at<=now).sort((a,b)=>a.at-b.at);if(!events.length)return [];
   const day=24*HOUR,from=Math.max(events[0].at,now-1096*day),to=Math.floor(now/60000)*60000;
   const stays=config.confirmedStays||[];
@@ -94,5 +103,5 @@
   const duration=to-from,coverage=duration>0?covered/duration:0;
   return {features:coverage>=.9?{heat:heat/covered,windHeat:windCovered/duration>=.9?windHeat/windCovered:null,coverage,windCoverage:windCovered/duration,sunHeat:sunCovered/duration>=.9?sunHeat/sunCovered:null,coarseMillis:coarse,sites:places.size}:null,coverage,locationCoverage:duration>0?known/duration:0,unknownLocationMillis:Math.max(0,duration-known),missingWeatherMillis:Math.max(0,known-covered),coarseMillis:coarse,sites:places.size};
  }
- return {canonical,features,route,across,applyStays,places,questions};
+ return {canonical,features,route,supplyRoute,across,applyStays,places,questions};
 });

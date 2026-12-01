@@ -64,7 +64,7 @@ final class SuppliesStore {
                 int found=-1;JSONObject old=null;for(int i=0;i<events.length();i++)if(id.equals(events.getJSONObject(i).getString("id"))){found=i;old=events.getJSONObject(i);break;}
                 if(op.equals("edit")&&old!=null&&command.has("baseEvent")&&!same(old,command.getJSONObject("baseEvent")))throw new IllegalArgumentException("Der Eintrag wurde inzwischen geändert. Bitte den Konflikt prüfen.");
                 if(op.equals("edit")&&found<0)throw new IllegalArgumentException("Der Eintrag wurde inzwischen entfernt. Bitte neu laden.");
-                JSONObject location=input.has("site")?site(input.getJSONObject("site")):old!=null?old.optJSONObject("site"):SupplyLocations.current(repo);
+                JSONObject location=input.has("site")?site(input.getJSONObject("site")):old!=null?old.optJSONObject("site"):SupplyLocations.forecastSite(repo);
                 JSONObject event=new JSONObject().put("id",id).put("kind",kind).put("type",type).put("at",at).put("amount",amount).put("empty",input.optBoolean("empty",true)).put("note",note).put("order",old!=null?old.optLong("order"):value.optLong("revision")+1).put("site",location==null?new JSONObject():location);
                 if(op.equals("add")&&found>=0){if(!same(old,event))throw new IllegalArgumentException("Diese Eintragskennung wurde bereits verwendet.");return;}
                 if(found<0&&events.length()>=5000)throw new IllegalArgumentException("Das Journal enthält bereits 5000 Einträge. Bitte vor weiteren Einträgen sichern.");
@@ -107,9 +107,8 @@ final class SuppliesStore {
         }
         if(applied.length()>0)weather.put("stockForecasts",applied);
         JSONObject chosen;try{chosen=SupplyLocations.forecastSite(repo);}catch(Exception e){chosen=new JSONObject();}String chosenKey=chosen.optString("key");if(!chosenKey.equals(weather.optString("siteKey")))weather.put("forecast",new JSONArray()).put("siteKey",chosenKey);
-        JSONObject observed;
-        try{observed=SupplyLocations.current(repo);}catch(Exception failed){observed=new JSONObject();}
-        weather.put("currentPlace",observed);
+        weather.put("currentPlace",chosen);
+        try{value.put("weatherSites",SupplyLocations.confirmedSites(repo));}catch(Exception invalidTimeline){value.put("weatherSites",new JSONArray());}
         weather.put("enabled",SupplyLocations.automatic(repo)||!repo.prefs.getString("weatherPlace","").isEmpty()).put("pending",SuppliesWeather.busy()).put("error",repo.prefs.getString("suppliesWeatherError","")).put("location",SupplyLocations.status(repo));
         return value.put("weather",weather);
     }

@@ -29,14 +29,14 @@
   const mean=values=>values.length?values.reduce((sum,n)=>sum+n,0)/values.length:null;
   function weatherFeatures(rows,from,to,site){return T.features(rows,from,to,site);}
   function historyRows(weather={}){return weather[PREPARED]||T.canonical(weather.history||[]);}
-  function intervals(events,kind,now,weather,sites=[],confirmedStays=[]){
+  function intervals(events,kind,now,weather,sites=[],confirmedStays=[],weatherSites){
     const history=kind==='gas'?historyRows(weather):[];
     const journal=events.filter(e=>e.kind===kind&&e.type===(kind==='gas'?'swap':'supply')&&e.at<=now),out=[];
     for(let i=1;i<journal.length;i++){const previous=journal[i-1],next=journal[i],days=(next.at-previous.at)/DAY;if(days<=0||now-next.at>400*DAY||kind==='gas'&&next.empty===false)continue;
       const amount=kind==='gas'?previous.amount:next.amount;
       // A stock correction inside a gas cycle makes its consumed amount unknown.
       if(kind==='gas'&&events.some(e=>e.kind===kind&&e.type==='stock'&&e.at>previous.at&&e.at<next.at))continue;
-      const route=kind==='gas'?T.route(events,sites,previous.at,next.at,previous.site,confirmedStays):[],basis=kind==='gas'?T.across(history,route,previous.at,next.at):null;
+      const route=kind==='gas'?T.supplyRoute({events,sites,confirmedStays,weatherSites,weather},previous.at,next.at,previous.site):[],basis=kind==='gas'?T.across(history,route,previous.at,next.at):null;
       out.push({from:previous.at,to:next.at,days,amount,rate:amount/days,features:basis?.features||null,weather:basis?{...basis,route}:null});
     }
     return {journal,rows:out.slice(-24)};
@@ -170,12 +170,12 @@
     return {amount,weather:actualMillis>0,forecastMillis};
   }
   function learningKey(input={},now=Date.now()){
-    const config=normalize(input),basis=[1,Math.floor(now/DAY),config.events.filter(e=>e.at<=now).map(e=>[e.id,e.order,e.kind,e.type,e.at,e.amount,e.empty,e.site?.key]),(config.sites||[]).map(s=>[s.at,s.until,s.site?.key]),(config.weather?.history||[]).filter(r=>['archive','recent'].includes(r.source)).map(r=>[r.site,r.from,r.to,r.source,r.heat,r.windHeat,r.hours,r.resolution])];if(config.confirmedStays?.length)basis.push(config.confirmedStays.map(s=>[s.id,s.from,s.to,s.site?.key,s.updated]));const text=JSON.stringify(basis);
+    const config=normalize(input),basis=[1,Math.floor(now/DAY),config.events.filter(e=>e.at<=now).map(e=>[e.id,e.order,e.kind,e.type,e.at,e.amount,e.empty,e.site?.key]),Array.isArray(config.weatherSites)?['confirmed-sites',config.weatherSites.map(s=>[s.at,s.site?.key]),config.weather?.currentPlace?.key]:(config.sites||[]).map(s=>[s.at,s.until,s.site?.key]),(config.weather?.history||[]).filter(r=>['archive','recent'].includes(r.source)).map(r=>[r.site,r.from,r.to,r.source,r.heat,r.windHeat,r.hours,r.resolution])];if(config.confirmedStays?.length)basis.push(config.confirmedStays.map(s=>[s.id,s.from,s.to,s.site?.key,s.updated]));const text=JSON.stringify(basis);
     let a=2166136261,b=3339675911;for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619);b=Math.imul(b^text.charCodeAt(i),2246822519);}return 'supply-factors-v1:'+(a>>>0).toString(16)+':'+(b>>>0).toString(16)+':'+text.length;
   }
   function learn(input={},now=Date.now()){
     const config=normalize(input),weather={...(config.weather||{})},profiles={};weather[PREPARED]=historyRows(weather);
-    for(const kind of ['water','gas']){const {journal,rows}=intervals(config.events,kind,now,weather,config.sites||[],config.confirmedStays||[]),days=rows.reduce((s,r)=>s+r.days,0),amount=rows.reduce((s,r)=>s+r.amount,0);
+    for(const kind of ['water','gas']){const {journal,rows}=intervals(config.events,kind,now,weather,config.sites||[],config.confirmedStays||[],config.weatherSites),days=rows.reduce((s,r)=>s+r.days,0),amount=rows.reduce((s,r)=>s+r.amount,0);
       profiles[kind]={journal,rows,daily:days>0?amount/days:null,model:kind==='gas'?weatherModel(rows):null};}
     return {version:1,at:now,inputKey:learningKey(config,now),profiles};
   }
@@ -187,7 +187,7 @@
       const profile={kind,daily,model,lastDaily:rows.at(-1)?.rate??null,lastFeatures:rows.at(-1)?.features??null,expectedDaily:null,expectedDailyWeatherCorrected:false,expectedDailyFloorReason:'',forecastFloorReason:'',containerSize:kind==='gas'?config.defaults.gas:config.defaults.waterContainer,intervals:rows.length,intervalHours:mean(rows.map(r=>r.days*24)),lastAt:journal.at(-1)?.at??null,stock:null,remainingHours:null,rangeHours:null,nextSupplyAt:null,needs:{},weatherCorrected:false,historyWeatherCorrected:false,forecastWeatherCorrected:false,rangeWeatherCorrected:false};
       if(profile.lastAt!==null&&finite(profile.intervalHours))profile.nextSupplyAt=profile.lastAt+profile.intervalHours*HOUR;
       const anchors=config.events.filter(e=>e.kind===kind&&e.at<=now&&(e.type==='stock'||kind==='gas'&&e.type==='swap')),anchor=anchors.at(-1),site=weather.siteKey||anchor?.site?.key;
-      if(anchor){let stock=anchor.amount;if(finite(daily)&&daily>0){const route=kind==='gas'?T.route(config.events,config.sites||[],anchor.at,now,anchor.site,config.confirmedStays||[]):null;const used=kind==='gas'?estimatedGasUse(profile,weather,anchor,now,route):consumption(profile,weather,anchor.at,now,anchor.site?.key,false,route);stock-=used.amount;profile.historyWeatherCorrected=used.weather;profile.stockForecastEstimated=used.forecastMillis>0;}else if(now-anchor.at>HOUR)stock=null;
+      if(anchor){let stock=anchor.amount;if(finite(daily)&&daily>0){const route=kind==='gas'?T.supplyRoute(config,anchor.at,now,anchor.site):null;const used=kind==='gas'?estimatedGasUse(profile,weather,anchor,now,route):consumption(profile,weather,anchor.at,now,anchor.site?.key,false,route);stock-=used.amount;profile.historyWeatherCorrected=used.weather;profile.stockForecastEstimated=used.forecastMillis>0;}else if(now-anchor.at>HOUR)stock=null;
         if(stock!==null){if(kind==='water')for(const e of journal)if(e.at>anchor.at||e.at===anchor.at&&e.order>anchor.order)stock+=e.amount;profile.stock=Math.max(0,stock);profile.stockEstimated=now>anchor.at;}}
       if(finite(daily)&&daily>0){
         const expected=consumption(profile,weather,now,now+DAY,site,true);profile.expectedDaily=expected.amount;profile.expectedDailyWeatherCorrected=expected.weather;profile.expectedDailyFloorReason=expected.floorReason;

@@ -72,10 +72,16 @@ APK-Bau und Veröffentlichung für die weiter ergänzte 3.2.3 sind am 01.12.2026
 
 ### 3.2.3 · Freigegebener Akutfix
 
-Die automatische Frage betrifft den aktuell ungeklärten Aufenthalt. Nach
-einer gespeicherten Antwort gilt eine gleitende Frist von 24 Stunden. Frühere
-offene Ortsabschnitte sind in Gas / Wasser unter „Frühere Ortslücken prüfen“
-aufrufbar. Die übrigen Punkte bleiben in der folgenden Sammlung.
+Tim hat den Umfang präzisiert. Der bestätigte Stellplatz gilt in Gas,
+Wasser, Wetter und Solar bis zur nächsten bewusst gespeicherten
+Ortsänderung. GPS-Empfangslücken erzeugen keine Lücken in dieser
+Ortsannahme und keine automatischen Weiterhin-hier-Fragen. Die frühere
+24-Stunden-Regel ist nur eine Rückfallregel für ältere Zentralen.
+Die Zentrale behält rohe GPS-Belege und stellt der Anzeige den Verlauf
+der bestätigten Wetterorte zur Verfügung. Angaben zu früheren
+Aufenthalten bleiben als Korrekturen nutzbar. Neue Wetterorte ändern
+die Solarkreise, Ausrichtung und Verschattung nicht.
+Die übrigen Punkte bleiben in der folgenden Sammlung.
 
 ## Offene Entwicklungspunkte
 

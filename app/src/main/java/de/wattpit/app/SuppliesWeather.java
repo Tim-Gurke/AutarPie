@@ -20,7 +20,7 @@ final class SuppliesWeather {
         NETWORK.execute(()->{
             try{
                 JSONObject journal=SuppliesStore.read(repo.prefs),saved=new JSONObject(repo.prefs.getString(SuppliesStore.WEATHER,"{}")),current=SupplyLocations.forecastSite(repo);
-                JSONArray visits=new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]"));
+                JSONArray visits=SupplyLocations.confirmedSites(repo);
                 LinkedHashMap<String,SupplyWeatherData.Need> needs=SupplyWeatherData.needs(journal,visits,now);
                 StringBuilder signature=new StringBuilder();for(Map.Entry<String,SupplyWeatherData.Need> e:needs.entrySet())signature.append(e.getKey()).append(e.getValue().days);
                 String basis=signature.toString(),siteKey=current.optString("key");

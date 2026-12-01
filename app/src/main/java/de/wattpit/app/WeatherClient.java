@@ -47,7 +47,8 @@ final class WeatherClient {
         if(enabled)refresh(repository,false);
         SuppliesWeather.refresh(repository,true);
     }
-    static void storePlace(Repository repo,android.content.SharedPreferences.Editor edit,JSONObject place)throws JSONException{
+    static void storePlace(Repository repo,android.content.SharedPreferences.Editor edit,JSONObject place)throws Exception{
+        SupplyLocations.storeConfirmedSite(repo,edit,place);
         if(place==null){
             edit.remove("weatherPlace").remove("weatherCache").remove("weatherError").remove("weatherTrend").remove("weatherTrendError");
             return;

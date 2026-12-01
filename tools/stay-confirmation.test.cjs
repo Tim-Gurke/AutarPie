@@ -57,6 +57,23 @@ test('a large historical gap does not make the short current gap prompt early',(
  assert.deepEqual(others,[]);
  assert.deepEqual([past.from,past.to,past.current],[now-8*D,now-6*D,false]);
 });
+test('the confirmed site supplies gas and historical weather without GPS continuity',()=>{
+ const f=fixture();
+ f.weatherSites=[{at:now-50*D,site:A}];
+ f.sites.push({at:now-2*D,until:now-2*D+H,site:B,source:'gps'});
+ const original=structuredClone(f.sites),key=C.learningKey(f,now),after=C.build(f,now).gas;
+ assert.equal(after.weatherStatus.weatherIntervals,3);
+ assert.equal(W.coverage(f,now).unknown,0);
+ assert.deepEqual(T.questions(f,now+4*D),[]);
+ assert.deepEqual(f.sites,original);
+ f.sites.push({at:now-H,site:B,source:'gps'});
+ assert.equal(C.learningKey(f,now),key,'GPS observations do not invalidate the stationary weather model');
+ f.weatherSites.push({at:now-H,site:B});
+ assert.notEqual(C.learningKey(f,now),key);
+ assert.deepEqual(T.supplyRoute(f,now-2*H,now,A).map(s=>[s.site,s.to-s.from]),[[A.key,H],[B.key,H]]);
+ f.confirmedStays=[{id:'confirmed-retro',from:now-3*H,to:now-2*H,site:B,updated:now}];
+ assert.deepEqual(T.supplyRoute(f,now-3*H,now-2*H,A).map(s=>[s.site,s.reason]),[[B.key,'user-confirmed']]);
+});
 test('last accepted edit wins on overlapping gap confirmations while preserving known observations',()=>{
  const f=fixture();f.confirmedStays=[confirmation(f),{...confirmation(f,B),id:'other-confirmation',updated:now+1}];const r=T.route(f.events,f.sites,now-8*D,now-6*D,A,f.confirmedStays);assert.equal(r[0].site,B.key);
  const key=C.learningKey(f,now);f.confirmedStays[0].updated=now+2;assert.notEqual(C.learningKey(f,now),key);assert.equal(T.route(f.events,f.sites,now-8*D,now-6*D,A,f.confirmedStays)[0].site,A.key);

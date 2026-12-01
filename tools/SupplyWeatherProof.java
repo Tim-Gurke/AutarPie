@@ -67,27 +67,35 @@ public final class SupplyWeatherProof {
         check(needs.get(c.getString("key")).days.size()==1,"a GPS expiry limits the requested stop instead of inventing a long stay");
         check(needs.containsKey(a.getString("key"))&&needs.containsKey(b.getString("key")),"both nearby towns keep their own weather requests");
         String original=events.toString();repo.prefs.edit().putString(SuppliesStore.KEY,new JSONObject().put("version",1).put("events",events).put("followGps",true).toString()).putString("weatherPlace",place(50,8,"GPS · Ort A").toString()).putString("solar-setup-v1","UNCHANGED-SOLAR-GEOMETRY").commit();
-        SupplyLocations.configured(repo);check(SupplyLocations.current(repo).length()==0,"an old configured GPS coordinate is not silently refreshed on startup");
+        SupplyLocations.configured(repo);check(SupplyLocations.forecastSite(repo).getString("key").equals(a.getString("key"))&&new JSONObject(repo.prefs.getString(SupplyLocations.FIX,"{}")).length()==0,"the established site survives startup with no fresh GPS sample");
         long start=System.currentTimeMillis()+1;SupplyLocations.fix(repo,a,start);int count=new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]")).length();SupplyLocations.fix(repo,place(50.001,8.001,"GPS-Standort"),start+15*60000L);
         JSONArray gps=new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]"));
         check(gps.length()==count,"nearby GPS jitter and timely heartbeats extend a stay without extra sites");
         check(gps.getJSONObject(gps.length()-1).getLong("until")==start+45*60000L,"the GPS validity boundary follows the last observed fix");
         SupplyLocations.configured(repo);check(new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]")).length()==count,"a maintenance tick does not reset a travelling phone to its old configured town");
-        SupplyLocations.fix(repo,b,start+20*60000L);check(new JSONObject(repo.prefs.getString(SupplyLocations.FIX,"{}")).getJSONObject("site").getString("key").equals(b.getString("key")),"a real move changes the gas weather site");
+        SupplyLocations.fix(repo,b,start+20*60000L);check(new JSONObject(repo.prefs.getString(SupplyLocations.FIX,"{}")).getJSONObject("site").getString("key").equals(b.getString("key")),"a distant GPS observation is recorded for optional site review");
         check(SupplyLocations.forecastSite(repo).getString("key").equals(a.getString("key")),"an observed move cannot replace the confirmed forecast location");
         JSONObject fresh=new JSONObject().put("at",start).put("until",start+60000).put("actual",SuppliesStore.site(place(50.014,8,"GPS-Standort")));
         check(SupplyLocations.candidate(a,fresh,start,10)==null&&SupplyLocations.candidate(a,fresh,start,1)!=null,"only a fresh position outside the configured radius is proposed");
         check(SupplyLocations.candidate(a,fresh,start+60001,1)==null&&SupplyLocations.forecastSite(repo).getString("key").equals(a.getString("key")),"expired positions cannot replace the confirmed site or become new proposals");
+        JSONArray stationary=SuppliesStore.snapshot(repo).getJSONArray("weatherSites");
+        check(stationary.length()==1&&stationary.getJSONObject(0).getJSONObject("site").getString("key").equals(a.getString("key")),"gas and historical weather share the established site across gaps and distant GPS observations");
         check(repo.prefs.getString("weatherPlace","").contains("Ort A")&&repo.prefs.getString("solar-setup-v1","").equals("UNCHANGED-SOLAR-GEOMETRY"),"following travel does not alter the solar place or mounting geometry");
         count=new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]")).length();SupplyLocations.fix(repo,b,start+90*60000L);check(new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]")).length()==count+1,"a long GPS outage creates a separate stay instead of bridging an unknown gap");
         check(SuppliesStore.read(repo.prefs).getJSONArray("events").toString().equals(original),"GPS collection preserves every original gas journal entry");
-        JSONObject manual=SuppliesStore.read(repo.prefs).put("followGps",false);repo.prefs.edit().putString(SuppliesStore.KEY,manual.toString()).commit();SupplyLocations.configured(repo);check(SupplyLocations.current(repo).getString("key").equals(a.getString("key")),"manual weather mode continues to use the selected fixed place");
+        JSONObject manual=SuppliesStore.read(repo.prefs).put("followGps",false);repo.prefs.edit().putString(SuppliesStore.KEY,manual.toString()).commit();SupplyLocations.configured(repo);check(SupplyLocations.forecastSite(repo).getString("key").equals(a.getString("key")),"manual weather mode continues to use the selected fixed place");
         Path database=root.resolve("old-planning.db");try(SQLiteDatabase db=SQLiteDatabase.openDatabase(database.toString(),null,0)){db.execSQL("CREATE TABLE contexts(at INTEGER PRIMARY KEY,payload TEXT)");for(int i=0;i<3;i++)db.execSQL("INSERT INTO contexts VALUES(?,?)",new Object[]{base+i*h,new JSONObject().put("place",i==2?b:a).toString()});}
         repo.prefs.edit().putString(SupplyLocations.SITES,new JSONArray().put(new JSONObject().put("at",base+2*h).put("site",c).put("source","existing")).toString()).commit();SupplyLocations.recover(repo,database.toFile());JSONArray recovered=new JSONArray(repo.prefs.getString(SupplyLocations.SITES,"[]"));
         check(recovered.length()==2,"existing setup records restore actual past location changes without duplicate unchanged sites");
         check(recovered.getJSONObject(1).getJSONObject("site").getString("key").equals(c.getString("key")),"an existing explicit record wins over imported setup history at the same instant");
         check(recovered.getJSONObject(0).getLong("at")==base,"recovered travel times retain their original timestamps");
         check(SuppliesStore.read(repo.prefs).getJSONArray("events").toString().equals(original),"historical location recovery leaves bottle counts and quantities unchanged");
+        android.content.SharedPreferences.Editor move=repo.prefs.edit();
+        WeatherClient.storePlace(repo,move,b);check(move.commit(),"an explicit location change is committed");
+        JSONArray changed=SupplyLocations.confirmedSites(repo);
+        check(changed.getJSONObject(changed.length()-1).getJSONObject("site").getString("key").equals(b.getString("key"))
+            &&changed.getJSONObject(changed.length()-2).getJSONObject("site").getString("key").equals(a.getString("key")),"a confirmed move preserves the previous location and begins a new weather period");
+        check(repo.prefs.getString("solar-setup-v1","").equals("UNCHANGED-SOLAR-GEOMETRY"),"an explicit weather place change preserves solar geometry");
         Files.writeString(root.resolve("packed-weather.json"),new JSONObject().put("version",2).put("history",rows).toString());
         confirmations(repo,root,a,b,now);repo.db.close();System.out.println("RESULT "+checks+" supply weather checks passed; no APK or radio test");
     }

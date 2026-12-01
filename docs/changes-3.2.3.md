@@ -1,13 +1,17 @@
 # AutarPie 3.2.3
 
-In **Gas / Wasser** fragt AutarPie erst bei einer seit mindestens 24 Stunden
-laufenden Ortslücke „Bist du weiterhin in …?“. Nach einer erfolgreich
-gespeicherten Antwort läuft die 24-Stunden-Frist erneut. Frische Ortsbelege
-beenden die laufende Lücke.
+Der bestätigte Stellplatz gilt für Gas, Wasser, Wetter und Solar, bis ein
+anderer Ort ausdrücklich gewählt oder bestätigt wird. Ausbleibende
+GPS-Messungen unterbrechen die Ortszuordnung nicht und lösen keine
+„Weiterhin hier?“-Rückfrage aus. GPS kann bei Bedarf einen neuen Ort
+vorschlagen. Winkel, Ausrichtung, Verschattung und aktive Solarkreise
+werden vom Wetterort getrennt gespeichert.
 
-Ältere offene Zeiträume stehen unter **Frühere Ortslücken prüfen**. Dort
-lassen sich frühere Aufenthalte weiterhin bestätigen oder korrigieren.
-Aufgezeichnete GPS-Daten und bestätigte Aufenthalte bleiben erhalten.
+Für die Verbrauchsrechnung gilt der zuletzt bestätigte Stellplatz auch
+in Zeiträumen ohne GPS-Daten. Er ist eine Ortsannahme. Wetterwerte werden
+weiterhin nur aus vorhandenen Wetterdaten übernommen. Bereits bestätigte
+frühere Aufenthalte können korrigiert werden. GPS-Rohaufzeichnungen
+bleiben auf der Zentrale erhalten.
 
 ## Installation
 

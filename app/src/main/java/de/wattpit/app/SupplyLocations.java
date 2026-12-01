@@ -10,16 +10,45 @@ import java.util.*;
 /** Raw locations of the collecting phone, independent of solar mounting geometry. */
 final class SupplyLocations {
     static final String SITES="supplies-sites-v1",FIX="supplies-location-v2";
+    static final String CONFIRMED="supplies-confirmed-sites-v1";
     static final long VALID=30*60000L;
     static boolean automatic(Repository repo){
         try{JSONObject journal=new JSONObject(repo.prefs.getString(SuppliesStore.KEY,"{}"));return journal.has("followGps")?journal.getBoolean("followGps"):new JSONObject(repo.prefs.getString("weatherPlace","{}")).optString("name").startsWith("GPS");}catch(Exception e){return false;}
     }
-    static JSONObject current(Repository repo)throws Exception{
-        if(automatic(repo)){JSONObject fix=new JSONObject(repo.prefs.getString(FIX,"{}"));if(fix.optLong("until")>=System.currentTimeMillis())return fix.getJSONObject("site");return new JSONObject();}
-        return SuppliesStore.site(new JSONObject(repo.prefs.getString("weatherPlace","{}")));
-    }
     static JSONObject forecastSite(Repository repo)throws Exception{
         return SuppliesStore.site(new JSONObject(repo.prefs.getString("weatherPlace","{}")));
+    }
+    static JSONArray confirmedSites(Repository repo)throws Exception{
+        JSONArray confirmed=new JSONArray(repo.prefs.getString(CONFIRMED,"[]"));
+        JSONObject last=confirmed.optJSONObject(confirmed.length()-1);
+        if(last==null){
+            JSONArray raw=new JSONArray(repo.prefs.getString(SITES,"[]"));
+            for(int i=0;i<raw.length();i++){
+                JSONObject row=raw.getJSONObject(i);
+                String source=row.optString("source");
+                if(!source.equals("configured")&&!source.equals("recorded-setup"))continue;
+                JSONObject site=row.optJSONObject("site");
+                if(site==null)continue;
+                if(last!=null&&last.getJSONObject("site").optString("key").equals(site.optString("key")))continue;
+                last=new JSONObject().put("at",row.getLong("at")).put("site",site);
+                confirmed.put(last);
+            }
+        }
+        JSONObject current=forecastSite(repo);
+        if(current.has("key")&&(last==null||!last.getJSONObject("site").optString("key").equals(current.optString("key")))){
+            long at=Math.max(repo.prefs.getLong("supplies-location-started",0),last==null?0:last.getLong("at")+1);
+            confirmed.put(new JSONObject().put("at",at).put("site",current));
+        }
+        return confirmed;
+    }
+    static void storeConfirmedSite(Repository repo,android.content.SharedPreferences.Editor edit,JSONObject place)throws Exception{
+        JSONArray timeline=confirmedSites(repo);
+        JSONObject site=SuppliesStore.site(place);
+        JSONObject last=timeline.optJSONObject(timeline.length()-1);
+        if(last!=null&&last.getJSONObject("site").optString("key").equals(site.optString("key")))return;
+        long at=Math.max(System.currentTimeMillis(),last==null?0:last.getLong("at")+1);
+        timeline.put(new JSONObject().put("at",at).put("site",site));
+        edit.putString(CONFIRMED,timeline.toString());
     }
     static double radiusKm(Repository repo)throws JSONException{
         return new JSONObject(repo.prefs.getString(SuppliesStore.KEY,"{}")).optDouble("weatherRadiusKm",10);
@@ -36,7 +65,7 @@ final class SupplyLocations {
         if(signature.equals(repo.prefs.getString("supplies-configured-site-v2","")))return;
         JSONArray sites=new JSONArray(repo.prefs.getString(SITES,"[]"));long now=System.currentTimeMillis();
         // Old configured GPS coordinates are not a new fix after a reboot or update.
-        sites.put(new JSONObject().put("at",now).put("site",automatic(repo)?new JSONObject():current).put("source",automatic(repo)?"gps-waiting":"configured"));
+        sites.put(new JSONObject().put("at",now).put("site",current).put("source","configured"));
         repo.prefs.edit().remove(FIX).commit();
         if(!repo.prefs.edit().putString(SITES,sites.toString()).putString("supplies-configured-site-v2",signature).putLong("supplies-locations-revision",now).putLong("supplies-location-started",now).commit())throw new java.io.IOException();
     }
@@ -61,8 +90,7 @@ final class SupplyLocations {
         JSONObject confirmed;try{confirmed=forecastSite(repo);}catch(Exception invalidPlace){confirmed=new JSONObject();}
         double radius=radiusKm(repo);
         JSONObject candidate=auto?candidate(confirmed,fix,System.currentTimeMillis(),radius):null;
-        if(auto&&confirmed.has("key")&&fix.optLong("until")<System.currentTimeMillis())
-            state+=" Bestätigter Wetterort: "+confirmed.optString("name")+".";
+        if(confirmed.has("key"))state="Bestätigter Stellplatz: "+confirmed.optString("name")+". Er gilt bis zu deiner nächsten Ortsänderung.";
         return new JSONObject().put("radiusKm",radius).put("confirmed",confirmed).put("candidate",candidate)
             .put("candidateDistanceKm",candidate!=null&&confirmed.has("key")?distance(confirmed,candidate)/1000:JSONObject.NULL)
             .put("supported",true).put("automatic",auto).put("lastAt",fix.optLong("at")).put("place",fix.optJSONObject("site")).put("status",auto?state:"Fester Wetterort; bei einem Umzug den Wetterort ändern.");
