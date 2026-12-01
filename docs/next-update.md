@@ -37,6 +37,22 @@ Wetterstandort, gezielte frische Standortanfragen an freigegebene Anzeigehandys,
 einstellbarer Toleranzradius und kleine nicht blockierende Wetterlücken ergänzt.
 Die folgenden Punkte bilden die aktuelle Sammlung zur gemeinsamen Umfangsauswahl.
 
+## Praxisbefund vom 01.12.2026 · Warst du weiterhin hier?
+
+Tim meldet eine erneute Gas-/Wasser-Ortsabfrage für die letzte halbe Stunde.
+Der produktive Fragenpfad in `supplies-travel.js` zeigt unbekannte Zeit ab
+15 Minuten an. Eine rückwirkende Bestätigung endet am bestätigten Zeitpunkt.
+Bei abgelaufenem letzten GPS-Intervall entsteht dadurch direkt danach wieder
+eine laufende Lücke. Mit neutralen Daten reproduziert: 30 Minuten bestätigen,
+30 weitere Minuten ohne neue Ortsaufzeichnung, erneute Abfrage am selben Ort.
+Welche Gerätegrundlage Tims konkrete Lücke ausgelöst hat, ist offen.
+
+Für den Fix kurze laufende Lücken am bekannten Ort ohne wiederholte Nachfrage
+überbrücken. Den bestätigten aktuellen Standort bei fehlenden neuen GPS-Daten
+berücksichtigen. Belegte Ortswechsel und größere rückwirkende Lücken bleiben
+korrigierbar. Fehlende Mess- oder Wetterdaten weiterhin getrennt kennzeichnen.
+Dieser Befund bleibt für den nächsten abgestimmten Umfang offen.
+
 ## Offene Entwicklungspunkte
 
 | Punkt | Gewünschtes Ergebnis | Stand |
