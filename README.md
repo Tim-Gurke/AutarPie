@@ -1,28 +1,31 @@
-# AutarPie 3.2.3
+# AutarPie 3.2.4
 
 ![AutarPie Ressourcen-Kreislauf](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.2.3 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.3/AutarPie-v3.2.3.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.3.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.2.4 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.4/AutarPie-v3.2.4.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.4.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
 Gas, Wasser, Wetter und Solar rechnen am bestätigten Stellplatz weiter, bis
 du einen anderen Ort speicherst. GPS-Aussetzer führen zu keiner laufenden Ortsfrage.
 
-Die Wetterkachel zeigt rechts 15 Tageskarten mit Solar, Mobil und Akku,
-gefolgt von Kalenderwochen mit erwarteten Sonnenstunden und Solarertrag je Tag.
-Links stehen 14 Rückschautage und ältere Kalenderwochen mit Solar Soll und Ist.
+Die Wetterkachel zeigt rechts 15 Tageskarten mit Solar, Mobil und Akku.
+Solar und Mobil stehen für feste beziehungsweise mobile Module und nutzen
+eine gemeinsame Wh-Skala. Es folgen Kalenderwochen mit erwarteten
+Sonnenstunden und festem Solarertrag je Tag. Links stehen 14 Rückschautage
+und ältere Kalenderwochen mit Soll, Ist und geschätztem Mobilertrag.
+Ein Stern kennzeichnet mobile Teilwerte. Antippen zeigt die Datenabdeckung.
 Der Kacheleditor speichert Reihenfolge, Farben und sichtbare Balken je Kachel.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
 ## Ansichten
 
-| Tagesvorschau | Rückschau | Wochenvorschau |
-| --- | --- | --- |
-| ![Solar, Mobil und Akku](docs/images/autarpie-3.2.2-settings.svg) | ![Solarertrag mit Soll und Ist](docs/images/autarpie-3.2.2-dark.svg) | ![Wöchentliche Mittelwerte für Sonne und Solarertrag](docs/images/autarpie-3.2.2-light.svg) |
+| Tagesvorschau | Rückschau |
+| --- | --- |
+| ![400 Wh Solar und 50 Wh Mobil auf derselben Skala](docs/images/autarpie-3.2.4-light.svg) | ![Solarertrag mit Soll und Ist und geschätztem mobilem Teilwert](docs/images/autarpie-3.2.4-dark.svg) |
 
 ![Gas-Wetterstatus mit bestätigtem Stellplatz](docs/images/autarpie-3.2.3-settings.svg)
 
