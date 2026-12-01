@@ -46,7 +46,7 @@
   }
   const dayTime=day=>Date.parse(day+'T00:00:00Z');
   function retainForecasts(previous,days,issueDay,issued,key){
-    const from=dayTime(issueDay)-28*DAY,rows=new Map();
+    const from=dayTime(issueDay)-90*DAY,rows=new Map();
     const id=row=>JSON.stringify([row.day,row.issueDay,row.context]);
     for(const row of previous||[])if(dayTime(row.issueDay)>=from&&dayTime(row.issueDay)<=dayTime(issueDay))rows.set(id(row),row);
     for(const day of days||[]){
@@ -55,7 +55,7 @@
       const row={day:day.day,issueDay,issued,context:key,wh:day.measuredWh};
       if(!rows.has(id(row)))rows.set(id(row),row);
     }
-    return [...rows.values()].slice(-1000);
+    return [...rows.values()].slice(-1400);
   }
   function weightedForecast(rows,target){
     const eligible=(rows||[]).map(row=>({...row,lead:(dayTime(target)-dayTime(row.issueDay))/DAY}))
@@ -66,5 +66,38 @@
     const forecasts=[...chosen.values()],weight=forecasts.reduce((sum,row)=>sum+row.weight,0);
     return {wh:weight?forecasts.reduce((sum,row)=>sum+row.weight*row.wh,0)/weight:null,forecasts};
   }
-  return {coverage,retainForecasts,weightedForecast};
+  const shiftDay=(day,count)=>new Date(dayTime(day)+count*DAY).toISOString().slice(0,10);
+  function retrospective(today,weather,archive,regulator,forecasts,weekGroups){
+    const first=shiftDay(today,-14);
+    const weatherByDay=new Map(weather.map(row=>[row.day,row]));
+    const measured=new Map();
+    for(const row of archive){
+      const wh=row['Yield(Wh)'];
+      if(row.day>=today||!finite(dayTime(row.day))||!finite(wh)||wh<0||row.device&&row.device!==regulator)continue;
+      if(row.device||!measured.has(row.day))measured.set(row.day,wh);
+    }
+    const byTarget=new Map();
+    for(const row of forecasts||[]){
+      if(row.day>=today||!finite(dayTime(row.day)))continue;
+      if(!byTarget.has(row.day))byTarget.set(row.day,[]);
+      byTarget.get(row.day).push(row);
+    }
+    const compare=day=>({
+      day,weather:weatherByDay.get(day)||{day},actual:measured.get(day)??null,
+      expected:weightedForecast(byTarget.get(day),day).wh
+    });
+    const days=Array.from({length:14},(_,index)=>compare(shiftDay(first,index)));
+    const dates=[...new Set([...measured.keys(),...byTarget.keys()])].filter(day=>day<first);
+    const weeks=weekGroups({time:dates}).map(week=>{
+      const rows=Array.from({length:7},(_,index)=>compare(shiftDay(week.from,index))).filter(row=>row.day<today);
+      const measuredRows=rows.filter(row=>finite(row.actual));
+      const paired=measuredRows.filter(row=>finite(row.expected));
+      const total=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0):null;
+      return {...week,overlap:rows.filter(row=>row.day>=first).length,
+        paired:paired.length,measured:measuredRows.length,
+        expected:total(paired,'expected'),actual:total(paired,'actual'),measuredTotal:total(measuredRows,'actual')};
+    });
+    return {days,weeks};
+  }
+  return {coverage,retainForecasts,weightedForecast,retrospective,shiftDay};
 });

@@ -19,3 +19,8 @@
 .ap-weather-hour span{display:block}
 .ap-weather-widget svg.weather-symbol{width:26px;height:26px;vertical-align:middle}
 .ap-weather-widget .ap-week-card{padding:.5rem;flex-basis:min(72vw,230px)}
+
+.type-weather .ap-weather-past meter{grid-column:1/-1;width:100%;height:6px;accent-color:var(--weather-solar,var(--solar))}
+.type-weather .ap-weather-past .solar-past-soc meter{accent-color:var(--weather-battery,var(--battery))}
+.type-weather .ap-weather-past[data-weather-past-week] time,.type-weather .ap-weather-past[data-weather-future-week] time{grid-column:1/-1;white-space:normal}
+.type-weather .ap-weather-past[data-weather-past-week] .solar-sun-hours,.type-weather .ap-weather-past[data-weather-future-week] .solar-sun-hours{white-space:normal}

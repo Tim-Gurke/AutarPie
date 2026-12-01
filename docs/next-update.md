@@ -1,5 +1,7 @@
 # Nächstes gemeinsames AutarPie-Update
 
+**Freigabe 01.12.2026:** Wetter-Zeitachse mit Tagesvergleich und ISO-Kalenderwochen in beiden Richtungen. APK-Bau und Veröffentlichung sind freigegeben. [Umfang 3.2.1](changes-3.2.1.md).
+
 **Freigabe 30.11.2026:** Tim hat den vollständig besprochenen Gesamtumfang
 einschließlich APK-Bau und Veröffentlichung ausdrücklich freigegeben.
 Die Umsetzung läuft auf `prepare/3.2.0-20261130`.

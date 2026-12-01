@@ -85,12 +85,42 @@
  const solar=app.solar,solarRender=solar.render.bind(solar),layoutWeather=solar.layoutPreview.bind(solar);
  const todayPosition=(container,today)=>today?container.scrollLeft+(today.getBoundingClientRect().left-container.getBoundingClientRect().left)/(container.getBoundingClientRect().width/container.clientWidth||1):0;
  solar.layoutPreview=function(){layoutWeather();const container=$('weatherDays'),today=container.querySelector('[data-solar-day="0"]');if(today&&container.clientWidth>0&&container.dataset.positioned!=='true'){container.scrollLeft=todayPosition(container,today)+Number(container.dataset.restoreOffset||0);delete container.dataset.restoreOffset;container.dataset.positioned='true';}};
- solar.render=function(){const before=this.renderKey,container=$('weatherDays'),initialized=container.dataset.backlook==='true',positioned=container.dataset.positioned==='true'&&container.clientWidth>0,offset=positioned?container.scrollLeft-todayPosition(container,container.querySelector('[data-solar-day="0"]')):undefined;solarRender();if(before===this.renderKey&&initialized){this.layoutPreview();renderTrendButton();return;}decorateWeather(offset);};
+ solar.render=function(){const before=this.renderKey,inputs=[app.snapshot.solarDaily,app.snapshot.weatherTrend,solar.reviewStore?.value],supplementChanged=!this.timelineInputs||inputs.some((value,index)=>value!==this.timelineInputs[index]),container=$('weatherDays'),initialized=container.dataset.backlook==='true',positioned=container.dataset.positioned==='true'&&container.clientWidth>0,offset=positioned?container.scrollLeft-todayPosition(container,container.querySelector('[data-solar-day="0"]')):undefined;if(supplementChanged)this.renderKey='';solarRender();this.timelineInputs=inputs;if(!supplementChanged&&before===this.renderKey&&initialized){this.layoutPreview();renderTrendButton();return;}decorateWeather(offset);};
  function decorateWeather(offset){
   const weather=app.snapshot.weather||{},today=solar.days?.[0]?.day,container=$('weatherDays');if(!today)return;
-  const history=(weather.days||[]).filter(d=>d.day<today&&Date.parse(today+'T12:00:00Z')-Date.parse(d.day+'T12:00:00Z')<=3*86400000).sort((a,b)=>a.day.localeCompare(b.day));
-  for(const d of history.reverse()){const b=document.createElement('button');b.className='weather-day solar-day ap-weather-past';b.dataset.weatherHistory=d.day;const date=new Date(d.day+'T12:00:00');b.innerHTML=`<time datetime="${esc(d.day)}">${esc(date.toLocaleDateString('de-DE',{weekday:'short'}))}<small>${esc(date.toLocaleDateString('de-DE',{day:'2-digit'}))}</small></time>${solar.a.symbol(window.WattSolarCore.sunshineCode(d))}<span class="solar-sun-hours">${C.finite(d.hours)?Number(d.hours).toLocaleString('de-DE',{maximumFractionDigits:1}):'—'} h</span><span class="solar-past-value solar-past-yield"><b>Solar</b><em data-past-solar></em></span><span class="solar-past-value solar-past-soc"><b>Akku</b><em data-past-soc></em></span>`;b.onclick=()=>{pastDay=d;pastContext=window.WattWeatherStyleUI?.capture();showPastDay(d);};container.prepend(b);}
-  refreshPast();
+  const {days,weeks}=window.WattWeatherHistory.retrospective(today,weather.days||[],app.snapshot.solarDaily||[],
+   (app.snapshot.devices||[]).find(device=>device.kind==='solar')?.mac,solar.reviewStore?.value?.rows,U.forecastWeeks);
+  const dayScale=Math.max(1,...days.flatMap(row=>[row.actual,row.expected]));
+  const weekScale=Math.max(1,...weeks.flatMap(row=>[row.actual,row.expected]));
+  const bars=(row,max)=>[['Soll',row.expected,'yield'],['Ist',row.actual,'soc']].map(([label,value,kind])=>
+   `<span class="solar-past-value solar-past-${kind}"><b>${label}</b><em>${pastValue(value,'Wh')}</em>${C.finite(value)?`<meter min="0" max="${max}" value="${value}" aria-label="${label} Solarertrag"></meter>`:''}</span>`).join('');
+  const weekTitle=w=>`KW ${w.week}/${w.year} · ${localShort(w.from)}–${localShort(w.to)}`;
+  const cell=markup=>{const b=document.createElement('button');b.className='weather-day solar-day ap-weather-past';b.innerHTML=markup;return b;};
+  for(const row of [...days].reverse()){
+   const d=row.weather,date=new Date(d.day+'T12:00:00');
+   const b=cell(`<time datetime="${esc(d.day)}">${esc(date.toLocaleDateString('de-DE',{weekday:'short'}))}<small>${localShort(d.day)}</small></time>${solar.a.symbol(window.WattSolarCore.sunshineCode(d))}<span class="solar-sun-hours">${pastValue(d.hours,'h')}</span>${bars(row,dayScale)}`);
+   b.dataset.weatherHistory=d.day;
+   b.onclick=()=>{pastDay=d;pastContext=window.WattWeatherStyleUI?.capture();showPastDay(d);};
+   container.prepend(b);
+  }
+  for(const w of [...weeks].reverse()){
+   const coverage=`${w.paired}/7 Tage vergleichbar`+(w.overlap?` · ${w.overlap} auch einzeln`:'');
+   const b=cell(`<time>${weekTitle(w)}</time><span class="solar-sun-hours">${coverage}</span>${bars(w,weekScale)}`);
+   b.dataset.weatherPastWeek=w.from;
+   b.onclick=()=>app.openModal('Solarertrag · '+weekTitle(w),`<p>${coverage}</p><p>Prognose ${pastValue(w.expected,'Wh')} · Ist ${pastValue(w.actual,'Wh')} an denselben Tagen</p><p>Gesamter gemessener Ertrag ${pastValue(w.measuredTotal,'Wh')} · ${w.measured}/7 Tage mit Messung</p>`);
+   container.prepend(b);
+  }
+  const last=solar.days.at(-1).day;
+  const trend=app.snapshot.weatherTrend?.data?.daily;
+  for(const w of U.forecastWeeks(trend).filter(w=>w.to>last)){
+   const overlap=(solar.days||[]).filter(d=>d.day>=w.from&&d.day<=w.to).length;
+   const coverage=`${w.days}/7 Tage · Trend`+(overlap?` · ${overlap} auch einzeln`:'');
+   const b=cell(`<time>${weekTitle(w)}</time><span class="solar-sun-hours">${coverage}</span><span class="solar-past-value solar-past-yield">Ø ${pastValue(w.metrics.temperature.mean,'°C')}</span><span class="solar-past-value solar-past-soc">Wolken ${pastValue(w.metrics.cloud.mean,'%')}</span>`);
+   b.dataset.weatherFutureWeek=w.from;
+   b.onclick=()=>showTrend(undefined,w.from);
+   container.append(b);
+  }
+  requestTrend();
   const first=container.querySelector('[data-solar-day="0"]');first?.setAttribute('aria-current','date');if(first){const time=first.querySelector('time');time.title='Heute';time.firstChild.textContent='Heute';}
   if(!$('apWeatherToday')){const b=document.createElement('button');b.id='apWeatherToday';b.className='quiet';b.textContent='Heute';b.onclick=()=>{const t=container.querySelector('[data-solar-day="0"]');if(t)container.scrollTo({left:todayPosition(container,t),behavior:'smooth'});};$('weatherPeriod').after(b);}
   container.dataset.backlook='true';delete container.dataset.positioned;if(offset!==undefined)container.dataset.restoreOffset=String(offset);solar.layoutPreview();requestAnimationFrame(()=>solar.layoutPreview());renderTrendButton();
@@ -133,7 +163,7 @@
   return `<section class="card"><h3>Ursprüngliche Ertragsprognose</h3><p>Gewichteter Mittelwert · ${review.forecasts.length} von 14 Vorlauftagen · <strong>${pastValue(old,'Wh')}</strong></p><p>Ist minus Prognose · <strong>${pastValue(delta,'Wh')}</strong>${percent===null?'':' · '+pastValue(percent,'%')}</p>${records?`<details><summary>Gespeicherte Ausgaben</summary><ul>${records}</ul></details>`:'<p class="muted">Für diesen Tag fehlt ein gespeicherter Prognosestand derselben Aufstellung.</p>'}</section>`;
  }
  function showPastDay(d){const v=pastValues(d);app.openModal('Wetterrückschau',`<h3>${esc(new Date(d.day+'T12:00:00').toLocaleDateString('de-DE'))}</h3><p>${pastValue(d.hours,'Sonnenstunden')}</p><p>Solarertrag · Regler-Tagesarchiv: <strong>${pastValue(v.yieldWh,'Wh')}</strong></p><p>Wohnwagenakku bei Sonnenuntergang: <strong>${pastValue(v.point?.v,'%')}</strong>${v.point?' · gemessen um '+esc(new Date(v.point.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})):v.pending?' · Messwert wird geladen':' · kein gespeicherter Wert innerhalb von 15 Minuten zum Sonnenuntergang'}</p><p class="muted">Das Tagessymbol beschreibt den Sonnenanteil des Tages. Fehlen passende Sonnenzeiten, wird das Wettersymbol des Anbieters verwendet.</p><p class="muted">Wetter: archivierte beziehungsweise modellbasierte Daten von Open-Meteo. Solar: gespeicherter Tageswert des Reglers. Akku: gespeicherter SmartShunt-Messwert; fehlende Messungen bleiben offen. Ungemessenes mobiles Solar ist im Reglerertrag nicht enthalten.</p>${reviewMarkup(d,v.yieldWh)}${limitationMarkup(d)}`);window.WattWeatherStyleUI?.addEditAction(pastContext);}
- function refreshPast(){for(const b of document.querySelectorAll('[data-weather-history]')){const d=(app.snapshot.weather?.days||[]).find(d=>d.day===b.dataset.weatherHistory);if(!d)continue;const v=pastValues(d);b.querySelector('[data-past-solar]').textContent=pastValue(v.yieldWh,'Wh');b.querySelector('[data-past-soc]').textContent=pastValue(v.point?.v,'%');}if(pastDay&&!$('modal').hidden&&$('modalTitle').textContent==='Wetterrückschau')showPastDay(pastDay);}
+ function refreshPast(){if(pastDay&&!$('modal').hidden&&$('modalTitle').textContent==='Wetterrückschau')showPastDay(pastDay);}
  window.addEventListener('autarpie-history-ready',()=>refreshPast());
  const trendCard=document.createElement('article');trendCard.className='card';trendCard.innerHTML='<h2>Wettertrend</h2><label class="check-field"><input id="apWeatherTrendEnabled" type="checkbox">Wettertrend anzeigen · bis zu 46 Tage</label><p class="muted">Optionaler Langfristtrend mit erhöhter Unsicherheit. Normale Vorschau und Rückblick bleiben erhalten.</p>';ui.group('solar').append(trendCard);
  $('apWeatherTrendEnabled').checked=localStorage.getItem('autarpie-weather-trend-v1')==='true';$('apWeatherTrendEnabled').onchange=()=>{localStorage.setItem('autarpie-weather-trend-v1',String($('apWeatherTrendEnabled').checked));persistLocal();renderTrendButton(true);};
@@ -156,8 +186,8 @@
  }
  const trendFields={temperature:['Temperatur','°C'],rain:['Niederschlag','mm/Tag'],solar:['Strahlung','MJ/m²/Tag'],cloud:['Bewölkung','%']};
  const localShort=date=>new Date(date+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
- function trendMarkup(snapshot,selection){
-  const trend=snapshot.weatherTrend||{},weeks=U.forecastWeeks(trend.data?.daily);
+ function trendMarkup(snapshot,selection,week){
+  const trend=snapshot.weatherTrend||{},weeks=U.forecastWeeks(trend.data?.daily).filter(w=>!week||w.from===week);
   const fields=(window.WattWeatherStyle?.weekFields(selection)||Object.keys(trendFields)).map(key=>[key,trendFields[key]]);
   const ranges=Object.fromEntries(fields.map(([key])=>{
    const values=weeks.map(w=>w.metrics[key].mean).filter(Number.isFinite);
@@ -173,9 +203,9 @@
   }).join('');
   return `<p>${esc(trend.source||'Open-Meteo · ECMWF EC46')}${trend.updated?' · Stand '+esc(new Date(trend.updated).toLocaleString('de-DE')):''}</p>${snapshot.weatherTrendError?`<p class="form-error">${esc(snapshot.weatherTrendError)}</p>`:''}${trend.updated&&Date.now()-trend.updated>48*3600000?'<p class="form-error">Datenstand veraltet.</p>':''}${cards?`<div class="ap-week-scroller" tabindex="0" aria-label="Kalenderwochen">${cards}</div>`:'<p class="muted">Trend noch nicht verfügbar. Wetterort, Zentrale und Internetverbindung prüfen.</p>'}`;
  }
- function showTrend(selection){
+ function showTrend(selection,week){
   requestTrend(true);
-  app.openModal('Langfristtrend · erhöhte Unsicherheit',`<p class="muted">Kalenderwochen von Montag bis Sonntag. Die Mittelwerte beziehen sich auf die verfügbaren Tage.</p>${trendMarkup(app.snapshot,selection)}`);
+  app.openModal('Langfristtrend · erhöhte Unsicherheit',`<p class="muted">Kalenderwochen von Montag bis Sonntag. Die Mittelwerte beziehen sich auf die verfügbaren Tage.</p>${trendMarkup(app.snapshot,selection,week)}`);
  }
  const hourlyFields={temperature:['Temperatur','°C'],cloud:['Wolken','%'],precipitation:['Regen','mm'],wind:['Wind','km/h'],gust:['Böen','km/h']};
  const weatherTime=(time,zone)=>new Date(time).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:zone||undefined});
