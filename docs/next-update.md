@@ -4,30 +4,31 @@
 
 **Vorgemerkt am 02.12.2026.** Tim schaltet am Container zuerst den
 BMS-Lastausgang aus, beendet dann die ScootPit-Bereitschaft und geht zum
-Wohnwagen. Vom G5 aus ist der Roller im Container außerhalb der Bluetooth-Reichweite.
-Der zuletzt gemessene Roller-Ladestand soll beim nächsten Kontakt des Fahrhandys
-zur Zentrale automatisch in AutarPie erscheinen.
+Wohnwagen. Auf dem S20 laufen ScootPit und AutarPie. AutarPie auf dem S20
+soll den letzten Roller-Ladestand schon vor Ort anzeigen und ihn beim nächsten
+WLAN-Kontakt automatisch an das G5 weitergeben.
 
 **Geprüfter Stand:** ScootPit gibt derzeit nur frische BMS-Daten weiter und
 leert beim Ende der Bereitschaft den Live-Puffer. AutarPie hält den zuletzt
-bereits empfangenen Wert vor. Die spätere Zustellung eines am Container
-gelesenen und bisher ungesendeten Werts fehlt.
+bereits empfangenen Wert vor. Auf dem S20 im Anzeigemodus fehlt die lokale
+Übernahme des gespeicherten Ladestands mit anschließender Zustellung ans G5.
 
-ScootPit soll den jüngsten gültigen BMS-Ladestand pro Roller vor dem Leeren
-des Live-Puffers dauerhaft sichern, möglichst nach bestätigtem Abschalten des
-Lastausgangs, sofern danach noch eine Messung eintrifft. Die ausgewählte
-Messung behält ihre ursprüngliche Uhrzeit. Der gespeicherte Wert bleibt nach
-beendeter Bereitschaft und Neustart des Fahrhandys abrufbar. Beim nächsten
-Kontakt über den gekoppelten WLAN-Verbund übergibt AutarPie ihn ans G5. Die
-Zentrale bestätigt die Speicherung und übernimmt nur einen neueren Wert des
-passenden Rollers. Beide Anzeigen zeigen ihn als letzten Stand mit Herkunft
-und Messzeit. Die Übernahme ist rein informativ und erteilt keine Steueraufträge.
+ScootPit sichert den jüngsten gültigen BMS-Ladestand pro Roller vor dem Leeren
+des Live-Puffers, möglichst nach bestätigtem Abschalten des Lastausgangs,
+sofern danach noch eine Messung eintrifft. AutarPie liest den letzten Stand
+auf demselben S20 über die bestehende lokale App-Schnittstelle mit
+ursprünglicher Messzeit und Herkunft, speichert ihn und zeigt ihn sofort an.
+Das funktioniert auch bei beendetem ScootPit, nach einem Neustart und ohne
+Kontakt zum G5. Der lokale Stand bleibt bis zur bestätigten Zustellung
+vorgemerkt. Beim nächsten Kontakt im gekoppelten WLAN-Verbund übernimmt das
+G5 einen neueren Wert des passenden Rollers und verteilt ihn an die Anzeigen.
+Die Übergabe ist rein informativ und erteilt keine Steueraufträge.
 
 Prüffall für das Sammelupdate: Roller am Container fern vom G5 abschalten,
-ScootPit-Bereitschaft beenden, Fahrhandy neu starten und erst dann WLAN-Kontakt
-zum G5 herstellen. Neuer Wert auf G5 und beiden Anzeigen mit ursprünglicher
-Uhrzeit. Wiederholte Zustellung ist folgenlos; ein aktuellerer Stand und Werte
-eines anderen Rollers werden durch diesen Import nicht überschrieben.
+ScootPit-Bereitschaft beenden und den neuen Stand bereits in AutarPie auf dem
+S20 sehen. Nach einem Neustart des S20 und Wiederherstellung des WLAN-Kontakts
+zeigt auch das S10 denselben Messwert mit ursprünglicher Uhrzeit. Wiederholte
+Zustellung ist folgenlos. Ein bereits neuerer Stand hat Vorrang.
 
 ## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
 
