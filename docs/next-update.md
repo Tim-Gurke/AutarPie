@@ -2,11 +2,18 @@
 
 ## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
 
-Der beschriebene Umfang einschließlich Bau und Veröffentlichung der APK
-ist freigegeben. Der Quellstand für 3.2.5 ergänzt den zentralen Speicher,
+**Veröffentlicht am 02.12.2026:** AutarPie 3.2.5 (versionCode 103).
+Der geprüfte Quellstand `5acdddf` ergänzt den zentralen Speicher,
 die Kopien der Anzeigen, die gemeinsame Nachprüffrist und den automatischen
 Solarwetterabruf durch eine online verbundene Anzeige.
-[Änderungen und Updateweg](changes-3.2.5.md).
+[Android-Freigabelauf 46903883508](https://github.com/Tim-Gurke/AutarPie/actions/runs/46903883508) und
+[Veröffentlichungslauf 46905786147](https://github.com/Tim-Gurke/AutarPie/actions/runs/46905786147)
+sind bestanden. GitHub dokumentiert 411 JavaScript-Tests,
+1236 Integrationsprüfungen und 16 Android-Oberflächenprüfungen.
+Der öffentliche Download stimmt mit der APK mit Original-Updatesignatur
+überein. SHA-256 `771e73e348c2fd381b8960e4f379ae72c1b03c389faef5aa7ab52d92dcabe6b0`.
+Veröffentlicht sind 3.2.5, 3.2.4 und 3.2.3. Der Praxistest am G5, S20 und S10
+steht aus. [Änderungen und Updateweg](changes-3.2.5.md).
 
 **Leitsatz für die Rückschau: „Was war, war.“** Historische Tages- und
 Wochenergebnisse werden einmal berechnet, auf dem G5 gespeichert und auf
@@ -39,7 +46,7 @@ wird dort aus denselben Grundlagen wie in der laufenden Ertragskachel
 ermittelt. Die gespeicherten Tagesdaten des festen Reglers sind bereits
 direkt verfügbar.
 
-Der vorbereitete Quellstand übernimmt den vorhandenen Mobilertrag aus
+3.2.5 übernimmt den vorhandenen Mobilertrag aus
 der Tagesauswertung bei Sonnenuntergang oder zum Tagesende samt Abdeckung
 und erfassten Zeiträumen. Das Anzeigehandy oder Einzelgerät liest für die
 Rückschau sein lokales Archiv. Fehlende Tage kann es im Hintergrund
@@ -56,9 +63,9 @@ Schätzung kennzeichnet enthaltene Tages-Teilwerte.
 
 | Bereich | Befund und Stand |
 |---|---|
-| Aktives Dashboard | Zwei Aktualisierungspfade zeichneten im normalen Poll dasselbe Dashboard. Im Vorbereitungsstand läuft die reguläre Aktualisierung einmal. Energie-Kacheln teilen bereits eine Flow-Antwort bei übereinstimmendem Abfragefenster. Zeitraumgrenzen bleiben bei unterschiedlichen Auswertungen relevant. |
+| Aktives Dashboard | Zwei Aktualisierungspfade zeichneten im normalen Poll dasselbe Dashboard. In 3.2.5 läuft die reguläre Aktualisierung einmal. Energie-Kacheln teilen bereits eine Flow-Antwort bei übereinstimmendem Abfragefenster. Zeitraumgrenzen bleiben bei unterschiedlichen Auswertungen relevant. |
 | Solar und Wetter | Der Soll- und Lernstand wird bereits gespeichert. Die neue Rückschau ergänzt vorhandene Tagesbalken ohne erneute Solarprognose. Der Abruf der Ladebegrenzungsdetails kann weiterhin eine eigene Archivabfrage auslösen. Er ist ein eigener Prüffall für die nächste Optimierung. |
-| Gas und Wasser | Gespeicherte Lernfaktoren werden gemeinsam für Bestand und Prognose verwendet. Im Vorbereitungsstand lösen reine Darstellungsänderungen keine erneute Bedarfsauswertung aus. Zeitabhängige Vorräte werden weiterhin fortgeschrieben. |
+| Gas und Wasser | Gespeicherte Lernfaktoren werden gemeinsam für Bestand und Prognose verwendet. In 3.2.5 lösen reine Darstellungsänderungen keine erneute Bedarfsauswertung aus. Zeitabhängige Vorräte werden weiterhin fortgeschrieben. |
 | Roller und 608PD | Die Journale nutzen zeitlich und nach Gerät abgegrenzte Verlaufsabfragen. Abgeschlossene Ergebnisse können im lokalen Ergebnis-Cache vorliegen. Eine eigene Prüfung bleibt, ob bei Wiederaufruf alter Vorgänge vermeidbare Abgleiche vor dem Cache-Treffer stattfinden. Das Roller-Lernmodell benötigt weiterhin andere Eingaben als ein einzelner Journalwert. |
 | Anlagenverbund | 3.2.5 speichert Tageswerte, Wochenwerte und ursprüngliche Soll-Prognosen auf der Zentrale und spiegelt sie lokal bei den Anzeigen. Die Zentrale koordiniert Einzelauswertung und Nachprüffrist. |
 
