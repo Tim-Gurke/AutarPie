@@ -200,7 +200,7 @@
    requestMobileArchive();
    return;
   }
-  if(now<archiveFillAfter||app.snapshot.archiveBusy||lan?.role==='viewer'&&!lan.connected||app.dashboard.detail?.active||!$('modal').hidden)return;
+  if(now<archiveFillAfter||app.snapshot.archiveBusy||lan?.role==='viewer'&&!lan.connected||app.dashboard.detail?.active||app.initialHistoryPending?.()||!$('modal').hidden)return;
   const weather=app.snapshot.weather||{},sunset=weather.days?.find(day=>day.day===today)?.sunset;
   const activeToday=C.finite(sunset)&&sunset<=now;
   const shift=window.WattWeatherHistory.shiftDay;
@@ -294,7 +294,7 @@
    const expected=key==='expected';
    const days=expected||row.paired?row.paired:row.measured,projected=!!row.weekValues&&days>0&&days<7;
    return solarBar(key,expected?'Soll':'Ist',row[key]??(!expected?row.measuredTotal:null),max,'Wh',projected,
-    (expected?'Damals prognostizierter Solarertrag':'Gemessener Solarertrag')+(projected?' · aus '+days+'/7 Tagen hochgerechnet':''));
+    (expected?'Damals prognostizierter Solarertrag':'Gemessener Solarertrag')+(projected?' · aus '+days+'/7 Tagen hochgerechnet':''),false,!expected&&row.fixedPartial);
   }).join('')+'</span>';
  }
  function currentWeatherDay(){
@@ -367,7 +367,9 @@
   const regulator=(app.snapshot.devices||[]).find(device=>device.kind==='solar')?.mac;
   const row=archive.find(row=>row.device===regulator)||archive.find(row=>!row.device);
   const archived=archivedMobile.get(d.day),yieldWh=archived?.fixedWh??row?.['Yield(Wh)'];
-  const yieldSource=C.finite(archived?.fixedWh)&&archived.fixedSource!=='regulator'?'Aufzeichnung der Zentrale':'Regler-Tagesarchiv';
+  const yieldSource=C.finite(archived?.fixedWh)&&archived.fixedSource!=='regulator'
+   ?(app.snapshot.lan?.role==='viewer'?'Aufzeichnung der Zentrale':'Eigene Aufzeichnung')+(archived.fixedCoveredMillis<archived.fixedPeriodMillis?' · Teilwert':'')
+   :'Regler-Tagesarchiv';
   let point=null,pending=false;
   if(C.finite(d.sunset)&&app.native?.requestSunsetSoc){
    const key=d.sunset+':'+(app.snapshot.devices||[]).filter(v=>v.kind==='shunt').map(v=>v.mac).join('|'),revision=app.snapshot.historyRevision,now=Date.now();let cached=pastCache.get(key);

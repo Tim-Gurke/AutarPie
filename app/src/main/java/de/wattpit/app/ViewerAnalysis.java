@@ -204,7 +204,7 @@ final class ViewerAnalysis {
         for(String key:new String[]{"solar","consumption","balance","mobile"})if(result.optJSONObject(key)!=null){JSONObject part=result.getJSONObject(key).put("analysis",state);if(changed)part.put("stale",true);else part.remove("stale");}return result;
     }
     synchronized JSONObject query(String method,JSONArray args,Consumer<String> progress)throws Exception{
-        this.progress=progress;operationArgs=args;learningOperation=method.equals("mobileDay");operationDemand=lan.displayDemand();operationFocus=lan.displayFocus();downloadedRows=downloadedBlocks=0;beginTiming(method);
+        this.progress=progress;operationArgs=args;learningOperation=false;operationFocus=lan.displayFocus();downloadedRows=downloadedBlocks=0;beginTiming(method);
         try{
             long from=args.getLong(0),to=args.getLong(1),now=System.currentTimeMillis();
             if(from<0||to<=from||to-from>(method.equals("dailyEnergy")?32L:366L)*86400000||(!method.equals("dailyEnergy")&&to>now+86400000))throw new IOException("Ungültiger Zeitraum.");

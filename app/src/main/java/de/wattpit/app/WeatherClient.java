@@ -163,34 +163,42 @@ final class WeatherClient {
             JSONObject previous=new JSONObject(repository.prefs.getString("weatherTrend","{}"));long now=System.currentTimeMillis();
             JSONObject p=new JSONObject(place),equipment=repository.equipment();
             JSONObject setup=SolarPlanning.checked(new JSONObject(repository.prefs.getString("solar-setup-v1","{}")),equipment);
-            java.util.Set<String> geometries=new java.util.TreeSet<>();
-            JSONArray groups=equipment.getJSONArray("groups");
-            for(int i=0;i<groups.length();i++){
-                JSONObject group=groups.getJSONObject(i),config=setup.getJSONObject("groups").getJSONObject(group.getString("id"));
-                String geometry=SolarPlanning.geometry(group,config);
-                if(geometry!=null&&config.optBoolean("active"))geometries.add(geometry);
-            }
+            java.util.Set<String> geometries=trendGeometries(equipment,setup);
             String signature=geometries.toString();
             if(place.equals(previous.optString("placeKey"))&&signature.equals(previous.optString("geometrySignature"))&&
                 now-previous.optLong("updated")<(previous.optBoolean("solarPartial")?15*60000L:24*3600000L))return;
+            JSONObject trend=downloadTrend(p,place,geometries,now);
+            if(place.equals(repository.prefs.getString("weatherPlace","")))repository.prefs.edit()
+                .putString("weatherTrend",trend.toString()).remove("weatherTrendError").apply();
+        }catch(Exception e){repository.prefs.edit().putString("weatherTrendError","Langfristtrend konnte nicht geladen werden. Letzten Datenstand prüfen.").apply();}finally{TREND_BUSY.set(false);}});
+    }
+
+    static java.util.Set<String> trendGeometries(JSONObject equipment,JSONObject setup)throws JSONException{
+        java.util.Set<String> geometries=new java.util.TreeSet<>();
+        JSONArray groups=equipment.getJSONArray("groups");
+        for(int i=0;i<groups.length();i++){
+            JSONObject group=groups.getJSONObject(i),config=setup.getJSONObject("groups").getJSONObject(group.getString("id"));
+            String geometry=SolarPlanning.geometry(group,config);
+            if(geometry!=null&&config.optBoolean("active"))geometries.add(geometry);
+        }
+        return geometries;
+    }
+
+    static JSONObject downloadTrend(JSONObject p,String place,java.util.Set<String> geometries,long now)throws Exception{
             String base="https://seasonal-api.open-meteo.com/v1/seasonal?latitude="+p.getDouble("latitude")+"&longitude="+p.getDouble("longitude")+"&forecast_days=46&models=ecmwf_ec46_ensemble_mean&timezone=auto";
             JSONObject data=get(base+"&daily=temperature_2m_mean,precipitation_sum,shortwave_radiation_sum,cloud_cover_mean,sunshine_duration");
             if(data.optJSONObject("daily")==null||data.getJSONObject("daily").optJSONArray("time")==null)throw new IOException("Trenddaten fehlen.");
             JSONArray solar=new JSONArray();
             for(String geometry:geometries){
-                if(!place.equals(repository.prefs.getString("weatherPlace","")))return;
                 try{
                     String[] angles=geometry.split(":");
                     JSONObject series=get(base+"&timeformat=unixtime&temporal_resolution=hourly&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1]).getJSONObject("hourly");
                     solar.put(compactTrendSeries(geometry,series));
                 }catch(Exception unavailable){/* Ordinary trend weather remains usable. */}
             }
-            JSONObject trend=new JSONObject().put("updated",now).put("placeKey",place).put("place",p)
+            return new JSONObject().put("updated",now).put("placeKey",place).put("place",p)
                 .put("source","Open-Meteo · ECMWF EC46").put("data",data).put("solar",solar)
-                .put("geometrySignature",signature).put("solarPartial",solar.length()<geometries.size());
-            if(place.equals(repository.prefs.getString("weatherPlace","")))repository.prefs.edit()
-                .putString("weatherTrend",trend.toString()).remove("weatherTrendError").apply();
-        }catch(Exception e){repository.prefs.edit().putString("weatherTrendError","Langfristtrend konnte nicht geladen werden. Letzten Datenstand prüfen.").apply();}finally{TREND_BUSY.set(false);}});
+                .put("geometrySignature",geometries.toString()).put("solarPartial",solar.length()<geometries.size());
     }
     static JSONObject compactTrendSeries(String geometry,JSONObject hourly)throws Exception{
         JSONArray times=hourly.getJSONArray("time"),values=hourly.getJSONArray("global_tilted_irradiance"),clean=new JSONArray();

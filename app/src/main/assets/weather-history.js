@@ -90,9 +90,9 @@
     }
     const compare=day=>{
       const mobile=mobileByDay.get(day);
-      const actual=sharedDays.get(day)?.fixedWh??measured.get(day)??null;
+      const shared=sharedDays.get(day),actual=shared?.fixedWh??measured.get(day)??null;
       return {
-        day,weather:weatherByDay.get(day)||{day},actual,
+        day,weather:weatherByDay.get(day)||{day},actual,fixedPartial:finite(shared?.fixedWh)&&shared.fixedCoveredMillis<shared.fixedPeriodMillis,
         mobile:mobile?.mobileWh??null,mobilePartial:mobile?.mobileCoveredMillis<mobile?.mobilePeriodMillis,
         expected:weightedForecast(byTarget.get(day),day).wh
       };

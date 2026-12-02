@@ -475,7 +475,11 @@ public final class DisplayActivity extends Activity {
         @JavascriptInterface public String workspace(){return repository.prefs.getString(AutarPieConfig.WORKSPACE,"{}");}
         @JavascriptInterface public String appearance(){return repository.prefs.getString(AutarPieConfig.APPEARANCE,"{}");}
         @JavascriptInterface public String saveWorkspace(String json){try{JSONObject workspace=AutarPieConfig.workspace(json);SharedPreferences.Editor editor=repository.prefs.edit().putString(AutarPieConfig.WORKSPACE,workspace.toString());JSONArray pages=workspace.getJSONArray("pages");for(int i=0;i<pages.length();i++){JSONObject p=pages.getJSONObject(i);if(p.optString("id").equals("overview")&&p.optJSONObject("board")!=null)editor.putString("dashboard-v1",p.getJSONObject("board").toString());}return editor.commit()?"":"Dashboards konnten nicht gespeichert werden.";}catch(Exception e){return Repository.safeError(e);}}
-        @JavascriptInterface public String requestWeatherTrend(){return localControl("requestWeatherTrend",new JSONArray());}
+        @JavascriptInterface public String requestWeatherTrend(){
+            if(!lan.sharedWeatherSupported())return localControl("requestWeatherTrend",new JSONArray());
+            weatherExchange.execute(()->{try{lan.relayWeatherTrend();}catch(Exception ignored){}});
+            return "";
+        }
         @JavascriptInterface public String saveAppearance(String json){return localControl("saveAppearance",new JSONArray().put(json));}
         @JavascriptInterface public void chooseChargerCapture(){runOnUiThread(()->{try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),IMPORT_CHARGER);}catch(Exception e){error(e);}});}
         @JavascriptInterface public void chooseChargerCaptureFor(String mac){pendingChargerMac=mac==null?"":mac.toUpperCase(Locale.ROOT);chooseChargerCapture();}
@@ -652,7 +656,13 @@ public final class DisplayActivity extends Activity {
                         if(owner==lan.identity())call("onMobileArchive",claim.put("id",id));
                         return;
                     }
-                    if(shared&&WeatherRelay.online(DisplayActivity.this))try{lan.relayHistoricalWeather(date);}catch(Exception ignored){}
+                    if(shared&&WeatherRelay.online(DisplayActivity.this)){
+                        boolean covered=false;
+                        try{covered=lan.relayHistoricalWeather(date);}catch(Exception ignored){}
+                        if(!covered&&midnight+2L*86400000<=System.currentTimeMillis()&&!claim.optBoolean("refresh")){
+                            call("onMobileArchive",new JSONObject().put("id",id).put("retryAt",System.currentTimeMillis()+900000));return;
+                        }
+                    }
                     if(owner!=lan.identity()||viewer!=lan.viewer()||!foreground||detailFocus){mobileArchiveFailure(id,owner);return;}
                     boolean retry=claim.optBoolean("refresh");
                     JSONObject row=viewer?lan.query("mobileDay",new JSONArray().put(from).put(until).put(retry)):solarPlanning.completeMobileDay(from,until,retry);

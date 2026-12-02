@@ -369,7 +369,18 @@ final class LanSync {
         if(need.getJSONArray("tasks").length()==0)return true;
         if(!WeatherRelay.online(context))return false;
         JSONObject weather=WeatherRelay.downloadHistory(need);
-        return weatherArchiveCommand("weatherRelayHistory",new JSONArray().put(weather)).optBoolean("accepted");
+        return weatherArchiveCommand("weatherRelayHistory",new JSONArray().put(weather)).optBoolean("covered");
+    }
+
+    void relayWeatherTrend()throws Exception{
+        if(!sharedWeatherSupported()||!WeatherRelay.online(context))return;
+        JSONObject state=weatherArchiveCommand("weatherRelayTrendState",new JSONArray()),place=state.getJSONObject("place");
+        if(state.optBoolean("fresh")||!place.has("latitude"))return;
+        JSONArray values=state.getJSONArray("geometries");Set<String> geometries=new TreeSet<>();
+        for(int i=0;i<values.length();i++)geometries.add(values.getString(i));
+        Object plant=identity();
+        JSONObject trend=WeatherClient.downloadTrend(place,place.toString(),geometries,System.currentTimeMillis());
+        if(plant==identity()&&weatherArchiveCommand("weatherRelayTrend",new JSONArray().put(trend)).optBoolean("accepted"))refresh();
     }
 
     JSONObject weatherArchiveCommand(String method,JSONArray args)throws Exception{
@@ -549,6 +560,8 @@ final class LanSync {
                     return SharedWeatherArchive.week(db,owner,args.getJSONObject(1));
                 case "weatherRelayState":return WeatherRelay.state(repository);
                 case "weatherRelayForecast":return WeatherRelay.acceptForecast(repository,planning,args.getJSONObject(1));
+                case "weatherRelayTrendState":return WeatherRelay.trendState(repository);
+                case "weatherRelayTrend":return WeatherRelay.acceptTrend(repository,args.getJSONObject(1));
                 case "weatherRelayNeed":return WeatherRelay.need(planning,args.getString(1));
                 case "weatherRelayHistory":return WeatherRelay.acceptHistory(planning,args.getJSONObject(1));
             }

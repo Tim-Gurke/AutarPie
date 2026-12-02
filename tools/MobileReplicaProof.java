@@ -32,8 +32,22 @@ public final class MobileReplicaProof {
     }
 
     private static void weatherArchive(LanSync one,LanSync two,LanSync host)throws Exception{
+        Method refresh=LanSync.class.getDeclaredMethod("refresh");refresh.setAccessible(true);
+        refresh.invoke(one);refresh.invoke(two);
         Field planningField=LanSync.class.getDeclaredField("planning");planningField.setAccessible(true);
         SolarPlanning plan=(SolarPlanning)planningField.get(host);
+        JSONObject relay=one.weatherArchiveCommand("weatherRelayState",new JSONArray()),place=relay.getJSONObject("place");
+        long changed=System.currentTimeMillis();
+        JSONObject packet=new JSONObject().put("version",5).put("updated",changed).put("place",place)
+            .put("signature",relay.getString("signature")).put("days",new JSONArray()).put("hours",new JSONArray()).put("solar",new JSONArray());
+        if(!one.weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(packet)).optBoolean("accepted"))
+            throw new AssertionError("The collector must accept a weather packet for its own configuration");
+        if(one.weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(new JSONObject(packet.toString()).put("signature","wrong"))).optBoolean("accepted"))
+            throw new AssertionError("A different setup may not overwrite the collector's weather");
+        refresh.invoke(two);
+        if(new JSONObject(two.snapshot()).getJSONObject("weather").optLong("updated")!=changed)
+            throw new AssertionError("The offline display should see the relayed weather without a web request");
+        System.out.println("PASS current weather packet gets committed by the collector and appears on the other display");
         ZoneId zone=plan.weatherZone();
         LocalDate today=LocalDate.now(zone),day=today.minusDays(31);
         String date=day.toString();
