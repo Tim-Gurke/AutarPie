@@ -2,20 +2,24 @@
 
 ## Roller-Ladestand nach dem Abstellen übernehmen
 
-**Vorgemerkt am 02.12.2026.** Tim schaltet am Container zuerst den
-BMS-Lastausgang aus, beendet dann die ScootPit-Bereitschaft und geht zum
-Wohnwagen. Auf dem S20 laufen ScootPit und AutarPie. AutarPie auf dem S20
-soll den letzten Roller-Ladestand schon vor Ort anzeigen und ihn beim nächsten
-WLAN-Kontakt automatisch an das G5 weitergeben.
+**Bestätigte Anforderung vom 02.12.2026.** Tim stellt den Roller in einem
+Stahlblechcontainer ab. Das Roller-BMS ist per Bluetooth nur auf kurze
+Distanz erreichbar. Tim schaltet am Container den BMS-Lastausgang aus,
+beendet dann die ScootPit-Bereitschaft und geht zum Wohnwagen. AutarPie
+auf dem S20 soll den letzten Roller-Ladestand lokal übernehmen und bei
+späterem WLAN-Kontakt automatisch an das G5 weitergeben.
 
 **Geprüfter Stand:** ScootPit gibt derzeit nur frische BMS-Daten weiter und
 leert beim Ende der Bereitschaft den Live-Puffer. AutarPie hält den zuletzt
 bereits empfangenen Wert vor. Auf dem S20 im Anzeigemodus fehlt die lokale
 Übernahme des gespeicherten Ladestands mit anschließender Zustellung ans G5.
 
-ScootPit sichert den jüngsten gültigen BMS-Ladestand pro Roller vor dem Leeren
-des Live-Puffers, möglichst nach bestätigtem Abschalten des Lastausgangs,
-sofern danach noch eine Messung eintrifft. ScootPit übergibt den Stand auf
+ScootPit hält den jüngsten gültigen BMS-Ladestand pro Roller aus der noch
+bestehenden Verbindung fest. Beim Ausschalten der Bereitschaft oder bei
+abreißendem Bluetooth sichert es diesen Wert vor dem Leeren des Puffers.
+Trifft nach dem Abschalten des Lastausgangs noch ein neuer Messwert ein,
+hat dieser Vorrang. Bei einem sofortigen Funkabbruch gilt die letzte tatsächlich
+empfangene Messung mit ihrer ursprünglichen Uhrzeit. ScootPit übergibt den Stand auf
 demselben S20 aktiv an die lokale App-Schnittstelle von AutarPie, auch wenn
 dessen Anzeige geschlossen ist. AutarPie speichert ursprüngliche Messzeit
 und Herkunft sofort. Ausstehende lokale Übergaben bleiben bei ScootPit
@@ -33,8 +37,10 @@ Prüffall für das Sammelupdate: Roller am Container fern vom G5 abschalten,
 während AutarPie auf dem S20 im Hintergrund ist, und ScootPit-Bereitschaft
 beenden. Auch nach Bildschirm-Aus und WLAN-Rückkehr mit geschlossener
 AutarPie-Anzeige soll das S10 den neuen Stand mit ursprünglicher Messzeit
-erhalten. Zusätzlicher Prüffall mit Neustart vor der Rückkehr. Wiederholte
-Zustellung ist folgenlos. Ein bereits neuerer Stand hat Vorrang.
+erhalten. Zusätzlich Bluetooth direkt beim Abstellen unterbrechen und vor
+dem Wiederkontakt zum G5 neu starten. Der letzte empfangene Wert bleibt
+übertragbar. Wiederholte Zustellung ist folgenlos. Ein bereits neuerer Stand
+hat Vorrang.
 
 ## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
 
