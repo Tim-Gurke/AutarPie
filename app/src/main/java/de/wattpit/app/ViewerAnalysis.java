@@ -184,7 +184,7 @@ final class ViewerAnalysis {
     }
     private static long support(long from){return Math.max(0,from/86400000L*86400000L-4L*86400000-EnergyIntegral.LOOKAROUND);}
     private void prepare(long from,long to)throws Exception{
-        requireProtocol();boolean modelled=operation.startsWith("energy")||operation.equals("dailyEnergy")||operation.equals("dashboardHistory")&&operationArgs!=null&&operationArgs.optString(2).equals("mobileSolarPower")||operation.equals("history")&&operationArgs!=null&&Arrays.asList("mobileSolarPower","mobileSolarEnergy","consumptionEnergy","flowSolarEnergy","flowBalanceEnergy").contains(operationArgs.optString(2));
+        requireProtocol();boolean modelled=operation.startsWith("energy")||operation.equals("dailyEnergy")||operation.equals("mobileDay")||operation.equals("dashboardHistory")&&operationArgs!=null&&operationArgs.optString(2).equals("mobileSolarPower")||operation.equals("history")&&operationArgs!=null&&Arrays.asList("mobileSolarPower","mobileSolarEnergy","consumptionEnergy","flowSolarEnergy","flowBalanceEnergy").contains(operationArgs.optString(2));
         long a=modelled?support(from):Math.max(0,from-EnergyIntegral.LOOKAROUND),b=Math.min(System.currentTimeMillis()+86400000,to+EnergyIntegral.LOOKAROUND);
         // Establish the database identity before installing model inputs.
         JSONObject head=get("analysisManifest",new JSONArray().put(a).put(Math.min(b,a+86400000)));
@@ -209,6 +209,7 @@ final class ViewerAnalysis {
             long from=args.getLong(0),to=args.getLong(1),now=System.currentTimeMillis();
             if(from<0||to<=from||to-from>(method.equals("dailyEnergy")?32L:366L)*86400000||(!method.equals("dailyEnergy")&&to>now+86400000))throw new IOException("Ungültiger Zeitraum.");
             prepare(from,Math.max(from+1,Math.min(to,now)));priority();
+            if(method.equals("mobileDay")){JSONObject result=stamp(planning.completeMobileDay(from,to));completed=true;return result;}
             String cacheKey=method+":"+args,token=AnalysisResultCache.token(repo,planning,ledger,support(from),to);
             if(method.equals("dailyEnergy"))token+=":"+SolarPlanning.DAILY_ENERGY_CACHE_VERSION;
             JSONObject retained=results.read(cacheKey,token);

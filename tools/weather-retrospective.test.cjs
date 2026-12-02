@@ -64,8 +64,9 @@ test('ISO archive weeks compare matched days and report overlap across the year 
  assert.equal(result.days[0].mobile,0);
  assert.equal(result.days[0].expected,null);
  const [week]=result.weeks;
- assert.equal(week.mobile,75);assert.equal(week.mobileDays,2);assert.equal(week.mobilePartial,true);
- assert.deepEqual([week.year,week.week,week.overlap,week.expected,week.actual,week.measuredTotal,week.paired],[2026,53,3,100,200,250,1]);
+ assert.equal(week.mobile,262.5);assert.equal(week.mobileDays,2);assert.equal(week.mobilePartial,true);
+ assert.deepEqual([week.year,week.week,week.overlap,week.expected,week.actual,week.measuredTotal,week.paired],[2026,53,3,700,1400,250/3*7,1]);
+ assert.equal(week.weekValues.measured.total,250);
 });
 
 test('a week with only mobile history retains its partial yield and has no invented fixed values',()=>{
@@ -73,5 +74,11 @@ test('a week with only mobile history retains its partial yield and has no inven
  const {forecastWeeks}=require('../app/src/main/assets/update-core.js');
  const mobile=new Map([['2026-12-30',{mobileWh:50,mobileCoveredMillis:2*H,mobilePeriodMillis:24*H}]]);
  const {weeks}=retrospective('2027-01-15',[],[],null,[],forecastWeeks,mobile);
- assert.deepEqual([weeks.length,weeks[0].mobile,weeks[0].mobilePartial,weeks[0].measuredTotal,weeks[0].expected],[1,50,true,null,null]);
+ assert.deepEqual([weeks.length,weeks[0].mobile,weeks[0].mobilePartial,weeks[0].measuredTotal,weeks[0].expected],[1,350,true,null,null]);
+});
+
+test('weekly estimates divide by six when one day is missing and retain known zero days',()=>{
+ const {weekEstimate}=require('../app/src/main/assets/weather-history.js');
+ assert.deepEqual(weekEstimate([0,60,90,null,120,150,180]),{days:6,total:600,mean:100,week:700});
+ assert.deepEqual(weekEstimate([null,undefined]),{days:0,total:null,mean:null,week:null});
 });

@@ -259,7 +259,7 @@ final class LanSync {
         return query(method,args,null);
     }
     JSONObject query(String method,JSONArray args,Consumer<String> progress)throws Exception{
-        if(Arrays.asList("forecastLimits","chargerJournal","rollerEnergy","loadHistory","history","dashboardHistory","energyHistoryWindow","energyHistory","dailyEnergy").contains(method)){analysisPending=true;try{JSONObject result=analysis().query(method,args,progress);analysisAt=result.getJSONObject("analysis").optLong("at");return result;}finally{analysisPending=false;}}
+        if(Arrays.asList("forecastLimits","chargerJournal","rollerEnergy","loadHistory","history","dashboardHistory","energyHistoryWindow","energyHistory","dailyEnergy","mobileDay").contains(method)){analysisPending=true;try{JSONObject result=analysis().query(method,args,progress);analysisAt=result.getJSONObject("analysis").optLong("at");return result;}finally{analysisPending=false;}}
         return queryInput(method,args);
     }
     boolean analysisBatch(){return remote.optInt("analysisBatch")==1;}
@@ -284,6 +284,12 @@ final class LanSync {
         return result==null?null:result.put("analysis",new JSONObject().put("plant",config.optString("id")).put("epoch",epoch).put("local",true));
     }
     JSONObject analysisDiagnostics()throws Exception{return analysis().diagnostics();}
+    JSONArray savedMobileDays()throws Exception{
+        ViewerAnalysis replica=analysis();
+        String epoch=remote.optString("analysisEpoch");
+        return epoch.isEmpty()||!epoch.equals(replica.repo.prefs.getString("analysis.epoch",""))
+            ?new JSONArray():replica.planning.savedMobileDays();
+    }
     void rebuildLearningHistory()throws Exception{analysis().rebuildHistory();}
     boolean exportAnalysisDiagnostics(java.io.OutputStream output)throws Exception{Object owner=identity();boolean complete=analysis().exportDiagnostics(output);if(owner!=identity())throw new IOException("Anlage wurde gewechselt. Bitte Diagnose erneut exportieren.");return complete;}
     JSONObject queryInput(String method,JSONArray args)throws Exception{

@@ -67,6 +67,12 @@
     return {wh:weight?forecasts.reduce((sum,row)=>sum+row.weight*row.wh,0)/weight:null,forecasts};
   }
   const shiftDay=(day,count)=>new Date(dayTime(day)+count*DAY).toISOString().slice(0,10);
+  function weekEstimate(values){
+    const available=values.filter(finite);
+    if(!available.length)return {days:0,total:null,mean:null,week:null};
+    const total=available.reduce((sum,value)=>sum+value,0),mean=total/available.length;
+    return {days:available.length,total,mean,week:mean*7};
+  }
   function retrospective(today,weather,archive,regulator,forecasts,weekGroups,mobileByDay=new Map()){
     const first=shiftDay(today,-14);
     const weatherByDay=new Map(weather.map(row=>[row.day,row]));
@@ -97,13 +103,15 @@
       const measuredRows=rows.filter(row=>finite(row.actual));
       const paired=measuredRows.filter(row=>finite(row.expected));
       const modelled=rows.filter(row=>finite(row.mobile));
-      const total=(rows,key)=>rows.length?rows.reduce((sum,row)=>sum+row[key],0):null;
+      const estimate=(rows,key)=>weekEstimate(rows.map(row=>row[key]));
+      const expected=estimate(paired,'expected'),actual=estimate(paired,'actual'),measured=estimate(measuredRows,'actual'),mobile=estimate(modelled,'mobile');
       return {...week,overlap:rows.filter(row=>row.day>=first).length,
-        paired:paired.length,measured:measuredRows.length,mobileDays:modelled.length,mobile:total(modelled,'mobile'),
-        mobilePartial:modelled.length>0&&(modelled.length<rows.length||modelled.some(row=>row.mobilePartial)),
-        expected:total(paired,'expected'),actual:total(paired,'actual'),measuredTotal:total(measuredRows,'actual')};
+        paired:paired.length,measured:measured.days,mobileDays:mobile.days,mobile:mobile.week,
+        mobilePartial:modelled.length>0&&(mobile.days<7||modelled.some(row=>row.mobilePartial)),
+        expected:expected.week,actual:actual.week,measuredTotal:measured.week,
+        weekValues:{expected,actual,measured,mobile}};
     });
     return {days,weeks};
   }
-  return {coverage,retainForecasts,weightedForecast,retrospective,shiftDay};
+  return {coverage,retainForecasts,weightedForecast,retrospective,shiftDay,weekEstimate};
 });

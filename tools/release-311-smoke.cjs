@@ -7,10 +7,16 @@ function weatherFixture(){
  const save=WattPit.saveWorkspace;WattPit.saveWorkspace=json=>{const error=save(json);if(!error)localStorage.setItem('weather-test-workspace',json);return error;};
  const original=WattPit.snapshot;WattPit.appVersion=()=>'3.0.12';WattPit.snapshot=()=>{const s=JSON.parse(original()),day=86400000,noon=new Date();noon.setUTCHours(12,0,0,0);s.settings.weatherPlace={name:'Beispielort',latitude:0,longitude:0};s.weather={timezone:'UTC',updated:Date.now(),place:s.settings.weatherPlace,days:Array.from({length:19},(_,i)=>{const date=new Date(+noon+(i-3)*day);return {day:date.toISOString().slice(0,10),hours:i===2?null:i%3===0?8:4,code:[0,2,61][i%3],sunrise:+date-5*3600000,sunset:+date+4*3600000};})};s.solarDaily=s.weather.days.slice(0,3).map((d,i)=>({day:d.day,'Yield(Wh)':300+i*50}));return JSON.stringify(s);};
  WattPit.requestSunsetSoc=(at,id)=>setTimeout(()=>onSolarSunsetSoc({id,point:{t:at,soc:52}}),30);
- WattPit.dailyEnergy=()=>{
+ const archived=()=>{
   const day=new Date(Date.now()-86400000).toISOString().slice(0,10),from=Date.parse(day+'T11:00:00Z');
-  return JSON.stringify({days:[{day,mobileWh:50,mobileCoveredMillis:7200000,mobilePeriodMillis:86400000,mobilePeriods:[{from,to:from+7200000}]}]});
+  return {day,mobileWh:50,mobileCoveredMillis:7200000,mobilePeriodMillis:86400000,mobilePeriods:[{from,to:from+7200000}]};
  };
+ window.weatherMobileRequests=[];
+ WattPit.requestMobileArchive=(id,day)=>{
+  window.weatherMobileRequests.push(day);
+  setTimeout(()=>onMobileArchive(day?{id,error:true}:{id,days:[archived()]}),10);
+ };
+ WattPit.dailyEnergy=()=>{throw new Error('weather reads the archive instead of requesting raw daily history');};
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.WATTPIT_CHROMIUM?{executablePath:process.env.WATTPIT_CHROMIUM}:{})}),page=await browser.newPage({viewport:{width:412,height:915},locale:'de-DE',timezoneId:'UTC'}),errors=[],out=path.resolve(process.env.WATTPIT_SCREENSHOT_DIR||'app/build/reports/autarpie-ui');fs.mkdirSync(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
@@ -25,9 +31,12 @@ function weatherFixture(){
   assert.deepEqual(await page.locator('[data-solar-day="0"] .solar-bars b').allTextContents(),['Solar','Mobil','Akku']);
   const yesterday=page.locator('[data-weather-history]').last();
   assert.deepEqual(await yesterday.locator('.solar-bars b').allTextContents(),['Soll','Ist','Mobil']);
+  await wait(page,()=>document.querySelector('[data-weather-history]:has(+ [data-solar-day="0"]) .solar-scale-mobile em')?.textContent.includes('50 Wh'));
+  const requests=await page.evaluate(()=>weatherMobileRequests.filter(Boolean));
   await yesterday.evaluate(e=>e.click());
   assert.match(await page.locator('#modalBody').textContent(),/50 Wh.*Teilwert.*2 h von 24 h/);
   assert.match(await page.locator('#modalBody').textContent(),/11:00–13:00/);
+  assert.deepEqual(await page.evaluate(()=>weatherMobileRequests.filter(Boolean)),requests,'opening a stored day does not trigger a new mobile calculation');
   await close();
   await page.locator('[data-solar-day="0"]').click();assert.equal(await page.locator('#modalTitle').textContent(),'Solarvorschau','one ordinary tap still opens the selected day immediately');
   await page.locator('[data-weather-editor]').click();assert.equal(await page.locator('#modalTitle').textContent(),'Wetterkachel anpassen');await page.locator('#weatherColors>summary').click();

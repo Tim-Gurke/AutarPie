@@ -21,7 +21,10 @@ final class MobileDisplayProof {
             JSONObject eq=Repository.checkedEquipment(new JSONObject().put("version",1).put("groups",new JSONArray().put(fixed).put(mobile))),setup=SolarPlanning.checked(new JSONObject(),eq);
             for(String id:new String[]{"roof","case"})setup.getJSONObject("groups").getJSONObject(id).put("active",true).put("shade",new JSONArray("[0,0,0]"));
             JSONObject place=new JSONObject("{\"name\":\"Public test site\",\"latitude\":52.5,\"longitude\":13.4}");
-            JSONObject weather=new JSONObject().put("timezone","UTC").put("place",place).put("solar",new JSONArray().put(new JSONObject().put("geometry","0:0").put("values",new JSONArray().put(new JSONObject().put("t",end).put("v",1000)))));
+            String calendarDay=Instant.ofEpochMilli(start).atZone(ZoneOffset.UTC).toLocalDate().toString();
+            JSONObject weather=new JSONObject().put("timezone","UTC").put("place",place)
+                .put("days",new JSONArray().put(new JSONObject().put("day",calendarDay).put("sunrise",start).put("sunset",end)))
+                .put("solar",new JSONArray().put(new JSONObject().put("geometry","0:0").put("values",new JSONArray().put(new JSONObject().put("t",end).put("v",1000)))));
             repo.prefs.edit().putString("equipment-v1",eq.toString()).putString("solar-setup-v1",setup.toString()).putString("weatherPlace",place.toString()).putString("weatherCache",weather.toString()).commit();
             SQLiteDatabase db=p.getWritableDatabase();db.execSQL("DELETE FROM contexts");db.execSQL("DELETE FROM display_contexts");db.execSQL("DELETE FROM model_weather");String source=RollerLedger.source(repo.prefs);
             JSONObject snapshot=new JSONObject().put("equipment",eq).put("setup",setup).put("place",place);
@@ -43,9 +46,14 @@ final class MobileDisplayProof {
             check(Math.abs(partial.getDouble("mobileWh")-30)<1e-8&&partial.getLong("mobileCoveredMillis")==H
                 &&partial.getLong("mobilePeriodMillis")==3*H/2&&period.getLong("from")==start&&period.getLong("to")==start+H/2,
                 "weather retrospective retains a partial 30 Wh estimate, its modelled interval, and the known duration");
+            JSONObject archived=p.savedMobileDays().getJSONObject(0);
+            check(archived.getString("day").equals(calendarDay)&&Math.abs(archived.getDouble("mobileWh")-30)<1e-8
+                &&archived.getLong("mobileCoveredMillis")==H,"the displayed sunset total is archived directly, including the known off interval");
             repo.prefs.edit().putString("weatherCache","{}").putString("weatherPlace","{\"latitude\":48,\"longitude\":8}").commit();
             check(Math.abs(flow(observer,p,start,end,start,end,"all").getJSONObject("mobile").getJSONObject("summary").getDouble("last")-30)<1e-8,"saved model weather and the original setup survive a later site change and missing current weather");
             db.execSQL("DELETE FROM model_weather");db.execSQL("DELETE FROM contexts");db.execSQL("DELETE FROM display_contexts");
+            check(p.completeMobileDay(start/(24*H)*24*H,start/(24*H)*24*H+24*H).toString().equals(archived.toString()),
+                "reading a completed day reuses the saved tile result even when none of its raw model inputs remain");
             db.execSQL("INSERT INTO display_contexts(source,at,payload) VALUES(?,?,?)",new Object[]{source,start-1,new JSONObject(snapshot.toString()).put("setup",off).toString()});
             f=flow(observer,p,start,end,start,end,"all");check(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")==0&&Math.abs(f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")-106)<1e-8&&f.getJSONObject("consumption").getJSONObject("summary").getLong("modelledMillis")==0,"mobile off works without weather and returns device consumption to fixed solar minus battery: "+f.getJSONObject("consumption").getJSONObject("summary"));
             repo.prefs.edit().putString("solar-setup-v1",setup.toString()).commit();db.execSQL("DELETE FROM display_contexts");db.execSQL("INSERT INTO display_contexts(source,at,payload) VALUES(?,?,?)",new Object[]{source,start-1,snapshot.toString()});

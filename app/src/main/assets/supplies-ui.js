@@ -20,11 +20,12 @@
       const config=this.read(),snapshot=this.a.getSnapshot(),connected=!snapshot.lan||snapshot.lan.role!=='viewer'||snapshot.lan.connected;
       let learned=null;
       if(this.modelStore){this.modelStore.select(JSON.stringify([1,window.WattLearnedModel.owner(snapshot)]));const now=Date.now(),revision=C.learningKey(config,now);this.modelStore.update(revision,(cancelled,done)=>{const model=C.learn(config,now);if(!cancelled())done(model);});learned=this.modelStore.value;}
-      this.connected=connected;const key=JSON.stringify([document.documentElement.dataset.theme,config.revision,this.modelStore?.value?.revision,config.updated,config.events,config.sites,config.defaults,this.a.getSupplyUnits?.(),config.weather?.location,config.weather?.updated,config.weather?.pending,config.weather?.error,config.weather?.siteKey,config.weather?.history,config.weather?.timezone,config.weather?.enabled,config.weather?.forecast,this.a.getValueColor?.('waterStock'),this.a.getValueColor?.('gasStock'),Math.floor(Date.now()/60000)]);
-      const stayKey=JSON.stringify([key,config.confirmedStays,config.stayConfirmationSupported]);
+      this.connected=connected;
+      const {pending,error:weatherError,...weatherInputs}=config.weather||{};
+      const stayKey=JSON.stringify([config.revision,learned?.revision,config.events,config.sites,config.defaults,weatherInputs,Math.floor(Date.now()/60000),config.confirmedStays,config.stayConfirmationSupported,config.weatherSites]);
       if(stayKey!==this.calculationKey){this.analysis=C.build(config,Date.now(),learned,{requireLearned:!!this.modelStore});this.locationQuestions=window.WattSupplyTravel.questions(config);this.calculationKey=stayKey;}
       snapshot.suppliesAnalysis=this.analysis;
-      const renderKey=stayKey+'|'+connected+'|'+this.supported+'|'+this.error+'|'+!!this.staySaving;if(renderKey===this.renderKey)return;this.renderKey=renderKey;
+      const renderKey=JSON.stringify([stayKey,connected,this.supported,this.error,!!this.staySaving,config.updated,pending,weatherError,document.documentElement.dataset.theme,this.a.getSupplyUnits?.(),this.a.getValueColor?.('waterStock'),this.a.getValueColor?.('gasStock')]);if(renderKey===this.renderKey)return;this.renderKey=renderKey;
       const pastStaysOpen=$('pastStayQuestions')?.open===true;
       for(const kind of ['water','gas']){
         const profile=this.analysis[kind],el=$('supplies-'+kind),range=C.duration(profile.remainingHours),estimated=profile.stockEstimated?'ca. ':'',needUnit=this.a.getSupplyUnits?.()[kind]||C.quantityUnits(kind)[0];

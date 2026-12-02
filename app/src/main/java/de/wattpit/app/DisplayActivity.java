@@ -576,6 +576,43 @@ public final class DisplayActivity extends Activity {
             return new JSONObject().put("devices",repository.configs()).put("equipment",repository.equipment()).put("settings",settings).put("historyEpoch",HistoryExchange.epoch(repository.db)).put("weather",new JSONObject(repository.prefs.getString("weatherCache","{}")));
         }
         private String modelNamespace(){return lan.viewer()?lan.state().optString("id","local"):"local";}
+        @JavascriptInterface public void requestMobileArchive(long id,String date){
+            if(!foreground||date==null||!date.isEmpty()&&!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))return;
+            Object owner=lan.identity();boolean viewer=lan.viewer();
+            if(date.isEmpty()){
+                modelFiles.execute(()->{
+                    try{
+                        if(owner!=lan.identity()||viewer!=lan.viewer())return;
+                        JSONArray days=viewer?lan.savedMobileDays():solarPlanning.savedMobileDays();
+                        if(owner==lan.identity()&&viewer==lan.viewer())call("onMobileArchive",new JSONObject().put("id",id).put("days",days));
+                    }catch(Exception ignored){mobileArchiveFailure(id,owner);}
+                });
+            }else historyReads.execute(()->{
+                try{
+                    if(owner!=lan.identity()||viewer!=lan.viewer()||!foreground||detailFocus){mobileArchiveFailure(id,owner);return;}
+                    JSONObject weather=dayIdentity().optJSONObject("weather");
+                    if(weather==null)weather=new JSONObject();
+                    java.time.ZoneId zone=java.time.ZoneId.of(weather.optString("timezone",java.time.ZoneId.systemDefault().getId()));
+                    java.time.LocalDate day=java.time.LocalDate.parse(date);
+                    long from=day.atStartOfDay(zone).toInstant().toEpochMilli();
+                    long midnight=day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+                    long until=midnight;
+                    JSONArray days=weather.optJSONArray("days");
+                    if(midnight>System.currentTimeMillis()&&days!=null)for(int i=0;i<days.length();i++){
+                        JSONObject sun=days.getJSONObject(i);
+                        long set=sun.optLong("sunset");
+                        if(sun.optString("day").equals(date)&&set>from&&set<midnight){until=set;break;}
+                    }
+                    if(until>System.currentTimeMillis()){mobileArchiveFailure(id,owner);return;}
+                    JSONObject row=viewer?lan.query("mobileDay",new JSONArray().put(from).put(until)):solarPlanning.completeMobileDay(from,until);
+                    if(owner==lan.identity()&&viewer==lan.viewer())call("onMobileArchive",new JSONObject().put("id",id).put("day",row));
+                }catch(Exception ignored){mobileArchiveFailure(id,owner);}
+            });
+        }
+        private void mobileArchiveFailure(long id,Object owner){
+            if(owner!=lan.identity())return;
+            try{call("onMobileArchive",new JSONObject().put("id",id).put("error",true));}catch(JSONException ignored){}
+        }
         @JavascriptInterface public void requestLearnedModel(String json){modelFile(json,false);}
         @JavascriptInterface public void saveLearnedModel(String json){modelFile(json,true);}
         private void modelFile(String json,boolean save){

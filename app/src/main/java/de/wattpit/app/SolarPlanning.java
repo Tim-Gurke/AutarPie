@@ -49,7 +49,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         this(context,repository,callback,"wattpit-planning.db",null);
     }
     SolarPlanning(Context context,Repository repository,Consumer<JSONObject> callback,String database,RollerLedger ledger){
-        super(context,database,null,7);this.repository=repository;this.callback=callback;this.context=context.getApplicationContext();previewName=database;analysis=ledger!=null;rollerLedger=ledger==null?RollerLedger.get(context):ledger;display=new MobileSolarDisplay(repository,this);setWriteAheadLoggingEnabled(true);
+        super(context,database,null,8);this.repository=repository;this.callback=callback;this.context=context.getApplicationContext();previewName=database;analysis=ledger!=null;rollerLedger=ledger==null?RollerLedger.get(context):ledger;display=new MobileSolarDisplay(repository,this);setWriteAheadLoggingEnabled(true);
     }
     @Override public void onCreate(SQLiteDatabase db){
         db.execSQL("CREATE TABLE observations(start INTEGER NOT NULL,end INTEGER NOT NULL,source TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(start,end,source))");
@@ -57,7 +57,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE contexts(at INTEGER PRIMARY KEY,key TEXT NOT NULL,mobile_free INTEGER NOT NULL,source TEXT NOT NULL,solar_key TEXT NOT NULL DEFAULT '',payload TEXT NOT NULL DEFAULT '{}')");
         PlanningConfirmation.create(db);
         MobileSolarDisplay.create(db);
-        createModelRevision(db);createDailyJournal(db);
+        createModelRevision(db);createDailyJournal(db);MobileDayArchive.create(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){
         if(oldVersion<2){db.execSQL("ALTER TABLE contexts ADD COLUMN solar_key TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE contexts ADD COLUMN payload TEXT NOT NULL DEFAULT '{}'");}
@@ -66,6 +66,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         if(oldVersion==4&&newVersion>=5){db.execSQL("ALTER TABLE model_weather ADD COLUMN night INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE model_weather ADD COLUMN sunrise INTEGER NOT NULL DEFAULT 0");db.execSQL("ALTER TABLE model_weather ADD COLUMN sunset INTEGER NOT NULL DEFAULT 0");}
         if(oldVersion<6&&newVersion>=6)createModelRevision(db);
         if(oldVersion<7&&newVersion>=7)createDailyJournal(db);
+        if(oldVersion<8&&newVersion>=8)MobileDayArchive.create(db);
     }
     private static void createDailyJournal(SQLiteDatabase db){db.execSQL("CREATE TABLE IF NOT EXISTS daily_energy_results(start INTEGER PRIMARY KEY,end INTEGER NOT NULL,token TEXT NOT NULL,payload TEXT NOT NULL)");}
     private static void createModelRevision(SQLiteDatabase db){
@@ -139,7 +140,82 @@ final class SolarPlanning extends SQLiteOpenHelper {
     }
     JSONObject energyFlow(long from,long to,long solarFrom,long solarTo,String source)throws Exception{
         long until=Math.min(to,System.currentTimeMillis());MobileSolarDisplay.Model model=displayModel(from,until,source);
-        JSONObject result=repository.db.energyFlow(from,until,solarFrom,solarTo,source,model.extra,model.mobile).put("accountingVersion",2);modelNotes(result.getJSONObject("consumption"),model);modelNotes(result.getJSONObject("mobile"),model);return result;
+        JSONObject result=repository.db.energyFlow(from,until,solarFrom,solarTo,source,model.extra,model.mobile).put("accountingVersion",2);
+        modelNotes(result.getJSONObject("consumption"),model);
+        JSONObject mobile=modelNotes(result.getJSONObject("mobile"),model);
+        if(source.equals("all")&&until>from&&until-from<=26L*3600000){
+            try{archiveDisplayedMobileDay(from,until,mobile.getJSONObject("summary"),model);}
+            catch(Exception ignored){} // The live result remains usable even if local storage is unavailable.
+        }
+        return result;
+    }
+
+    private JSONObject mobileWeather()throws JSONException{
+        return new JSONObject(repository.prefs.getString("weatherCache","{}"));
+    }
+
+    private java.time.ZoneId analysisZone(JSONObject weather){
+        return new ZoneIdHolder(weather.optString("analysisTimezone",weather.optString("timezone",
+            repository.prefs.getString("analysisTimezone",TimeZone.getDefault().getID())))).value;
+    }
+
+    private String mobileArchiveOwner()throws Exception{
+        String epoch=analysis?repository.prefs.getString("analysis.epoch",""):HistoryExchange.epoch(repository.db);
+        return epoch+"|"+RollerLedger.source(repository.prefs);
+    }
+
+    JSONArray savedMobileDays()throws Exception{
+        return MobileDayArchive.read(getReadableDatabase(),mobileArchiveOwner());
+    }
+
+    private void archiveDisplayedMobileDay(long from,long until,JSONObject summary,MobileSolarDisplay.Model model)throws Exception{
+        JSONObject weather=mobileWeather();
+        java.time.ZoneId zone=analysisZone(weather);
+        java.time.LocalDate date=java.time.Instant.ofEpochMilli(from).atZone(zone).toLocalDate();
+        long start=date.atStartOfDay(zone).toInstant().toEpochMilli();
+        long end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        JSONObject sun=null;
+        JSONArray weatherDays=weather.optJSONArray("days");
+        if(weatherDays!=null)for(int i=0;i<weatherDays.length();i++){
+            JSONObject row=weatherDays.getJSONObject(i);
+            if(date.toString().equals(row.optString("day"))){sun=row;break;}
+        }
+        long rise=sun==null?0:sun.optLong("sunrise"),set=sun==null?0:sun.optLong("sunset");
+        boolean daylight=rise>=start&&set>rise&&set<=end;
+        if(until>end||!((from==start&&until==end)||(daylight&&(from==start||from==rise)&&until>=set)))return;
+        double wh=summary.optDouble("last",Double.NaN);
+        if(!Double.isFinite(wh)||wh<0||wh==0&&!display.hasHistoricalSetup(from))return;
+        long covered=0;
+        long windowStart=daylight?rise:start;
+        long windowEnd=daylight?set:end;
+        for(var row:model.mobile)covered+=Math.max(0,Math.min(windowEnd,row.interval.to)-Math.max(windowStart,row.interval.from));
+        if(covered==0)return;
+        JSONObject saved=new JSONObject().put("day",date.toString()).put("mobileWh",wh)
+            .put("mobileCoveredMillis",covered).put("mobilePeriodMillis",windowEnd-windowStart)
+            .put("mobilePeriods",mobilePeriods(model));
+        String owner=mobileArchiveOwner();
+        JSONObject previous=MobileDayArchive.day(getReadableDatabase(),owner,date.toString());
+        if(previous==null||!saved.toString().equals(previous.toString())&&covered/(double)(windowEnd-windowStart)>=previous.optLong("mobileCoveredMillis")/(double)Math.max(1,previous.optLong("mobilePeriodMillis")))
+            MobileDayArchive.save(getWritableDatabase(),owner,saved);
+    }
+
+    JSONObject completeMobileDay(long from,long to)throws Exception{
+        JSONObject weather=mobileWeather();
+        java.time.ZoneId zone=analysisZone(weather);
+        java.time.LocalDate date=java.time.Instant.ofEpochMilli(from).atZone(zone).toLocalDate();
+        long start=date.atStartOfDay(zone).toInstant().toEpochMilli(),end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        long until=Math.min(end,Math.min(to,System.currentTimeMillis()));
+        if(from!=start||until<=start)throw new IllegalArgumentException("Ungültiger Solartag.");
+        String owner=mobileArchiveOwner();
+        JSONObject retained=MobileDayArchive.day(getReadableDatabase(),owner,date.toString());
+        if(retained!=null&&retained.has("mobileWh"))return retained;
+        JSONObject row=dailyEnergy(start,until,weather).getJSONArray("days").getJSONObject(0);
+        JSONObject summary=new JSONObject().put("day",date.toString());
+        for(String field:new String[]{"mobileWh","mobileCoveredMillis","mobilePeriodMillis","mobilePeriods"})
+            if(row.has(field))summary.put(field,row.get(field));
+        // A missing basis is retained as a status for this day, not as 0 Wh.
+        MobileDayArchive.save(getWritableDatabase(),owner,summary.put("checkedAt",System.currentTimeMillis()));
+        return summary;
     }
     JSONObject energyFlow(long from,long to,long solarFrom,String source)throws Exception{return energyFlow(from,to,solarFrom,to,source);}
     JSONObject dashboardData(long from,long to,String metric)throws Exception{
@@ -176,13 +252,25 @@ final class SolarPlanning extends SQLiteOpenHelper {
     private void appendMobileDay(JSONArray days,long start,long end,MobileSolarDisplay.Model model)throws JSONException{
         double wh=0;
         long covered=0;
-        JSONArray periods=new JSONArray();
-        JSONObject previous=null;
         for(de.wattpit.app.core.EnergyIntegral.ModelInterval row:model.mobile){
-            long from=row.interval.from,to=row.interval.to,duration=to-from;
+            long duration=row.interval.to-row.interval.from;
             covered+=duration;
             wh+=(row.interval.a+row.interval.b)*0.5*duration/3600000;
+        }
+        if(covered==0||!Double.isFinite(wh)||wh<0||wh==0&&!display.hasHistoricalSetup(start))return;
+        JSONArray periods=mobilePeriods(model);
+        for(int i=0;i<days.length();i++){
+            days.getJSONObject(i).put("mobileWh",wh).put("mobileCoveredMillis",covered)
+                .put("mobilePeriodMillis",end-start).put("mobilePeriods",periods);
+        }
+    }
+
+    private JSONArray mobilePeriods(MobileSolarDisplay.Model model)throws JSONException{
+        JSONArray periods=new JSONArray();
+        JSONObject previous=null;
+        for(var row:model.mobile){
             if(!row.estimated)continue;
+            long from=row.interval.from,to=row.interval.to;
             if(previous!=null&&previous.getLong("to")==from){
                 previous.put("to",to);
             }else{
@@ -190,11 +278,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
                 periods.put(previous);
             }
         }
-        if(covered==0||!Double.isFinite(wh)||wh<0||wh==0&&!display.hasHistoricalSetup(start))return;
-        for(int i=0;i<days.length();i++){
-            days.getJSONObject(i).put("mobileWh",wh).put("mobileCoveredMillis",covered)
-                .put("mobilePeriodMillis",end-start).put("mobilePeriods",periods);
-        }
+        return periods;
     }
     private static final class ZoneIdHolder{final java.time.ZoneId value;ZoneIdHolder(String id){java.time.ZoneId zone;try{zone=java.time.ZoneId.of(id);}catch(Exception e){zone=java.time.ZoneId.systemDefault();}value=zone;}}
     static JSONObject checked(JSONObject input,JSONObject equipment)throws JSONException{

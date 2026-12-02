@@ -1,5 +1,46 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
+
+Tim meldet für 3.2.4 spürbar längere Ladezeiten. Die Ursachen am Gerät wurden
+noch nicht gemessen. Im Quellstand fordert die Wetterleiste beim Scrollen
+eine allgemeine Energieauswertung für bis zu 14 Tage an. Beim Antippen
+kommt eine weitere Abfrage für den einzelnen Tag hinzu. Beide nutzen
+dieselbe Warteschlange wie die normalen Verlaufsdaten. Der mobile Ertrag
+wird dort aus denselben Grundlagen wie in der laufenden Ertragskachel
+ermittelt. Die gespeicherten Tagesdaten des festen Reglers sind bereits
+direkt verfügbar.
+
+Der vorbereitete Quellstand übernimmt den vorhandenen Mobilertrag aus
+der Tagesauswertung bei Sonnenuntergang oder zum Tagesende samt Abdeckung
+und erfassten Zeiträumen. Das Anzeigehandy oder Einzelgerät liest für die
+Rückschau sein lokales Archiv. Fehlende Tage kann es im Hintergrund
+ergänzen. Tage ohne belegbaren Wert bleiben offen. Noch vorhandene
+Originalprognosen bleiben unverändert. Fehlt für gestern die davor
+ausgegebene Prognose, wird sie später nicht aus der heutigen Prognose
+rekonstruiert.
+
+Wochen errechnen aus den vorhandenen Tageswerten den Tagesdurchschnitt und
+multiplizieren ihn mit sieben. Fehlende Tage fallen aus dem Nenner, ein
+belegter Nullwert zählt. Bei Soll und Ist werden dieselben Vergleichstage
+verwendet. Die Anzeige nennt Anzahl und Hochrechnung, die mobile
+Schätzung kennzeichnet enthaltene Tages-Teilwerte.
+
+| Bereich | Befund und Stand |
+|---|---|
+| Aktives Dashboard | Zwei Aktualisierungspfade zeichneten im normalen Poll dasselbe Dashboard. Im Vorbereitungsstand läuft die reguläre Aktualisierung einmal. Energie-Kacheln teilen bereits eine Flow-Antwort bei übereinstimmendem Abfragefenster. Zeitraumgrenzen bleiben bei unterschiedlichen Auswertungen relevant. |
+| Solar und Wetter | Der Soll- und Lernstand wird bereits gespeichert. Die neue Rückschau ergänzt vorhandene Tagesbalken ohne erneute Solarprognose. Der Abruf der Ladebegrenzungsdetails kann weiterhin eine eigene Archivabfrage auslösen. Er ist ein eigener Prüffall für die nächste Optimierung. |
+| Gas und Wasser | Gespeicherte Lernfaktoren werden gemeinsam für Bestand und Prognose verwendet. Im Vorbereitungsstand lösen reine Darstellungsänderungen keine erneute Bedarfsauswertung aus. Zeitabhängige Vorräte werden weiterhin fortgeschrieben. |
+| Roller und 608PD | Die Journale nutzen zeitlich und nach Gerät abgegrenzte Verlaufsabfragen. Abgeschlossene Ergebnisse können im lokalen Ergebnis-Cache vorliegen. Eine eigene Prüfung bleibt, ob bei Wiederaufruf alter Vorgänge vermeidbare Abgleiche vor dem Cache-Treffer stattfinden. Das Roller-Lernmodell benötigt weiterhin andere Eingaben als ein einzelner Journalwert. |
+| Anlagenverbund | Anzeigehandys halten eigene Auswertungen. Als nächste Architekturentscheidung steht ein gemeinsames Archiv für fertige Tageswerte zur Diskussion. Die Zentrale könnte die kompakten Ergebnisse speichern und verteilen. Berechnungsquelle, Korrekturen und Gültigkeit müssen dabei eindeutig sein. |
+
+Der vorbereitete Umfang enthält Archivwiederverwendung, Wochenhochrechnung
+und die gefundenen doppelten UI-Auswertungen. Über die Rollenverteilung im
+Verbund und einen neuen APK-Bau wird separat entschieden.
+Ob später eingegangene Mess- und Wetterkorrekturen vorhandene mobile
+Teilwerte gezielt verbessern, bleibt ein eigener Prüffall. Die im Browser
+gemessene Funktion ersetzt keine Laufzeitmessung am Anzeigehandy.
+
 **Veröffentlicht am 01.12.2026:** AutarPie 3.2.4 (versionCode 102).
 Die Wetterkachel zeigt gleich breite Balkenspuren mit innen stehenden Werten,
 festen und mobilen erwarteten Ertrag auf einer gemeinsamen Wh-Skala und mobile
