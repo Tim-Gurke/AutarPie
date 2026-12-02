@@ -1,5 +1,34 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## Roller-Ladestand nach dem Abstellen übernehmen
+
+**Vorgemerkt am 02.12.2026.** Tim schaltet am Container zuerst den
+BMS-Lastausgang aus, beendet dann die ScootPit-Bereitschaft und geht zum
+Wohnwagen. Vom G5 aus ist der Roller im Container außerhalb der Bluetooth-Reichweite.
+Der zuletzt gemessene Roller-Ladestand soll beim nächsten Kontakt des Fahrhandys
+zur Zentrale automatisch in AutarPie erscheinen.
+
+**Geprüfter Stand:** ScootPit gibt derzeit nur frische BMS-Daten weiter und
+leert beim Ende der Bereitschaft den Live-Puffer. AutarPie hält den zuletzt
+bereits empfangenen Wert vor. Die spätere Zustellung eines am Container
+gelesenen und bisher ungesendeten Werts fehlt.
+
+ScootPit soll den jüngsten gültigen BMS-Ladestand pro Roller vor dem Leeren
+des Live-Puffers dauerhaft sichern, möglichst nach bestätigtem Abschalten des
+Lastausgangs, sofern danach noch eine Messung eintrifft. Die ausgewählte
+Messung behält ihre ursprüngliche Uhrzeit. Der gespeicherte Wert bleibt nach
+beendeter Bereitschaft und Neustart des Fahrhandys abrufbar. Beim nächsten
+Kontakt über den gekoppelten WLAN-Verbund übergibt AutarPie ihn ans G5. Die
+Zentrale bestätigt die Speicherung und übernimmt nur einen neueren Wert des
+passenden Rollers. Beide Anzeigen zeigen ihn als letzten Stand mit Herkunft
+und Messzeit. Die Übernahme ist rein informativ und erteilt keine Steueraufträge.
+
+Prüffall für das Sammelupdate: Roller am Container fern vom G5 abschalten,
+ScootPit-Bereitschaft beenden, Fahrhandy neu starten und erst dann WLAN-Kontakt
+zum G5 herstellen. Neuer Wert auf G5 und beiden Anzeigen mit ursprünglicher
+Uhrzeit. Wiederholte Zustellung ist folgenlos; ein aktuellerer Stand und Werte
+eines anderen Rollers werden durch diesen Import nicht überschrieben.
+
 ## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
 
 **Veröffentlicht am 02.12.2026:** AutarPie 3.2.5 (versionCode 103).
