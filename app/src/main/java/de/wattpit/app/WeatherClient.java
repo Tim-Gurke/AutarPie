@@ -120,7 +120,10 @@ final class WeatherClient {
                     repository.prefs.edit().putString("weatherCache",saved).remove("weatherError").apply();
                     MODELS.execute(()->mixModels(repository,place,p,saved,requested));
                 }
-            }catch(Exception e){if(place.equals(repository.prefs.getString("weatherPlace","")))repository.prefs.edit().putString("weatherError","Solarvorschau gerade nicht erreichbar. Gespeicherte Daten bleiben verfügbar.").apply();}
+            }catch(Exception e){if(place.equals(repository.prefs.getString("weatherPlace","")))try{
+                JSONObject saved=new JSONObject(repository.prefs.getString("weatherCache","{}"));
+                if(!current(saved,signature,14,"",System.currentTimeMillis()))repository.prefs.edit().putString("weatherError","Solarvorschau gerade nicht erreichbar. Gespeicherte Daten bleiben verfügbar.").apply();
+            }catch(JSONException ignored){}}
             finally {BUSY.set(false);if(!place.equals(repository.prefs.getString("weatherPlace",""))||!equipment.equals(repository.prefs.getString("equipment-v1","{\"version\":1,\"groups\":[]}"))||!setup.equals(repository.prefs.getString("solar-setup-v1","{}")))refresh(repository,false);}
         });
     }

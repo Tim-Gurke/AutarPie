@@ -3,6 +3,7 @@ package de.wattpit.app;
 import org.json.*;
 import java.nio.file.*;
 import java.lang.reflect.*;
+import java.time.*;
 import de.wattpit.app.core.LanWire;
 
 /** Reuse the real PWM/curtailment/site-change regression inputs across two TCP viewers. */
@@ -25,7 +26,66 @@ public final class MobileReplicaProof {
                 }
                 cases[0]++;System.out.println("PASS both viewer replicas match native mobile accounting case "+cases[0]);
             });
-            if(cases[0]<10)throw new AssertionError("Missing mobile scenarios");success=true;
+            if(cases[0]<10)throw new AssertionError("Missing mobile scenarios");
+            weatherArchive(one,two,host);success=true;
         }catch(Throwable error){error.printStackTrace();}finally{LanSyncProof.close(two);LanSyncProof.close(one);LanSyncProof.close(host);System.exit(success?0:1);}
+    }
+
+    private static void weatherArchive(LanSync one,LanSync two,LanSync host)throws Exception{
+        Field planningField=LanSync.class.getDeclaredField("planning");planningField.setAccessible(true);
+        SolarPlanning plan=(SolarPlanning)planningField.get(host);
+        ZoneId zone=plan.weatherZone();
+        LocalDate today=LocalDate.now(zone),day=today.minusDays(31);
+        String date=day.toString();
+        JSONObject lease=one.weatherArchiveCommand("weatherDayClaim",new JSONArray().put(date));
+        if(!lease.has("lease")||two.weatherArchiveCommand("weatherDayClaim",new JSONArray().put(date)).has("lease"))
+            throw new AssertionError("Two viewers should never claim the same unprocessed day");
+        JSONObject row=new JSONObject().put("day",date).put("mobileWh",50).put("mobileCoveredMillis",7200000).put("mobilePeriodMillis",36000000)
+            .put("fixedWh",150).put("fixedCoveredMillis",36000000).put("fixedPeriodMillis",36000000);
+        one.queueWeatherDay(row,lease.getString("lease"));
+        JSONObject read=two.syncWeatherResults().getJSONArray("days").getJSONObject(0);
+        if(read.getDouble("mobileWh")!=50||read.getDouble("fixedWh")!=150
+            ||!two.weatherArchiveCommand("weatherDayClaim",new JSONArray().put(date)).optBoolean("final"))
+            throw new AssertionError("The second viewer should receive the immutable stored day");
+        System.out.println("PASS encrypted TCP shares a first evaluation 31 days after recording with one writer and two readers");
+        JSONObject forecast=new JSONObject().put("day",date).put("issueDay",day.minusDays(1).toString()).put("context","fixture")
+            .put("issued",day.minusDays(1).atTime(12,0).atZone(zone).toInstant().toEpochMilli()).put("wh",100);
+        one.weatherArchiveCommand("weatherForecastStore",new JSONArray().put(new JSONArray().put(forecast)));
+        JSONObject snapshot=two.syncWeatherResults();
+        JSONObject original=snapshot.getJSONArray("forecasts").getJSONObject(0);
+        if(original.getDouble("wh")!=100)throw new AssertionError("Original forecast is missing");
+        long revision=original.getLong("_revision");
+        String monday=day.minusDays(day.getDayOfWeek().getValue()-1L).toString();
+        JSONObject weeklyValues=new JSONObject();
+        for(String key:new String[]{"actual","measured","expected","mobile"})
+            weeklyValues.put(key,new JSONObject().put("days",1).put("total",key.equals("mobile")?50:150));
+        JSONObject week=new JSONObject().put("from",monday).put("inputVersion",revision).put("weekValues",weeklyValues);
+        if(!two.weatherArchiveCommand("weatherWeekStore",new JSONArray().put(week)).optBoolean("accepted"))
+            throw new AssertionError("The week should be stored for matching inputs");
+        if(!one.syncWeatherResults().getJSONArray("weeks").getJSONObject(0).getString("from").equals(monday))
+            throw new AssertionError("The week was not mirrored");
+        if(!one.localWeatherResults().getJSONArray("weeks").getJSONObject(0).getString("from").equals(monday))
+            throw new AssertionError("The offline mirror is missing the week");
+        System.out.println("PASS original forecast and completed weekly result are stored on the central phone and mirrored locally");
+
+        var db=plan.getWritableDatabase();
+        String owner="retry-proof",id=today.toString();
+        long close=today.atTime(19,0).atZone(zone).toInstant().toEpochMilli();
+        JSONObject initial=SharedWeatherArchive.claim(db,owner,today,today,close,true);
+        row.put("day",id);
+        SharedWeatherArchive.finish(db,owner,row,initial.getString("lease"),close,zone);
+        long next=today.plusDays(1).atTime(6,0).atZone(zone).toInstant().toEpochMilli(),gap=3*3600000L;
+        for(int i=0;i<3;i++){
+            long now=next+i*gap;
+            JSONObject attempt=SharedWeatherArchive.claim(db,owner,today,today.plusDays(1),now,false);
+            if(!attempt.has("lease")||!attempt.optBoolean("refresh"))throw new AssertionError("Missing permitted retry "+i);
+            SharedWeatherArchive.finish(db,owner,row,attempt.getString("lease"),now,zone);
+            if(SharedWeatherArchive.claim(db,owner,today,today.plusDays(1),now+gap-1,false).has("lease"))
+                throw new AssertionError("Retry was allowed less than three hours later");
+        }
+        if(!SharedWeatherArchive.claim(db,owner,today,today.plusDays(1),next+3*gap,false).optBoolean("final")
+            ||!SharedWeatherArchive.claim(db,owner,today,today.plusDays(2),next+86400000L,false).optBoolean("final"))
+            throw new AssertionError("A fourth or third-day retry must not start");
+        System.out.println("PASS shared retry limit is three with exact minimum three-hour spacing and final closure");
     }
 }

@@ -73,7 +73,7 @@
     const total=available.reduce((sum,value)=>sum+value,0),mean=total/available.length;
     return {days:available.length,total,mean,week:mean*7};
   }
-  function retrospective(today,weather,archive,regulator,forecasts,weekGroups,mobileByDay=new Map()){
+  function retrospective(today,weather,archive,regulator,forecasts,weekGroups,mobileByDay=new Map(),saved=new Map(),sharedDays=new Map()){
     const first=shiftDay(today,-14);
     const weatherByDay=new Map(weather.map(row=>[row.day,row]));
     const measured=new Map();
@@ -90,28 +90,41 @@
     }
     const compare=day=>{
       const mobile=mobileByDay.get(day);
+      const actual=sharedDays.get(day)?.fixedWh??measured.get(day)??null;
       return {
-        day,weather:weatherByDay.get(day)||{day},actual:measured.get(day)??null,
+        day,weather:weatherByDay.get(day)||{day},actual,
         mobile:mobile?.mobileWh??null,mobilePartial:mobile?.mobileCoveredMillis<mobile?.mobilePeriodMillis,
         expected:weightedForecast(byTarget.get(day),day).wh
       };
     };
     const days=Array.from({length:14},(_,index)=>compare(shiftDay(first,index)));
-    const dates=[...new Set([...measured.keys(),...byTarget.keys(),...mobileByDay.keys()])].filter(day=>day<first);
-    const weeks=weekGroups({time:dates}).map(week=>{
+    const dates=[...new Set([...measured.keys(),...byTarget.keys(),...mobileByDay.keys(),...sharedDays.keys()])].filter(day=>day<today);
+    const allWeeks=weekGroups({time:dates}).filter(week=>week.to<today||week.from<first).map(week=>{
+      let inputVersion=0;
+      for(let index=0;index<7;index++){
+        const day=shiftDay(week.from,index);
+        inputVersion=Math.max(inputVersion,sharedDays.get(day)?._revision||0,...(byTarget.get(day)||[]).map(row=>row._revision||0));
+      }
+      const retained=saved.get(week.from);
+      const overlap=Array.from({length:7},(_,i)=>shiftDay(week.from,i)).filter(day=>day>=first&&day<today).length;
+      if(retained?.inputVersion>=inputVersion){
+        const {expected,actual,measured,mobile}=retained.weekValues;
+        return {...week,overlap,inputVersion:retained.inputVersion,stored:true,paired:actual.days,measured:measured.days,mobileDays:mobile.days,
+          expected:expected.week,actual:actual.week,measuredTotal:measured.week,mobile:mobile.week,mobilePartial:retained.mobilePartial,weekValues:retained.weekValues};
+      }
       const rows=Array.from({length:7},(_,index)=>compare(shiftDay(week.from,index))).filter(row=>row.day<today);
       const measuredRows=rows.filter(row=>finite(row.actual));
       const paired=measuredRows.filter(row=>finite(row.expected));
       const modelled=rows.filter(row=>finite(row.mobile));
       const estimate=(rows,key)=>weekEstimate(rows.map(row=>row[key]));
       const expected=estimate(paired,'expected'),actual=estimate(paired,'actual'),measured=estimate(measuredRows,'actual'),mobile=estimate(modelled,'mobile');
-      return {...week,overlap:rows.filter(row=>row.day>=first).length,
+      return {...week,overlap,inputVersion,
         paired:paired.length,measured:measured.days,mobileDays:mobile.days,mobile:mobile.week,
         mobilePartial:modelled.length>0&&(mobile.days<7||modelled.some(row=>row.mobilePartial)),
         expected:expected.week,actual:actual.week,measuredTotal:measured.week,
         weekValues:{expected,actual,measured,mobile}};
     });
-    return {days,weeks};
+    return {days,weeks:allWeeks.filter(week=>week.from<first),allWeeks};
   }
   return {coverage,retainForecasts,weightedForecast,retrospective,shiftDay,weekEstimate};
 });

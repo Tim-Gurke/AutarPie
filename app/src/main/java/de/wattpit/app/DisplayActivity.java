@@ -39,6 +39,8 @@ public final class DisplayActivity extends Activity {
     private final ExecutorService historyReads = Executors.newSingleThreadExecutor();
     private final ExecutorService learningReads = Executors.newSingleThreadExecutor();
     private final ExecutorService modelFiles = Executors.newSingleThreadExecutor();
+    private final ExecutorService weatherExchange = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean weatherSyncBusy=new java.util.concurrent.atomic.AtomicBoolean();
     private volatile String readFocus="";
     private volatile boolean detailFocus;
     private CsvCodec.Table pendingImport;
@@ -553,7 +555,10 @@ public final class DisplayActivity extends Activity {
             }catch(Exception e){return Repository.safeError(e);}
         }
         @JavascriptInterface public String weatherPlace(String json){return localControl("weatherPlace",new JSONArray().put(json));}
-        @JavascriptInterface public void refreshWeather(){if(!AppRole.viewerOnly(DisplayActivity.this)&&!lan.viewer()){WeatherClient.refresh(repository,true);SuppliesWeather.refresh(repository,false);}}
+        @JavascriptInterface public void refreshWeather(){
+            if(lan.sharedWeatherSupported())weatherExchange.execute(()->{try{lan.relayWeather(true);}catch(Exception ignored){}});
+            else if(!AppRole.viewerOnly(DisplayActivity.this)&&!lan.viewer()){WeatherClient.refresh(repository,true);SuppliesWeather.refresh(repository,false);}
+        }
         @JavascriptInterface public String solarSetup(){if(lan.viewer())return lan.part("setup");try{return solarPlanning.setup().toString();}catch(Exception e){return "{}";}}
         @JavascriptInterface public String saveSolarSetup(String json,boolean newSite){return localControl("saveSolarSetup",new JSONArray().put(json).put(newSite));}
         @JavascriptInterface public String saveSolarSite(String json,String place){return localControl("saveSolarSite",new JSONArray().put(json).put(place));}
@@ -576,6 +581,37 @@ public final class DisplayActivity extends Activity {
             return new JSONObject().put("devices",repository.configs()).put("equipment",repository.equipment()).put("settings",settings).put("historyEpoch",HistoryExchange.epoch(repository.db)).put("weather",new JSONObject(repository.prefs.getString("weatherCache","{}")));
         }
         private String modelNamespace(){return lan.viewer()?lan.state().optString("id","local"):"local";}
+        @JavascriptInterface public void syncWeatherArchive(){
+            if(!foreground||!lan.sharedWeatherSupported()||!weatherSyncBusy.compareAndSet(false,true))return;
+            Object owner=lan.identity();
+            weatherExchange.execute(()->{try{
+                if(owner!=lan.identity())return;
+                JSONObject archive=lan.syncWeatherResults();
+                if(owner==lan.identity())call("onSharedWeatherArchive",archive);
+                if(owner==lan.identity()&&!detailFocus)lan.relayWeather(false);
+            }catch(Exception ignored){}finally{weatherSyncBusy.set(false);}});
+        }
+
+        @JavascriptInterface public void publishWeatherArchive(long id,String kind,String json){
+            if(!foreground||json==null||json.length()>180000||!kind.equals("forecast")&&!kind.equals("week"))return;
+            Object owner=lan.identity();boolean viewer=lan.viewer();
+            weatherExchange.execute(()->{
+                boolean accepted=false;
+                try{
+                    if(owner!=lan.identity()||viewer!=lan.viewer())return;
+                    if(viewer){
+                        JSONArray args=new JSONArray().put(kind.equals("forecast")?(Object)new JSONArray(json):new JSONObject(json));
+                        accepted=lan.weatherArchiveCommand(kind.equals("forecast")?"weatherForecastStore":"weatherWeekStore",args).optBoolean("accepted");
+                    }else if(kind.equals("forecast")){
+                        SharedWeatherArchive.forecasts(solarPlanning.getWritableDatabase(),solarPlanning.mobileArchiveOwner(),
+                            new JSONArray(json),System.currentTimeMillis(),solarPlanning.weatherZone());
+                        accepted=true;
+                    }else accepted=SharedWeatherArchive.week(solarPlanning.getWritableDatabase(),solarPlanning.mobileArchiveOwner(),new JSONObject(json)).optBoolean("accepted");
+                }catch(Exception ignored){}
+                try{if(owner==lan.identity())call("onWeatherArchivePublished",new JSONObject().put("id",id).put("accepted",accepted));}catch(JSONException ignored){}
+            });
+        }
+
         @JavascriptInterface public void requestMobileArchive(long id,String date){
             if(!foreground||date==null||!date.isEmpty()&&!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))return;
             Object owner=lan.identity();boolean viewer=lan.viewer();
@@ -583,11 +619,12 @@ public final class DisplayActivity extends Activity {
                 modelFiles.execute(()->{
                     try{
                         if(owner!=lan.identity()||viewer!=lan.viewer())return;
-                        JSONArray days=viewer?lan.savedMobileDays():solarPlanning.savedMobileDays();
-                        if(owner==lan.identity()&&viewer==lan.viewer())call("onMobileArchive",new JSONObject().put("id",id).put("days",days));
+                        JSONObject archive=viewer?(lan.sharedWeatherSupported()?lan.localWeatherResults():new JSONObject().put("days",lan.savedMobileDays())):
+                            LanSync.weatherResults(solarPlanning.getReadableDatabase(),solarPlanning.mobileArchiveOwner());
+                        if(owner==lan.identity()&&viewer==lan.viewer())call("onMobileArchive",archive.put("id",id));
                     }catch(Exception ignored){mobileArchiveFailure(id,owner);}
                 });
-            }else historyReads.execute(()->{
+            }else weatherExchange.execute(()->{
                 try{
                     if(owner!=lan.identity()||viewer!=lan.viewer()||!foreground||detailFocus){mobileArchiveFailure(id,owner);return;}
                     JSONObject weather=dayIdentity().optJSONObject("weather");
@@ -604,8 +641,30 @@ public final class DisplayActivity extends Activity {
                         if(sun.optString("day").equals(date)&&set>from&&set<midnight){until=set;break;}
                     }
                     if(until>System.currentTimeMillis()){mobileArchiveFailure(id,owner);return;}
-                    JSONObject row=viewer?lan.query("mobileDay",new JSONArray().put(from).put(until)):solarPlanning.completeMobileDay(from,until);
-                    if(owner==lan.identity()&&viewer==lan.viewer())call("onMobileArchive",new JSONObject().put("id",id).put("day",row));
+                    boolean shared=viewer&&lan.sharedWeatherSupported();
+                    if(shared&&!WeatherRelay.online(DisplayActivity.this)&&!lan.relayHistoricalWeather(date)){
+                        call("onMobileArchive",new JSONObject().put("id",id).put("retryAt",System.currentTimeMillis()+180000));return;
+                    }
+                    JSONObject claim=shared?lan.weatherArchiveCommand("weatherDayClaim",new JSONArray().put(date)):
+                        viewer?new JSONObject().put("lease","legacy"):solarPlanning.claimWeatherDay(date,System.currentTimeMillis());
+                    String lease=claim.optString("lease");
+                    if(lease.isEmpty()){
+                        if(owner==lan.identity())call("onMobileArchive",claim.put("id",id));
+                        return;
+                    }
+                    if(shared&&WeatherRelay.online(DisplayActivity.this))try{lan.relayHistoricalWeather(date);}catch(Exception ignored){}
+                    if(owner!=lan.identity()||viewer!=lan.viewer()||!foreground||detailFocus){mobileArchiveFailure(id,owner);return;}
+                    boolean retry=claim.optBoolean("refresh");
+                    JSONObject row=viewer?lan.query("mobileDay",new JSONArray().put(from).put(until).put(retry)):solarPlanning.completeMobileDay(from,until,retry);
+                    JSONObject reply=new JSONObject();
+                    if(shared){
+                        lan.queueWeatherDay(row,lease);
+                        reply=lan.syncWeatherResults();
+                    }else if(!viewer){
+                        SharedWeatherArchive.finish(solarPlanning.getWritableDatabase(),solarPlanning.mobileArchiveOwner(),row,lease,System.currentTimeMillis(),solarPlanning.weatherZone());
+                        reply=LanSync.weatherResults(solarPlanning.getReadableDatabase(),solarPlanning.mobileArchiveOwner());
+                    }else reply.put("day",row);
+                    if(owner==lan.identity()&&viewer==lan.viewer())call("onMobileArchive",reply.put("id",id));
                 }catch(Exception ignored){mobileArchiveFailure(id,owner);}
             });
         }
@@ -714,5 +773,5 @@ public final class DisplayActivity extends Activity {
     @Override public void onBackPressed() {
         web.evaluateJavascript("window.handleBack ? window.handleBack() : false",value -> { if (!"true".equals(value)) finish(); });
     }
-    @Override protected void onDestroy() { if(siteSensors!=null)siteSensors.stop();if(viewerReadout!=null)viewerReadout.close();if(solarPlanning!=null)solarPlanning.shutdown();historyReads.shutdownNow();learningReads.shutdownNow();modelFiles.shutdown();files.shutdown(); if (web != null) { web.removeJavascriptInterface("WattPit"); web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { if(siteSensors!=null)siteSensors.stop();if(viewerReadout!=null)viewerReadout.close();if(solarPlanning!=null)solarPlanning.shutdown();historyReads.shutdownNow();learningReads.shutdownNow();weatherExchange.shutdownNow();modelFiles.shutdown();files.shutdown(); if (web != null) { web.removeJavascriptInterface("WattPit"); web.destroy(); web = null; } super.onDestroy(); }
 }

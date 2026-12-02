@@ -8,6 +8,14 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### 3.2.5 · Gespeicherte Wetterrückschau im Anlagenverbund
+
+Fertige Tages- und Wochenwerte und ursprüngliche Solarprognosen werden
+zwischen Zentrale und Anzeigen geteilt. Auf jeder Anzeige liegt eine lokale
+Kopie. Das Anzeigehandy mit Internet kann das Solarwetter für die Anlage
+abrufen. Unvollständige Tage haben eine begrenzte gemeinsame Nachprüfung.
+[Änderungen](docs/changes-3.2.5.md).
+
 ### 3.2.4 · Wetterbalken und mobile Teilwerte
 
 Gleich breite Balkenspuren mit innen stehenden Werten. Gemeinsame Wh-Skala

@@ -328,6 +328,12 @@ final class HistoryDb extends SQLiteOpenHelper {
     JSONObject dailyEnergy(long from,long to,JSONObject weather)throws Exception{
         return dailyEnergy(from,to,weather,null);
     }
+    void fixedSolarDay(JSONObject row,long from,long to)throws Exception{
+        EnergyIntegral.Result result=EnergyIntegral.calculateIntervals(
+            SampleTimeline.energyIntervals(powerSamples(from,to,"solar","all"),from,to,false),from,to,false,false);
+        if(result.wh!=null&&result.coveredMillis>0)row.put("fixedWh",result.wh)
+            .put("fixedCoveredMillis",result.coveredMillis).put("fixedPeriodMillis",to-from);
+    }
     JSONObject dailyEnergy(long from,long to,JSONObject weather,List<EnergyIntegral.ModelInterval> model)throws Exception{
         if(from<0||to<=from||to-from>32L*86400000)throw new IllegalArgumentException("Ungültiger Tageszeitraum.");
         long end=Math.min(to,System.currentTimeMillis());JSONArray days=new JSONArray();

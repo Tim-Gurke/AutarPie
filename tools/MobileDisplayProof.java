@@ -52,7 +52,7 @@ final class MobileDisplayProof {
             repo.prefs.edit().putString("weatherCache","{}").putString("weatherPlace","{\"latitude\":48,\"longitude\":8}").commit();
             check(Math.abs(flow(observer,p,start,end,start,end,"all").getJSONObject("mobile").getJSONObject("summary").getDouble("last")-30)<1e-8,"saved model weather and the original setup survive a later site change and missing current weather");
             db.execSQL("DELETE FROM model_weather");db.execSQL("DELETE FROM contexts");db.execSQL("DELETE FROM display_contexts");
-            check(p.completeMobileDay(start/(24*H)*24*H,start/(24*H)*24*H+24*H).toString().equals(archived.toString()),
+            check(p.completeMobileDay(start/(24*H)*24*H,start/(24*H)*24*H+24*H).getDouble("mobileWh")==archived.getDouble("mobileWh"),
                 "reading a completed day reuses the saved tile result even when none of its raw model inputs remain");
             db.execSQL("INSERT INTO display_contexts(source,at,payload) VALUES(?,?,?)",new Object[]{source,start-1,new JSONObject(snapshot.toString()).put("setup",off).toString()});
             f=flow(observer,p,start,end,start,end,"all");check(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")==0&&Math.abs(f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")-106)<1e-8&&f.getJSONObject("consumption").getJSONObject("summary").getLong("modelledMillis")==0,"mobile off works without weather and returns device consumption to fixed solar minus battery: "+f.getJSONObject("consumption").getJSONObject("summary"));

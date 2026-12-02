@@ -204,12 +204,20 @@ final class ViewerAnalysis {
         for(String key:new String[]{"solar","consumption","balance","mobile"})if(result.optJSONObject(key)!=null){JSONObject part=result.getJSONObject(key).put("analysis",state);if(changed)part.put("stale",true);else part.remove("stale");}return result;
     }
     synchronized JSONObject query(String method,JSONArray args,Consumer<String> progress)throws Exception{
-        this.progress=progress;operationArgs=args;learningOperation=false;operationFocus=lan.displayFocus();downloadedRows=downloadedBlocks=0;beginTiming(method);
+        this.progress=progress;operationArgs=args;learningOperation=method.equals("mobileDay");operationDemand=lan.displayDemand();operationFocus=lan.displayFocus();downloadedRows=downloadedBlocks=0;beginTiming(method);
         try{
             long from=args.getLong(0),to=args.getLong(1),now=System.currentTimeMillis();
             if(from<0||to<=from||to-from>(method.equals("dailyEnergy")?32L:366L)*86400000||(!method.equals("dailyEnergy")&&to>now+86400000))throw new IOException("Ungültiger Zeitraum.");
             prepare(from,Math.max(from+1,Math.min(to,now)));priority();
-            if(method.equals("mobileDay")){JSONObject result=stamp(planning.completeMobileDay(from,to));completed=true;return result;}
+            if(method.equals("mobileDay")){
+                JSONObject result=planning.completeMobileDay(from,to,args.optBoolean(2));
+                long period=result.optLong("fixedPeriodMillis",to-from);
+                if(result.optLong("fixedCoveredMillis")<period){
+                    JSONObject central=new JSONObject(lan.snapshot());
+                    SolarPlanning.useRegulatorDay(result,central.optJSONArray("solarDaily"),central.optJSONArray("devices"),period);
+                }
+                priority();JSONObject shareable=stamp(result);completed=true;return shareable;
+            }
             String cacheKey=method+":"+args,token=AnalysisResultCache.token(repo,planning,ledger,support(from),to);
             if(method.equals("dailyEnergy"))token+=":"+SolarPlanning.DAILY_ENERGY_CACHE_VERSION;
             JSONObject retained=results.read(cacheKey,token);

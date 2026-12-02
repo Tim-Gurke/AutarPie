@@ -2,6 +2,12 @@
 
 ## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
 
+Der beschriebene Umfang einschließlich Bau und Veröffentlichung der APK
+ist freigegeben. Der Quellstand für 3.2.5 ergänzt den zentralen Speicher,
+die Kopien der Anzeigen, die gemeinsame Nachprüffrist und den automatischen
+Solarwetterabruf durch eine online verbundene Anzeige.
+[Änderungen und Updateweg](changes-3.2.5.md).
+
 **Leitsatz für die Rückschau: „Was war, war.“** Historische Tages- und
 Wochenergebnisse werden einmal berechnet, auf dem G5 gespeichert und auf
 den Anzeigehandys lokal vorgehalten. Beim Öffnen und Wischen kommen die
@@ -54,13 +60,10 @@ Schätzung kennzeichnet enthaltene Tages-Teilwerte.
 | Solar und Wetter | Der Soll- und Lernstand wird bereits gespeichert. Die neue Rückschau ergänzt vorhandene Tagesbalken ohne erneute Solarprognose. Der Abruf der Ladebegrenzungsdetails kann weiterhin eine eigene Archivabfrage auslösen. Er ist ein eigener Prüffall für die nächste Optimierung. |
 | Gas und Wasser | Gespeicherte Lernfaktoren werden gemeinsam für Bestand und Prognose verwendet. Im Vorbereitungsstand lösen reine Darstellungsänderungen keine erneute Bedarfsauswertung aus. Zeitabhängige Vorräte werden weiterhin fortgeschrieben. |
 | Roller und 608PD | Die Journale nutzen zeitlich und nach Gerät abgegrenzte Verlaufsabfragen. Abgeschlossene Ergebnisse können im lokalen Ergebnis-Cache vorliegen. Eine eigene Prüfung bleibt, ob bei Wiederaufruf alter Vorgänge vermeidbare Abgleiche vor dem Cache-Treffer stattfinden. Das Roller-Lernmodell benötigt weiterhin andere Eingaben als ein einzelner Journalwert. |
-| Anlagenverbund | Gemeinsames Archiv für fertige Tages- und Wochenergebnisse auf dem G5 mit lokaler Kopie auf jeder Anzeige vereinbart. Verteilung und Nachprüffrist sind Teil des geplanten Ausbaus. |
+| Anlagenverbund | 3.2.5 speichert Tageswerte, Wochenwerte und ursprüngliche Soll-Prognosen auf der Zentrale und spiegelt sie lokal bei den Anzeigen. Die Zentrale koordiniert Einzelauswertung und Nachprüffrist. |
 
-Der vorbereitete Quellcode enthält lokale Archivwiederverwendung,
-Wochenhochrechnung und die Korrekturen für doppelte UI-Auswertungen.
-Das gemeinsame Archiv und die verbindliche Nachprüfung am Folgetag sind
-als Ausbau festgelegt. Die Browserprüfung des vorbereiteten Codes ersetzt
-keine Laufzeitmessung am Anzeigehandy.
+Die natürliche WLAN- und Mobilfunkverbindung am Moto G5 und an den Anzeigen
+bleibt als Geräteprüfung offen.
 
 **Veröffentlicht am 01.12.2026:** AutarPie 3.2.4 (versionCode 102).
 Die Wetterkachel zeigt gleich breite Balkenspuren mit innen stehenden Werten,

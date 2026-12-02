@@ -36,7 +36,11 @@ final class MobileSolarDisplay {
         return Math.round(p.optDouble("latitude")*1000)+":"+Math.round(p.optDouble("longitude")*1000);
     }
     void archiveWeather()throws Exception{if(planning.analysis)return;synchronized(LOCK){
-        String text=repo.prefs.getString("weatherCache","{}");if(text.equals(weatherSeen))return;JSONObject weather=new JSONObject(text);String location=place(weather.optJSONObject("place"));JSONArray series=weather.optJSONArray("solar");
+        String text=repo.prefs.getString("weatherCache","{}");if(text.equals(weatherSeen))return;
+        archiveWeather(new JSONObject(text),false);weatherSeen=text;
+    }}
+    void archiveWeather(JSONObject weather,boolean historical)throws Exception{synchronized(LOCK){
+        String location=place(weather.optJSONObject("place"));JSONArray series=weather.optJSONArray("solar");
         if(location.isEmpty()||series==null)return;ZoneId zone;try{zone=ZoneId.of(weather.optString("timezone"));}catch(Exception e){return;}
         Map<String,JSONObject> days=new HashMap<>();JSONArray dayRows=weather.optJSONArray("days");if(dayRows!=null)for(int i=0;i<dayRows.length();i++){JSONObject day=dayRows.getJSONObject(i);days.put(day.optString("day"),day);}
         SQLiteDatabase db=planning.getWritableDatabase();long now=System.currentTimeMillis();db.beginTransaction();try{
@@ -45,12 +49,51 @@ final class MobileSolarDisplay {
                     if(end<=LearningWindow.since(now)||end>now+16L*24*HOUR||!Double.isFinite(value)||value<0)continue;
                     ZonedDateTime middle=Instant.ofEpochMilli(end-HOUR/2).atZone(zone);int hour=middle.getHour();JSONObject day=days.get(middle.toLocalDate().toString());boolean night=day!=null&&day.optLong("sunrise")>0&&day.optLong("sunset")>0&&(end<=day.optLong("sunrise")||end-HOUR>=day.optLong("sunset"));
                     ContentValues v=new ContentValues();v.put("place",location);v.put("geometry",row.optString("geometry"));v.put("end",end);v.put("value",value);v.put("slot",hour<11?0:hour<16?1:2);v.put("night",night?1:0);v.put("sunrise",day==null?0:day.optLong("sunrise"));v.put("sunset",day==null?0:day.optLong("sunset"));
-                    db.insertWithOnConflict("model_weather",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+                    db.insertWithOnConflict("model_weather",null,v,historical?SQLiteDatabase.CONFLICT_IGNORE:SQLiteDatabase.CONFLICT_REPLACE);
                 }
             }
-            db.delete("model_weather","end<?",new String[]{""+LearningWindow.since(now)});db.setTransactionSuccessful();weatherSeen=text;
+            db.delete("model_weather","end<?",new String[]{""+LearningWindow.since(now)});db.setTransactionSuccessful();
         }finally{db.endTransaction();}
     }}
+    JSONArray missingWeather(long from,long to)throws Exception{
+        TreeMap<Long,JSONObject> contexts=contextRows(to);
+        Map<String,JSONObject> missing=new LinkedHashMap<>();
+        SQLiteDatabase db=planning.getReadableDatabase();
+        for(var entry:contexts.entrySet()){
+            Long next=contexts.higherKey(entry.getKey());
+            long start=Math.max(from,entry.getKey()),end=Math.min(to,next==null?to:next);
+            if(end<=start)continue;
+            JSONObject row=entry.getValue(),site=row.optJSONObject("place"),settings=row.getJSONObject("setup").getJSONObject("groups");
+            if(place(site).isEmpty())continue;
+            JSONArray groups=row.getJSONObject("equipment").getJSONArray("groups");
+            for(int i=0;i<groups.length();i++){
+                JSONObject g=groups.getJSONObject(i),config=settings.optJSONObject(g.getString("id"));
+                if(config==null||!config.optBoolean("active")||g.optString("measurement").equals("solar"))continue;
+                String geometry=SolarPlanning.geometry(g,config),location=place(site);
+                if(geometry==null)continue;
+                long first=Math.floorDiv(start,HOUR)*HOUR+HOUR,last=Math.floorDiv(end+HOUR-1,HOUR)*HOUR;
+                try(Cursor c=db.rawQuery("SELECT count(*) FROM model_weather WHERE place=? AND geometry=? AND end BETWEEN ? AND ?",new String[]{location,geometry,""+first,""+last})){
+                    if(c.moveToFirst()&&c.getLong(0)>=(last-first)/HOUR+1)continue;
+                }
+                missing.put(location+"/"+geometry,new JSONObject().put("place",site).put("geometry",geometry));
+            }
+        }
+        return new JSONArray(missing.values());
+    }
+
+    private TreeMap<Long,JSONObject> contextRows(long to)throws Exception{
+        TreeMap<Long,JSONObject> contexts=new TreeMap<>();
+        SQLiteDatabase db=planning.getReadableDatabase();String source=RollerLedger.source(repo.prefs);
+        for(String table:new String[]{"contexts","display_contexts"}){
+            try(Cursor c=db.rawQuery("SELECT at,payload FROM "+table+" WHERE source=? AND at<? ORDER BY at",new String[]{source,""+to})){
+                while(c.moveToNext()){
+                    JSONObject row=new JSONObject(c.getString(1));
+                    if(row.has("equipment")&&row.has("setup"))contexts.put(c.getLong(0),row);
+                }
+            }
+        }
+        return contexts;
+    }
     static final class Model {final List<ModelInterval> extra=new ArrayList<>(),mobile=new ArrayList<>();long missingPriorMillis,abnormalMillis,limitedMillis;}
     /** Original hourly weather for the saved site/geometry, independent of today's rolling cache. */
     static final class LearningInputs {

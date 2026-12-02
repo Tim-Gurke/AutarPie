@@ -49,7 +49,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         this(context,repository,callback,"wattpit-planning.db",null);
     }
     SolarPlanning(Context context,Repository repository,Consumer<JSONObject> callback,String database,RollerLedger ledger){
-        super(context,database,null,8);this.repository=repository;this.callback=callback;this.context=context.getApplicationContext();previewName=database;analysis=ledger!=null;rollerLedger=ledger==null?RollerLedger.get(context):ledger;display=new MobileSolarDisplay(repository,this);setWriteAheadLoggingEnabled(true);
+        super(context,database,null,9);this.repository=repository;this.callback=callback;this.context=context.getApplicationContext();previewName=database;analysis=ledger!=null;rollerLedger=ledger==null?RollerLedger.get(context):ledger;display=new MobileSolarDisplay(repository,this);setWriteAheadLoggingEnabled(true);
     }
     @Override public void onCreate(SQLiteDatabase db){
         db.execSQL("CREATE TABLE observations(start INTEGER NOT NULL,end INTEGER NOT NULL,source TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(start,end,source))");
@@ -57,7 +57,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE contexts(at INTEGER PRIMARY KEY,key TEXT NOT NULL,mobile_free INTEGER NOT NULL,source TEXT NOT NULL,solar_key TEXT NOT NULL DEFAULT '',payload TEXT NOT NULL DEFAULT '{}')");
         PlanningConfirmation.create(db);
         MobileSolarDisplay.create(db);
-        createModelRevision(db);createDailyJournal(db);MobileDayArchive.create(db);
+        createModelRevision(db);createDailyJournal(db);MobileDayArchive.create(db);SharedWeatherArchive.create(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){
         if(oldVersion<2){db.execSQL("ALTER TABLE contexts ADD COLUMN solar_key TEXT NOT NULL DEFAULT ''");db.execSQL("ALTER TABLE contexts ADD COLUMN payload TEXT NOT NULL DEFAULT '{}'");}
@@ -67,6 +67,7 @@ final class SolarPlanning extends SQLiteOpenHelper {
         if(oldVersion<6&&newVersion>=6)createModelRevision(db);
         if(oldVersion<7&&newVersion>=7)createDailyJournal(db);
         if(oldVersion<8&&newVersion>=8)MobileDayArchive.create(db);
+        if(oldVersion<9&&newVersion>=9)SharedWeatherArchive.create(db);
     }
     private static void createDailyJournal(SQLiteDatabase db){db.execSQL("CREATE TABLE IF NOT EXISTS daily_energy_results(start INTEGER PRIMARY KEY,end INTEGER NOT NULL,token TEXT NOT NULL,payload TEXT NOT NULL)");}
     private static void createModelRevision(SQLiteDatabase db){
@@ -159,13 +160,32 @@ final class SolarPlanning extends SQLiteOpenHelper {
             repository.prefs.getString("analysisTimezone",TimeZone.getDefault().getID())))).value;
     }
 
-    private String mobileArchiveOwner()throws Exception{
+    String mobileArchiveOwner()throws Exception{
         String epoch=analysis?repository.prefs.getString("analysis.epoch",""):HistoryExchange.epoch(repository.db);
         return epoch+"|"+RollerLedger.source(repository.prefs);
     }
 
     JSONArray savedMobileDays()throws Exception{
         return MobileDayArchive.read(getReadableDatabase(),mobileArchiveOwner());
+    }
+
+    java.time.ZoneId weatherZone()throws JSONException{return analysisZone(mobileWeather());}
+
+    JSONObject weatherDay(String date)throws JSONException{
+        JSONArray days=mobileWeather().optJSONArray("days");
+        if(days!=null)for(int i=0;i<days.length();i++){
+            JSONObject row=days.getJSONObject(i);
+            if(date.equals(row.optString("day")))return row;
+        }
+        return new JSONObject();
+    }
+
+    JSONObject claimWeatherDay(String date,long now)throws Exception{
+        java.time.ZoneId zone=weatherZone();
+        java.time.LocalDate day=java.time.LocalDate.parse(date),today=java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        if(day.isBefore(today.minusDays(1096)))throw new IllegalArgumentException();
+        long sunset=weatherDay(date).optLong("sunset");
+        return SharedWeatherArchive.claim(getWritableDatabase(),mobileArchiveOwner(),day,today,now,sunset>0&&sunset<=now);
     }
 
     private void archiveDisplayedMobileDay(long from,long until,JSONObject summary,MobileSolarDisplay.Model model)throws Exception{
@@ -199,7 +219,8 @@ final class SolarPlanning extends SQLiteOpenHelper {
             MobileDayArchive.save(getWritableDatabase(),owner,saved);
     }
 
-    JSONObject completeMobileDay(long from,long to)throws Exception{
+    JSONObject completeMobileDay(long from,long to)throws Exception{return completeMobileDay(from,to,false);}
+    JSONObject completeMobileDay(long from,long to,boolean refresh)throws Exception{
         JSONObject weather=mobileWeather();
         java.time.ZoneId zone=analysisZone(weather);
         java.time.LocalDate date=java.time.Instant.ofEpochMilli(from).atZone(zone).toLocalDate();
@@ -208,14 +229,38 @@ final class SolarPlanning extends SQLiteOpenHelper {
         if(from!=start||until<=start)throw new IllegalArgumentException("Ungültiger Solartag.");
         String owner=mobileArchiveOwner();
         JSONObject retained=MobileDayArchive.day(getReadableDatabase(),owner,date.toString());
-        if(retained!=null&&retained.has("mobileWh"))return retained;
-        JSONObject row=dailyEnergy(start,until,weather).getJSONArray("days").getJSONObject(0);
         JSONObject summary=new JSONObject().put("day",date.toString());
-        for(String field:new String[]{"mobileWh","mobileCoveredMillis","mobilePeriodMillis","mobilePeriods"})
-            if(row.has(field))summary.put(field,row.get(field));
+        if(!refresh&&retained!=null&&retained.has("mobileWh")){
+            summary=retained;
+        }else{
+            JSONObject row=dailyEnergy(start,until,weather).getJSONArray("days").getJSONObject(0);
+            for(String field:new String[]{"mobileWh","mobileCoveredMillis","mobilePeriodMillis","mobilePeriods"})
+                if(row.has(field))summary.put(field,row.get(field));
+        }
+        JSONObject sun=weatherDay(date.toString());
+        long rise=sun.optLong("sunrise"),set=sun.optLong("sunset");
+        long daylightFrom=rise>=start&&rise<until&&set>rise&&set<=end?rise:start;
+        long daylightTo=daylightFrom==rise?Math.min(until,set):until;
+        if(!summary.has("fixedWh"))repository.db.fixedSolarDay(summary,daylightFrom,daylightTo);
+        if(summary.optLong("fixedCoveredMillis")<daylightTo-daylightFrom)
+            useRegulatorDay(summary,repository.db.daily(),repository.configs(),daylightTo-daylightFrom);
         // A missing basis is retained as a status for this day, not as 0 Wh.
         MobileDayArchive.save(getWritableDatabase(),owner,summary.put("checkedAt",System.currentTimeMillis()));
         return summary;
+    }
+    static void useRegulatorDay(JSONObject row,JSONArray archive,JSONArray devices,long duration)throws JSONException{
+        if(archive==null||devices==null||duration<=0)return;
+        String regulator="";
+        for(int i=0;i<devices.length();i++)if(devices.getJSONObject(i).optString("kind").equals("solar")){
+            regulator=devices.getJSONObject(i).optString("mac");break;
+        }
+        for(int i=0;i<archive.length();i++){
+            JSONObject entry=archive.getJSONObject(i);double wh=entry.optDouble("Yield(Wh)",Double.NaN);
+            if(row.optString("day").equals(entry.optString("day"))&&regulator.equals(entry.optString("device",regulator))&&Double.isFinite(wh)&&wh>=0){
+                row.put("fixedWh",wh).put("fixedCoveredMillis",duration).put("fixedPeriodMillis",duration).put("fixedSource","regulator");
+                return;
+            }
+        }
     }
     JSONObject energyFlow(long from,long to,long solarFrom,String source)throws Exception{return energyFlow(from,to,solarFrom,to,source);}
     JSONObject dashboardData(long from,long to,String metric)throws Exception{

@@ -1,6 +1,7 @@
 package de.wattpit.app;
 
 import android.content.*;
+import android.database.sqlite.SQLiteDatabase;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -161,6 +162,7 @@ final class LanSync {
             result.put("role",config.optString("role","off")).put("id",config.optString("id")).put("name",config.optString("name")).put("hosting",hosting).put("connected",viewer()?receivedElapsed>0&&now-receivedElapsed<10000:hosting)
                 .put("receivedAt",receivedAt).put("analysisAt",analysisAt).put("analysisPending",analysisPending).put("error",error).put("peers",connected).put("address",resolvedHost)
                 .put("backgroundPresence",backgroundPresenceEnabled()).put("sourceEpoch",remote.optString("analysisEpoch"));
+            if(viewer())result.put("sharedWeather",sharedWeatherSupported());
             if(hosting)result.put("addresses",addresses()).put("port",server.getLocalPort());
         }catch(Exception ignored){}return result;
     }
@@ -289,6 +291,91 @@ final class LanSync {
         String epoch=remote.optString("analysisEpoch");
         return epoch.isEmpty()||!epoch.equals(replica.repo.prefs.getString("analysis.epoch",""))
             ?new JSONArray():replica.planning.savedMobileDays();
+    }
+    boolean sharedWeatherSupported(){return viewer()&&remote.optInt("sharedWeatherProtocol")==1;}
+    private String sharedWeatherOwner()throws Exception{
+        JSONObject source=remote.optJSONObject("planning");
+        String epoch=remote.optString("analysisEpoch"),device=source==null?"":source.optString("source");
+        if(epoch.isEmpty()||device.isEmpty())throw new IOException("Anlagendaten fehlen.");
+        return epoch+"|"+device;
+    }
+
+    JSONObject localWeatherResults()throws Exception{
+        SolarPlanning local=analysis().planning;
+        return weatherResults(local.getReadableDatabase(),sharedWeatherOwner());
+    }
+
+    static JSONObject weatherResults(SQLiteDatabase db,String owner)throws JSONException{
+        return new JSONObject().put("days",SharedWeatherArchive.list(db,owner,"day",1096))
+            .put("weeks",SharedWeatherArchive.list(db,owner,"week",160))
+            .put("forecasts",SharedWeatherArchive.list(db,owner,"forecast",1400));
+    }
+
+    JSONObject syncWeatherResults()throws Exception{
+        SolarPlanning local=analysis().planning;Object plant=identity();
+        SQLiteDatabase db=local.getWritableDatabase();String owner=sharedWeatherOwner(),key="weatherResultsCursor."+owner;
+        flushWeatherDays(owner);
+        long after=prefs.getLong(key,0);
+        for(int batch=0;batch<6;batch++){
+            JSONObject reply=queryInput("weatherResults",new JSONArray().put(owner).put(after));
+            if(plant!=identity()||!owner.equals(sharedWeatherOwner()))throw new IOException("Anlage wurde gewechselt.");
+            JSONArray rows=reply.getJSONArray("rows");
+            db.beginTransaction();try{
+                for(int i=0;i<rows.length();i++){
+                    JSONObject row=rows.getJSONObject(i);
+                    SharedWeatherArchive.store(db,owner,row.getString("kind"),row.getString("id"),row.getJSONObject("value").put("_revision",row.getLong("revision")));
+                }
+                db.setTransactionSuccessful();
+            }finally{db.endTransaction();}
+            after=reply.getLong("cursor");
+            if(!prefs.edit().putLong(key,after).commit())throw new IOException("Wetterarchiv konnte nicht gespeichert werden.");
+            if(!reply.optBoolean("more"))break;
+        }
+        return weatherResults(db,owner);
+    }
+
+    void queueWeatherDay(JSONObject row,String lease)throws Exception{
+        String owner=sharedWeatherOwner(),key="weatherPending."+owner+"."+row.getString("day");
+        if(!prefs.edit().putString(key,new JSONObject().put("day",row).put("lease",lease).toString()).commit())
+            throw new IOException("Tageswert konnte nicht vorgemerkt werden.");
+        flushWeatherDays(owner);
+    }
+
+    private final Object weatherOutbox=new Object();
+    private void flushWeatherDays(String owner)throws Exception{synchronized(weatherOutbox){
+        String prefix="weatherPending."+owner+".";int sent=0;
+        for(var entry:prefs.getAll().entrySet()){
+            if(!entry.getKey().startsWith(prefix)||sent>=4)continue;
+            JSONObject pending=new JSONObject((String)entry.getValue());
+            JSONObject reply=weatherArchiveCommand("weatherDayStore",new JSONArray().put(pending.getJSONObject("day")).put(pending.getString("lease")));
+            if(reply.has("accepted")){prefs.edit().remove(entry.getKey()).commit();sent++;}
+        }
+    }}
+
+    boolean relayWeather(boolean force)throws Exception{
+        if(!sharedWeatherSupported()||!WeatherRelay.online(context))return false;
+        JSONObject state=weatherArchiveCommand("weatherRelayState",new JSONArray());
+        if(!state.getJSONObject("place").has("latitude")||!force&&state.optBoolean("fresh"))return false;
+        Object plant=identity();
+        JSONObject cache=WeatherRelay.downloadForecast(state);
+        if(plant!=identity())return false;
+        boolean accepted=weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(cache)).optBoolean("accepted");
+        if(accepted)refresh();
+        return accepted;
+    }
+
+    boolean relayHistoricalWeather(String date)throws Exception{
+        JSONObject need=weatherArchiveCommand("weatherRelayNeed",new JSONArray().put(date));
+        if(need.getJSONArray("tasks").length()==0)return true;
+        if(!WeatherRelay.online(context))return false;
+        JSONObject weather=WeatherRelay.downloadHistory(need);
+        return weatherArchiveCommand("weatherRelayHistory",new JSONArray().put(weather)).optBoolean("accepted");
+    }
+
+    JSONObject weatherArchiveCommand(String method,JSONArray args)throws Exception{
+        JSONArray request=new JSONArray().put(sharedWeatherOwner());
+        for(int i=0;i<args.length();i++)request.put(args.get(i));
+        return queryInput(method,request);
     }
     void rebuildLearningHistory()throws Exception{analysis().rebuildHistory();}
     boolean exportAnalysisDiagnostics(java.io.OutputStream output)throws Exception{Object owner=identity();boolean complete=analysis().exportDiagnostics(output);if(owner!=identity())throw new IOException("Anlage wurde gewechselt. Bitte Diagnose erneut exportieren.");return complete;}
@@ -438,7 +525,7 @@ final class LanSync {
             JSONObject response=new JSONObject().put("nonce",nonce);try{
                 if(request.optString("method").equals("rollerLink")){synchronized(this){if(active!=config||!host())return;response.put("data",RollerHandover.get(context).handle(request.optString("peer"),request.getJSONArray("args").getString(0),request.getJSONArray("args").getJSONObject(1)));}}
                 else if(request.optString("method").equals("viewerLocation")){synchronized(this){if(active!=config||!host())return;response.put("data",receiveViewerLocation(request));}}
-                else if(request.optString("method").equals("rollerSession")||request.optString("method").equals("control")||request.optString("method").equals("bundle")){synchronized(this){if(active!=config||!host())return;response.put("data",read(request.getString("method"),request.getJSONArray("args")));}}
+                else if(request.optString("method").equals("rollerSession")||request.optString("method").equals("control")||request.optString("method").equals("bundle")||request.optString("method").startsWith("weather")){synchronized(this){if(active!=config||!host())return;response.put("data",read(request.getString("method"),request.getJSONArray("args")));}}
                 else response.put("data",read(request.getString("method"),request.getJSONArray("args")));
             }catch(Exception e){response.put("error",(request.optString("method").equals("rollerSession")||request.optString("method").equals("control")||request.optString("method").equals("rollerLink"))&&e instanceof IllegalArgumentException?e.getMessage():"Die Anfrage konnte gerade nicht abgeschlossen werden. Bitte erneut versuchen.");}
             if(!host()||active!=config)return;
@@ -447,6 +534,25 @@ final class LanSync {
         }catch(Exception ignored){/* Authentication errors never reveal data or key material. */}
     }
     private JSONObject read(String method,JSONArray args)throws Exception{
+        if(method.startsWith("weather")){
+            String owner=planning.mobileArchiveOwner();
+            if(!owner.equals(args.optString(0)))throw new IOException("Anlage oder Messdaten wurden gewechselt.");
+            SQLiteDatabase db=planning.getWritableDatabase();long now=System.currentTimeMillis();
+            switch(method){
+                case "weatherResults":return SharedWeatherArchive.scan(db,owner,Math.max(0,args.getLong(1)));
+                case "weatherDayClaim":return planning.claimWeatherDay(args.getString(1),now);
+                case "weatherDayStore":return SharedWeatherArchive.finish(db,owner,args.getJSONObject(1),args.getString(2),now,planning.weatherZone());
+                case "weatherForecastStore":
+                    SharedWeatherArchive.forecasts(db,owner,args.getJSONArray(1),now,planning.weatherZone());
+                    return new JSONObject().put("accepted",true);
+                case "weatherWeekStore":
+                    return SharedWeatherArchive.week(db,owner,args.getJSONObject(1));
+                case "weatherRelayState":return WeatherRelay.state(repository);
+                case "weatherRelayForecast":return WeatherRelay.acceptForecast(repository,planning,args.getJSONObject(1));
+                case "weatherRelayNeed":return WeatherRelay.need(planning,args.getString(1));
+                case "weatherRelayHistory":return WeatherRelay.acceptHistory(planning,args.getJSONObject(1));
+            }
+        }
         if(method.equals("readoutCredentials")){
             JSONArray devices=new JSONArray(),configured=repository.configs();
             for(int i=0;i<configured.length();i++){
@@ -474,7 +580,7 @@ final class LanSync {
         if(method.equals("bundle")){
             backgroundInputs();
             JSONObject snapshot=repository.archiveBusy?new JSONObject(repository.backgroundSnapshot()):repository.snapshot();snapshot.remove("archiveDiagnostics");snapshot.remove("event");snapshot.remove("eventId");
-            JSONObject bundle=new JSONObject().put("readoutProtocol",1).put("analysisProtocol",1).put("analysisBatch",1).put("analysisModelBatch",1).put("analysisEpoch",HistoryExchange.epoch(repository.db)).put("snapshot",snapshot).put("setup",planning.setup()).put("planning",new JSONObject().put("source",RollerLedger.source(repository.prefs))).put("roller",RollerHandover.view(context))
+            JSONObject bundle=new JSONObject().put("readoutProtocol",1).put("analysisProtocol",1).put("analysisBatch",1).put("analysisModelBatch",1).put("sharedWeatherProtocol",1).put("analysisEpoch",HistoryExchange.epoch(repository.db)).put("snapshot",snapshot).put("setup",planning.setup()).put("planning",new JSONObject().put("source",RollerLedger.source(repository.prefs))).put("roller",RollerHandover.view(context))
                 .put("supplies",SuppliesStore.snapshot(repository)).put("specialUses",SpecialUses.snapshot(repository.prefs)).put("presence",PresenceStore.get(context).snapshot()).put("controlProtocol",1).put("controlRevision",currentControlRevision()).put("sync",new JSONObject(repository.syncState())).put("bonded",PlantCommands.bonded(context));
             if(locationOwner==config&&locationRequest!=null&&locationReply==null&&locationRequest.optLong("until")>=System.currentTimeMillis())
                 bundle.put("viewerLocationRequest",locationRequest);

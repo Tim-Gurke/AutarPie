@@ -13,6 +13,7 @@ function render(days){
  const children=[],symbols=[],window={WattSolarCore:solarCore,WattWeatherHistory:require('../app/src/main/assets/weather-history.js')},container={dataset:{},prepend:b=>children.unshift(b),querySelector:()=>null};
  const elements={weatherDays:container,apWeatherToday:{}};
  const context={window,W:require('../app/src/main/assets/weather-style.js'),tileStyle:()=>null,mobileHistory:()=>({values:new Map(),stale:new Set()}),solarBar:(kind,label)=>label,weeklyForecast:()=>({weeks:[],longRange:false}),weekScales:()=>({}),readVisibleMobile(){},document:{createElement:()=>({dataset:{}})},app:{snapshot:{weather:{days}}},solar:{days:[{day:today}],a:{symbol:code=>{symbols.push(code);return window.WattExtras.prototype.symbol.call({},code);}},layoutPreview(){}},C:{finite:Number.isFinite},$:id=>elements[id],esc:x=>String(x),U:require('../app/src/main/assets/update-core.js'),localShort:date=>date,pastValue:(value,unit)=>Number.isFinite(value)?value.toLocaleString('de-DE')+' '+unit:'—',requestTrend(){},requestAnimationFrame(){},renderTrendButton(){}};
+ Object.assign(context,{currentWeatherDay:()=>today,reviewRows:()=>[],archivedWeeks:new Map(),archivedMobile:new Map(),scheduleWeekPublish:[]});
  vm.createContext(context);vm.runInContext(extras,context);vm.runInContext(decorate+'\ndecorateWeather();',context);
  return {children:children.slice(-3),all:children,symbols,container};
 }
@@ -81,4 +82,18 @@ test('weekly estimates divide by six when one day is missing and retain known ze
  const {weekEstimate}=require('../app/src/main/assets/weather-history.js');
  assert.deepEqual(weekEstimate([0,60,90,null,120,150,180]),{days:6,total:600,mean:100,week:700});
  assert.deepEqual(weekEstimate([null,undefined]),{days:0,total:null,mean:null,week:null});
+});
+
+test('a shared week uses its stored estimate until one of its own days changes',()=>{
+ const {retrospective,weekEstimate}=require('../app/src/main/assets/weather-history.js');
+ const {forecastWeeks}=require('../app/src/main/assets/update-core.js');
+ const day='2026-11-02',results=new Map([[day,{fixedWh:100,_revision:10}]]);
+ const weekValues={actual:weekEstimate([]),expected:weekEstimate([]),measured:weekEstimate([42]),mobile:weekEstimate([])};
+ const saved=new Map([[day,{inputVersion:10,weekValues}]]);
+ const render=()=>retrospective('2026-11-30',[],[],null,[],forecastWeeks,new Map(),saved,results).weeks[0];
+ assert.equal(render().stored,true);assert.equal(render().measuredTotal,294);
+ results.set('2026-11-23',{fixedWh:900,_revision:11});
+ assert.equal(render().stored,true);
+ results.set(day,{fixedWh:101,_revision:12});
+ assert.equal(render().stored,undefined);assert.equal(render().measuredTotal,707);
 });

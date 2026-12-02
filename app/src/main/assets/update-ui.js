@@ -121,50 +121,99 @@
  }
  const mobileRanges=new Map();
  const archivedMobile=new Map();
- let archiveRequest=null,archiveRequestId=0,archiveLoadedAt=0,archiveFillAfter=0;
+ const archivedWeeks=new Map(),archiveRetry=new Map(),forecastPublication=new Map();
+ let archivedForecasts=[],pendingPublication=null,archiveRequest=null,archiveRequestId=0,archiveLoadedAt=0,archiveFillAfter=0,archiveSyncAfter=0,archivePublishAfter=0;
  function requestMobileArchive(day=''){
   if(archiveRequest&&Date.now()-archiveRequest.at<90000)return;
   archiveRequest={id:++archiveRequestId,day,at:Date.now()};
   app.native.requestMobileArchive(archiveRequest.id,day);
  }
- window.onMobileArchive=result=>{
-  if(result.id!==archiveRequest?.id)return;
-  archiveRequest=null;
-  const before=JSON.stringify([...archivedMobile]);
+ const scheduleWeekPublish=[];
+ function receiveWeatherArchive(result){
+  const before=JSON.stringify([[...archivedMobile],[...archivedWeeks],archivedForecasts]);
   if(Array.isArray(result.days)){
    archivedMobile.clear();
    for(const row of result.days)archivedMobile.set(row.day,row);
   }
   if(result.day)archivedMobile.set(result.day.day,result.day);
-  if(before!==JSON.stringify([...archivedMobile])){
+  if(Array.isArray(result.weeks)){
+   archivedWeeks.clear();for(const week of result.weeks)archivedWeeks.set(week.from,week);
+  }
+  if(Array.isArray(result.forecasts))archivedForecasts=result.forecasts;
+  if(before!==JSON.stringify([[...archivedMobile],[...archivedWeeks],archivedForecasts])){
    refreshWeatherTimeline();
    refreshPast();
    if(pastWeek&&!$('modal').hidden&&$('modalTitle').textContent==='Solarertrag · '+weekTitle(pastWeek.week))
-    showPastWeek(pastWeek.week,pastWeek.coverage,pastWeek.context);
+    showPastWeek(scheduleWeekPublish.find(row=>row.from===pastWeek.week.from)||pastWeek.week,pastWeek.coverage,pastWeek.context);
    refreshWeatherPastWidgets();
   }
+ }
+ window.onMobileArchive=result=>{
+  if(result.id!==archiveRequest?.id)return;
+  const date=archiveRequest.day;
+  archiveRequest=null;
+  if(date)archiveRetry.set(date,result.retryAt||Date.now()+((result.error||result.final)?300000:3600000));
+  receiveWeatherArchive(result);
  };
+ window.onSharedWeatherArchive=receiveWeatherArchive;
+ window.onWeatherArchivePublished=result=>{
+  if(result.id!==pendingPublication?.id)return;
+  if(result.accepted&&pendingPublication.kind==='forecast')for(const [key,issued] of pendingPublication.forecasts)forecastPublication.set(key,issued);
+  if(result.accepted&&pendingPublication.kind==='week'){archiveLoadedAt=archiveSyncAfter=0;}
+  pendingPublication=null;
+ };
+ const forecastId=row=>JSON.stringify([row.day,row.issueDay,row.context]);
+ function reviewRows(){
+  const rows=new Map();
+  for(const entry of [...archivedForecasts,...(solar.reviewStore?.value?.rows||[])]){
+   const key=forecastId(entry),old=rows.get(key);
+   if(!old||entry.issued<old.issued)rows.set(key,entry);
+  }
+  return [...rows.values()];
+ }
+ function publishWeather(now){
+  if(!app.native?.publishWeatherArchive||pendingPublication&&now-pendingPublication.at<90000||now<archivePublishAfter)return;
+  const saved=new Map(archivedForecasts.map(row=>[forecastId(row),row.issued]));
+  const forecasts=(solar.reviewStore?.value?.rows||[]).filter(row=>{
+   const key=forecastId(row);
+   return Math.min(saved.get(key)??Infinity,forecastPublication.get(key)??Infinity)>row.issued;
+  }).slice(-50);
+  const week=scheduleWeekPublish.find(row=>!row.stored&&row.inputVersion);
+  if(!forecasts.length&&!week)return;
+  const id=++archiveRequestId,kind=forecasts.length?'forecast':'week';
+  pendingPublication={id,kind,at:now,forecasts:forecasts.map(row=>[forecastId(row),row.issued])};
+  archivePublishAfter=now+8000;
+  app.native.publishWeatherArchive(id,kind,JSON.stringify(forecasts.length?forecasts:week));
+ }
  function maintainMobileArchive(today){
   if(!app.native?.requestMobileArchive||!today||window.wattDisplayActive===false)return;
-  if(archiveRequest&&Date.now()-archiveRequest.at<90000)return;
   const now=Date.now();
+  const lan=app.snapshot.lan;
+  if(lan?.sharedWeather&&lan.connected&&now>=archiveSyncAfter){
+   archiveSyncAfter=now+60000;
+   app.native.syncWeatherArchive?.();
+  }
+  if((!lan||lan.role!=='viewer'||lan.connected)&&!app.dashboard.detail?.active)publishWeather(now);
+  if(archiveRequest&&now-archiveRequest.at<90000)return;
   if(!archiveLoadedAt||now-archiveLoadedAt>=45000){
    archiveLoadedAt=now;
    requestMobileArchive();
    return;
   }
-  const lan=app.snapshot.lan;
   if(now<archiveFillAfter||app.snapshot.archiveBusy||lan?.role==='viewer'&&!lan.connected||app.dashboard.detail?.active||!$('modal').hidden)return;
   const weather=app.snapshot.weather||{},sunset=weather.days?.find(day=>day.day===today)?.sunset;
   const activeToday=C.finite(sunset)&&sunset<=now;
   const shift=window.WattWeatherHistory.shiftDay;
-  const candidates=Array.from({length:14+(activeToday?1:0)},(_,index)=>shift(today,-index-(activeToday?0:1)));
+  const yesterday=shift(today,-1),since=app.snapshot.stats?.from;
+  const first=Number.isFinite(since)&&since>0?window.WattSolarCore.stamp(since,weather.timezone)?.day:null;
+  const candidates=Array.from({length:35+(activeToday?1:0)},(_,index)=>shift(today,-index-(activeToday?0:1)));
   const day=candidates.find(day=>{
+   if((archiveRetry.get(day)||0)>now||first&&day<first)return false;
    const row=archivedMobile.get(day);
-   return !row||!C.finite(row.mobileWh)&&now-(row.checkedAt||0)>=3600000;
+   return !row||day===yesterday&&!row.complete&&now-(row.checkedAt||0)>=3*3600000;
   });
   if(day){
-   archiveFillAfter=now+30000;
+   archiveFillAfter=now+15000;
    requestMobileArchive(day);
   }
  }
@@ -198,10 +247,12 @@
  }
  let mobileSource;
  function clearMobileWhenSourceChanges(){
-  const snapshot=app.snapshot,source=JSON.stringify([snapshot.lan?.id,snapshot.lan?.sourceEpoch,snapshot.historyEpoch]);
+  const snapshot=app.snapshot,devices=(snapshot.devices||[]).filter(row=>['solar','shunt'].includes(row.kind)).map(row=>row.mac).sort();
+  const source=JSON.stringify([snapshot.lan?.id,snapshot.lan?.sourceEpoch,snapshot.historyEpoch,devices]);
   if(mobileSource!==source){
-   mobileSource=source;mobileRanges.clear();archivedMobile.clear();archiveRequest=null;
-   archiveLoadedAt=archiveFillAfter=0;
+   mobileSource=source;mobileRanges.clear();archivedMobile.clear();archivedWeeks.clear();archiveRetry.clear();forecastPublication.clear();
+   archivedForecasts=[];scheduleWeekPublish.length=0;archiveRequest=pendingPublication=null;
+   archiveLoadedAt=archiveFillAfter=archiveSyncAfter=archivePublishAfter=0;
   }
  }
  function readVisibleMobile(){
@@ -220,8 +271,7 @@
  }
  function refreshWeatherTimeline(){
   const container=$('weatherDays'),today=container.querySelector('[data-solar-day="0"]');
-  if(!today)return;
-  const offset=container.scrollLeft-todayPosition(container,today);
+  const offset=today?container.scrollLeft-todayPosition(container,today):container.scrollLeft;
   for(const cell of container.querySelectorAll('[data-weather-history],[data-weather-past-week],[data-weather-future-week]'))cell.remove();
   decorateWeather(offset);
  }
@@ -233,7 +283,7 @@
   const offset=positioned?container.scrollLeft-todayPosition(container,container.querySelector('[data-solar-day="0"]')):undefined;
   if(window.wattDisplayActive===false)return;
   solarRender();this.timelineInputs=inputs;
-  maintainMobileArchive(this.days?.[0]?.day);
+  maintainMobileArchive(currentWeatherDay());
   if(!supplementChanged&&before===this.renderKey&&initialized){this.layoutPreview();renderTrendButton();return;}
   if(before===this.renderKey&&initialized){refreshWeatherTimeline();return;}
   decorateWeather(offset);
@@ -247,11 +297,15 @@
     (expected?'Damals prognostizierter Solarertrag':'Gemessener Solarertrag')+(projected?' · aus '+days+'/7 Tagen hochgerechnet':''));
   }).join('')+'</span>';
  }
+ function currentWeatherDay(){
+  return solar.days?.[0]?.day||window.WattSolarCore.stamp(Date.now(),app.snapshot.weather?.timezone)?.day;
+ }
  function decorateWeather(offset){
-  const weather=app.snapshot.weather||{},today=solar.days?.[0]?.day,container=$('weatherDays'),style=tileStyle();if(!today)return;
+  const weather=app.snapshot.weather||{},today=currentWeatherDay(),container=$('weatherDays'),style=tileStyle();if(!today)return;
   const history=mobileHistory();
-  const {days,weeks}=window.WattWeatherHistory.retrospective(today,weather.days||[],app.snapshot.solarDaily||[],
-   (app.snapshot.devices||[]).find(device=>device.kind==='solar')?.mac,solar.reviewStore?.value?.rows,U.forecastWeeks,history.values);
+  const {days,weeks,allWeeks}=window.WattWeatherHistory.retrospective(today,weather.days||[],app.snapshot.solarDaily||[],
+   (app.snapshot.devices||[]).find(device=>device.kind==='solar')?.mac,reviewRows(),U.forecastWeeks,history.values,archivedWeeks,archivedMobile);
+  scheduleWeekPublish.splice(0,scheduleWeekPublish.length,...allWeeks.slice(-160).reverse());
   const scale=rows=>Math.max(1,...rows.flatMap(row=>[row.actual??row.measuredTotal,row.expected,row.mobile]).filter(C.finite));
   const dayScale=scale(days),weekScale=scale(weeks),daySelections=W.dayFields(style?.dayFields);
   const cell=markup=>{const b=document.createElement('button');b.className='weather-day solar-day ap-weather-bands';b.innerHTML=markup;return b;};
@@ -271,7 +325,7 @@
    b.onclick=()=>showPastWeek(w,coverage,window.WattWeatherStyleUI?.capture());
    container.prepend(b);
   }
-  const visible=solar.days.slice(0,15),last=visible.at(-1).day;
+  const visible=(solar.days||[]).slice(0,15),last=visible.at(-1)?.day??today;
   const forecast=weeklyForecast(),trend=app.snapshot.weatherTrend;
   const shown=forecast.weeks.filter(w=>forecast.longRange&&w.to>last),scales=weekScales(shown);
   for(const w of shown){
@@ -294,9 +348,9 @@
  function showPastWeek(week,coverage,context){
   pastWeek={week,coverage,context};
   readMobile(week.from,week.to);
-  const history=mobileHistory(),today=solar.days[0].day;
+  const history=mobileHistory(),today=currentWeatherDay();
   const rows=[...history.values.values()].filter(row=>row.day>=week.from&&row.day<=week.to&&row.day<today);
-  const mobile=window.WattWeatherHistory.weekEstimate(rows.map(row=>row.mobileWh));
+  const mobile=week.weekValues.mobile;
   const partial=rows.some(row=>row.mobileCoveredMillis<row.mobilePeriodMillis);
   const stale=rows.some(row=>history.stale.has(row.day));
   const line=(label,data)=>{
@@ -312,14 +366,15 @@
   const archive=(app.snapshot.solarDaily||[]).filter(row=>row.day===d.day);
   const regulator=(app.snapshot.devices||[]).find(device=>device.kind==='solar')?.mac;
   const row=archive.find(row=>row.device===regulator)||archive.find(row=>!row.device);
-  const yieldWh=row?.['Yield(Wh)'];
+  const archived=archivedMobile.get(d.day),yieldWh=archived?.fixedWh??row?.['Yield(Wh)'];
+  const yieldSource=C.finite(archived?.fixedWh)&&archived.fixedSource!=='regulator'?'Aufzeichnung der Zentrale':'Regler-Tagesarchiv';
   let point=null,pending=false;
   if(C.finite(d.sunset)&&app.native?.requestSunsetSoc){
    const key=d.sunset+':'+(app.snapshot.devices||[]).filter(v=>v.kind==='shunt').map(v=>v.mac).join('|'),revision=app.snapshot.historyRevision,now=Date.now();let cached=pastCache.get(key);
    if(!cached||cached.done&&cached.revision!==revision&&now-cached.requested>=60000){cached={id:pastRequestId--,revision,requested:now,done:false};pastCache.set(key,cached);pastRequests.set(cached.id,cached);app.native.requestSunsetSoc(d.sunset,cached.id);}
    pending=!cached.done;const actual=cached.point;if(cached.done&&C.finite(actual?.soc)&&actual.soc>=0&&actual.soc<=100&&C.finite(actual.t)&&Math.abs(actual.t-d.sunset)<=15*60000)point={...actual,v:actual.soc};
   }
-  return {yieldWh,point,pending};
+  return {yieldWh,yieldSource,point,pending};
  }
  function limitationMarkup(day){
   if(!C.finite(day.sunrise)||!C.finite(day.sunset)||day.sunset<=day.sunrise)
@@ -336,7 +391,7 @@
   return `<p>Beobachtete Begrenzungsphasen · ${duration(result.limitedMillis)}${result.unknownMillis?' · Begrenzung unklar für '+duration(result.unknownMillis):''}${result.stale?' · gespeicherter Stand':''}</p>${rows?`<details><summary>Zeiten im Tagesverlauf</summary><ul>${rows}</ul>${result.omitted?'<p>Weitere kurze Abschnitte sind in der Gesamtdauer enthalten.</p>':''}</details>`:''}`;
  }
  function reviewMarkup(day,actual){
-  const review=window.WattWeatherHistory.weightedForecast(solar.reviewStore?.value?.rows,day.day);
+  const review=window.WattWeatherHistory.weightedForecast(reviewRows(),day.day);
   const old=review.wh,delta=C.finite(actual)&&C.finite(old)?actual-old:null;
   const percent=delta!==null&&old>0?delta/old*100:null;
   const records=review.forecasts.map(row=>`<li>${esc(new Date(row.issued).toLocaleString('de-DE'))} · ${row.lead} Tage Vorlauf · ${pastValue(row.wh,'Wh')} · Gewicht ${row.weight}</li>`).join('');
@@ -354,7 +409,7 @@
  }
  function showPastDay(d){
   readMobile(d.day,d.day);
-  const v=pastValues(d);app.openModal('Wetterrückschau',`<h3>${esc(new Date(d.day+'T12:00:00').toLocaleDateString('de-DE'))}</h3><p>${pastValue(d.hours,'Sonnenstunden')}</p><p>Solarertrag · Regler-Tagesarchiv: <strong>${pastValue(v.yieldWh,'Wh')}</strong></p><p>Wohnwagenakku bei Sonnenuntergang: <strong>${pastValue(v.point?.v,'%')}</strong>${v.point?' · gemessen um '+esc(new Date(v.point.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})):v.pending?' · Messwert wird geladen':' · kein gespeicherter Wert innerhalb von 15 Minuten zum Sonnenuntergang'}</p><p class="muted">Das Tagessymbol beschreibt den Sonnenanteil des Tages. Fehlen passende Sonnenzeiten, wird das Wettersymbol des Anbieters verwendet.</p><p class="muted">Wetter: archivierte beziehungsweise modellbasierte Daten von Open-Meteo. Solar: gespeicherter Tageswert des Reglers. Akku: gespeicherter SmartShunt-Messwert; fehlende Messungen bleiben offen. Ungemessenes mobiles Solar ist im Reglerertrag nicht enthalten.</p>${mobileDetail(d.day,mobileHistory())}${reviewMarkup(d,v.yieldWh)}${limitationMarkup(d)}`);window.WattWeatherStyleUI?.addEditAction(pastContext);}
+  const v=pastValues(d);app.openModal('Wetterrückschau',`<h3>${esc(new Date(d.day+'T12:00:00').toLocaleDateString('de-DE'))}</h3><p>${pastValue(d.hours,'Sonnenstunden')}</p><p>Solarertrag · ${v.yieldSource||'Regler-Tagesarchiv'}: <strong>${pastValue(v.yieldWh,'Wh')}</strong></p><p>Wohnwagenakku bei Sonnenuntergang: <strong>${pastValue(v.point?.v,'%')}</strong>${v.point?' · gemessen um '+esc(new Date(v.point.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})):v.pending?' · Messwert wird geladen':' · kein gespeicherter Wert innerhalb von 15 Minuten zum Sonnenuntergang'}</p><p class="muted">Das Tagessymbol beschreibt den Sonnenanteil des Tages. Fehlen passende Sonnenzeiten, wird das Wettersymbol des Anbieters verwendet.</p><p class="muted">Wetter: archivierte beziehungsweise modellbasierte Daten von Open-Meteo. Solar: gespeicherter Tageswert aus der Aufzeichnung oder dem Reglerarchiv. Akku: gespeicherter SmartShunt-Messwert; fehlende Messungen bleiben offen. Ungemessenes mobiles Solar ist im Reglerertrag nicht enthalten.</p>${mobileDetail(d.day,mobileHistory())}${reviewMarkup(d,v.yieldWh)}${limitationMarkup(d)}`);window.WattWeatherStyleUI?.addEditAction(pastContext);}
  function refreshPast(){if(pastDay&&!$('modal').hidden&&$('modalTitle').textContent==='Wetterrückschau')showPastDay(pastDay);}
  function refreshWeatherPastWidgets(){
   for(const tile of app.dashboard.config.tiles.filter(tile=>tile.metric==='weatherPast')){
@@ -472,7 +527,7 @@
     }
     const history=mobileHistory();
     const rows=today?window.WattWeatherHistory.retrospective(today,weather.days||[],snapshot.solarDaily||[],
-     snapshot.devices?.find(device=>device.kind==='solar')?.mac,solar.reviewStore?.value?.rows,U.forecastWeeks,history.values).days.reverse():[];
+     snapshot.devices?.find(device=>device.kind==='solar')?.mac,reviewRows(),U.forecastWeeks,history.values,archivedWeeks,archivedMobile).days.reverse():[];
     const max=Math.max(1,...rows.flatMap(row=>[row.actual,row.expected,row.mobile]).filter(C.finite));
     host.innerHTML=rows.length?`<div class="ap-week-scroller" tabindex="0" aria-label="Vergangene Kalendertage">${rows.map((row,index)=>{
      const day=row.weather;
