@@ -94,7 +94,7 @@ function toast(message) {
 function showPage(next) {
   reads?.setFocus('dashboard',next);
   const resolved=window.AutarPieUI?.beforePage(next);if(resolved)next=resolved;
-  dashboard?.detail?.close();
+  dashboard?.detail?.close(false);
   page = next;
   syncOverviewHeader();
   document.querySelectorAll('.page').forEach(el => el.classList.toggle('active',el.id===page));

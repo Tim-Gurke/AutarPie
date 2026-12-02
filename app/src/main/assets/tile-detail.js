@@ -59,7 +59,7 @@
     }
     open(id){
       const source=this.d.config.tiles.find(t=>t.id===id);if(!source)return;
-      this.close();this.tile=copy(source);this.tiles=new Map([[source.metric,this.tile]]);this.selected=new Set([source.metric]);
+      this.close(false);this.tile=copy(source);this.tiles=new Map([[source.metric,this.tile]]);this.selected=new Set([source.metric]);
       this.period=copy(source.period);if(this.period.mode==='live')this.period.mode='last';
       this.selectedTime=null;this.scaleMode='auto';this.manual=C.fixedRange(this.tile,this.a.getSnapshot());this.valueMode=C.usesLiveValue(source)?'live':source.period.aggregate;
       this.root.classList.toggle('is-live-only',!!C.CATALOG[source.metric].liveOnly);
@@ -99,9 +99,11 @@
       if(C.CATALOG[source.metric].widget)this.weather();
       this.timer=setInterval(()=>this.refresh(true),5000);$('detailClose').focus();
     }
-    close(){
+    close(refreshDashboard=true){
       if(!this.active)return;this.active=false;clearTimeout(this.pickTimer);clearInterval(this.timer);this.root.hidden=true;this.root.innerHTML='';document.body.style.overflow=this.previousOverflow||'';this.pointers.clear();
-      window.AutarPieApp?.readFocus?.('dashboard');this.d.elements.get(this.tile.id)?.focus({preventScroll:true});
+      window.AutarPieApp?.readFocus?.('dashboard');
+      if(refreshDashboard)this.d.update();
+      this.d.elements.get(this.tile.id)?.focus({preventScroll:true});
     }
     error(message){$('detailError').textContent=message;$('detailError').hidden=!message;}
     scaleControls(){const auto=this.scaleMode==='auto';$('detailMin').disabled=auto;$('detailMax').disabled=auto;}
