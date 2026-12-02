@@ -2,6 +2,28 @@
 
 ## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
 
+**Leitsatz für die Rückschau: „Was war, war.“** Historische Tages- und
+Wochenergebnisse werden einmal berechnet, auf dem G5 gespeichert und auf
+den Anzeigehandys lokal vorgehalten. Beim Öffnen und Wischen kommen die
+vorhandenen Werte direkt aus dem lokalen Speicher. Im Hintergrund holt das
+Anzeigehandy nur neue oder ergänzte Ergebnisdatensätze von der Zentrale.
+Die Berechnung übernimmt ein Anzeigehandy. Die Zentrale speichert und verteilt.
+
+Der laufende Tag kann sich ändern. Vollständige Tageswerte werden beim
+Abschluss fest gespeichert. Bei fehlenden oder unvollständigen Tageswerten
+prüft der gesamte Verbund ausschließlich am Folgetag höchstens dreimal,
+mit mindestens drei Stunden Abstand zwischen zwei Versuchen. Die Zentrale
+hält Anzahl und Zeitpunkte fest. Bei voller Abdeckung enden die Prüfungen
+sofort. Nach dem dritten Versuch oder spätestens am Ende des Folgetags
+bleibt der Stand endgültig. Teilwerte behalten ihre Kennzeichnung, fehlende
+Werte bleiben offen.
+
+Bereits berechnete Wochenwerte werden ebenfalls auf dem G5 gesichert und
+lokal vorgehalten. Eine Woche ändert sich nur, wenn innerhalb der vereinbarten
+Frist einer ihrer Tageswerte ergänzt wird. Sind die Tagesstände endgültig,
+bleibt die Woche fest gespeichert. Abruf, Gerätewechsel und Durchscrollen
+lösen keine erneute Berechnung aus.
+
 Tim meldet für 3.2.4 spürbar längere Ladezeiten. Die Ursachen am Gerät wurden
 noch nicht gemessen. Im Quellstand fordert die Wetterleiste beim Scrollen
 eine allgemeine Energieauswertung für bis zu 14 Tage an. Beim Antippen
@@ -32,14 +54,13 @@ Schätzung kennzeichnet enthaltene Tages-Teilwerte.
 | Solar und Wetter | Der Soll- und Lernstand wird bereits gespeichert. Die neue Rückschau ergänzt vorhandene Tagesbalken ohne erneute Solarprognose. Der Abruf der Ladebegrenzungsdetails kann weiterhin eine eigene Archivabfrage auslösen. Er ist ein eigener Prüffall für die nächste Optimierung. |
 | Gas und Wasser | Gespeicherte Lernfaktoren werden gemeinsam für Bestand und Prognose verwendet. Im Vorbereitungsstand lösen reine Darstellungsänderungen keine erneute Bedarfsauswertung aus. Zeitabhängige Vorräte werden weiterhin fortgeschrieben. |
 | Roller und 608PD | Die Journale nutzen zeitlich und nach Gerät abgegrenzte Verlaufsabfragen. Abgeschlossene Ergebnisse können im lokalen Ergebnis-Cache vorliegen. Eine eigene Prüfung bleibt, ob bei Wiederaufruf alter Vorgänge vermeidbare Abgleiche vor dem Cache-Treffer stattfinden. Das Roller-Lernmodell benötigt weiterhin andere Eingaben als ein einzelner Journalwert. |
-| Anlagenverbund | Anzeigehandys halten eigene Auswertungen. Als nächste Architekturentscheidung steht ein gemeinsames Archiv für fertige Tageswerte zur Diskussion. Die Zentrale könnte die kompakten Ergebnisse speichern und verteilen. Berechnungsquelle, Korrekturen und Gültigkeit müssen dabei eindeutig sein. |
+| Anlagenverbund | Gemeinsames Archiv für fertige Tages- und Wochenergebnisse auf dem G5 mit lokaler Kopie auf jeder Anzeige vereinbart. Verteilung und Nachprüffrist sind Teil des geplanten Ausbaus. |
 
-Der vorbereitete Umfang enthält Archivwiederverwendung, Wochenhochrechnung
-und die gefundenen doppelten UI-Auswertungen. Über die Rollenverteilung im
-Verbund und einen neuen APK-Bau wird separat entschieden.
-Ob später eingegangene Mess- und Wetterkorrekturen vorhandene mobile
-Teilwerte gezielt verbessern, bleibt ein eigener Prüffall. Die im Browser
-gemessene Funktion ersetzt keine Laufzeitmessung am Anzeigehandy.
+Der vorbereitete Quellcode enthält lokale Archivwiederverwendung,
+Wochenhochrechnung und die Korrekturen für doppelte UI-Auswertungen.
+Das gemeinsame Archiv und die verbindliche Nachprüfung am Folgetag sind
+als Ausbau festgelegt. Die Browserprüfung des vorbereiteten Codes ersetzt
+keine Laufzeitmessung am Anzeigehandy.
 
 **Veröffentlicht am 01.12.2026:** AutarPie 3.2.4 (versionCode 102).
 Die Wetterkachel zeigt gleich breite Balkenspuren mit innen stehenden Werten,
