@@ -1,10 +1,10 @@
-# AutarPie 3.2.4
+# AutarPie 3.2.5
 
 ![AutarPie Ressourcen-Kreislauf](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.2.4 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.4/AutarPie-v3.2.4.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.4.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.2.5 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.5/AutarPie-v3.2.5.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.5.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -19,13 +19,18 @@ und ältere Kalenderwochen mit Soll, Ist und geschätztem Mobilertrag.
 Ein Stern kennzeichnet mobile Teilwerte. Antippen zeigt die Datenabdeckung.
 Der Kacheleditor speichert Reihenfolge, Farben und sichtbare Balken je Kachel.
 
+Im Anlagenverbund teilen die Geräte das Solarwetter und fertige Tages- und
+Wochenergebnisse über die Zentrale. Die Anzeigen halten eine lokale Kopie
+für die Wetterrückschau. Nach einer Abwesenheit ergänzt die App fehlende
+Tagesauswertungen aus den letzten 35 Tagen im Hintergrund.
+
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
 ## Ansichten
 
 | Tagesvorschau | Rückschau |
 | --- | --- |
-| ![400 Wh Solar und 50 Wh Mobil auf derselben Skala](docs/images/autarpie-3.2.4-light.svg) | ![Solarertrag mit Soll und Ist und geschätztem mobilem Teilwert](docs/images/autarpie-3.2.4-dark.svg) |
+| ![400 Wh Solar und 50 Wh Mobil auf derselben Skala](docs/images/autarpie-3.2.5-light.svg) | ![Solarertrag mit Soll und Ist und geschätztem mobilem Teilwert](docs/images/autarpie-3.2.5-dark.svg) |
 
 ![Gas-Wetterstatus mit bestätigtem Stellplatz](docs/images/autarpie-3.2.3-settings.svg)
 
