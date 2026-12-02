@@ -15,19 +15,25 @@ bereits empfangenen Wert vor. Auf dem S20 im Anzeigemodus fehlt die lokale
 
 ScootPit sichert den jüngsten gültigen BMS-Ladestand pro Roller vor dem Leeren
 des Live-Puffers, möglichst nach bestätigtem Abschalten des Lastausgangs,
-sofern danach noch eine Messung eintrifft. AutarPie liest den letzten Stand
-auf demselben S20 über die bestehende lokale App-Schnittstelle mit
-ursprünglicher Messzeit und Herkunft, speichert ihn und zeigt ihn sofort an.
-Das funktioniert auch bei beendetem ScootPit, nach einem Neustart und ohne
-Kontakt zum G5. Der lokale Stand bleibt bis zur bestätigten Zustellung
-vorgemerkt. Beim nächsten Kontakt im gekoppelten WLAN-Verbund übernimmt das
-G5 einen neueren Wert des passenden Rollers und verteilt ihn an die Anzeigen.
-Die Übergabe ist rein informativ und erteilt keine Steueraufträge.
+sofern danach noch eine Messung eintrifft. ScootPit übergibt den Stand auf
+demselben S20 aktiv an die lokale App-Schnittstelle von AutarPie, auch wenn
+dessen Anzeige geschlossen ist. AutarPie speichert ursprüngliche Messzeit
+und Herkunft sofort. Ausstehende lokale Übergaben bleiben bei ScootPit
+gesichert und können später nachgeholt werden. Die Anzeige zeigt den lokalen
+Stand beim Öffnen, auch bei beendetem ScootPit und ohne Kontakt zum G5.
+
+AutarPie merkt die Weitergabe dauerhaft im Hintergrund vor. Bei erreichbarer
+Zentrale übernimmt das G5 einen neueren Wert des passenden Rollers und
+verteilt ihn an die Anzeigen. Die geplante Aufgabe benötigt keine dauerhaft
+geöffnete Anzeige und keine durchgehende Bluetooth-Suche. Offene Zustellungen
+bleiben bis zur Speicherbestätigung bestehen und werden auch beim Öffnen der
+App versucht. Die Übergabe erteilt keine Steueraufträge.
 
 Prüffall für das Sammelupdate: Roller am Container fern vom G5 abschalten,
-ScootPit-Bereitschaft beenden und den neuen Stand bereits in AutarPie auf dem
-S20 sehen. Nach einem Neustart des S20 und Wiederherstellung des WLAN-Kontakts
-zeigt auch das S10 denselben Messwert mit ursprünglicher Uhrzeit. Wiederholte
+während AutarPie auf dem S20 im Hintergrund ist, und ScootPit-Bereitschaft
+beenden. Auch nach Bildschirm-Aus und WLAN-Rückkehr mit geschlossener
+AutarPie-Anzeige soll das S10 den neuen Stand mit ursprünglicher Messzeit
+erhalten. Zusätzlicher Prüffall mit Neustart vor der Rückkehr. Wiederholte
 Zustellung ist folgenlos. Ein bereits neuerer Stand hat Vorrang.
 
 ## 02.12.2026 · Vorhandene Ergebnisse sofort anzeigen
