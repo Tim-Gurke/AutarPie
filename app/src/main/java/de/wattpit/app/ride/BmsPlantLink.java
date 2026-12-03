@@ -85,7 +85,9 @@ final class BmsPlantLink implements AutoCloseable {
             available=true;if(now-lastHost>7000||homeSince==0)homeSince=now;lastHost=now;
             granted=result.optBoolean("granted") && !result.optBoolean("denied");message=result.optString("message",response.getString("error","Warte auf BMS-Freigabe der Zentrale"));
             if(result.optBoolean("returnRequested")&&!yielding&&!released){yielding=true;main.post(()->{if(!stopped&&version==generation&&shouldYield())yield.run();else yielding=false;});}
-            if (released && (result.optBoolean("hostFresh") || result.optString("phase").equals("host"))){wanted=false;released=false;granted=false;prefs.edit().putBoolean("plant_reader_wanted",false).apply();message="Roller wieder mit Zentrale verbunden";}
+            if (released && (result.optBoolean("returnAcknowledged") || result.optBoolean("hostFresh") || result.optString("phase").equals("host"))) {
+                wanted=false;released=false;granted=false;prefs.edit().putBoolean("plant_reader_wanted",false).apply();
+            }
         }catch(SecurityException e){ready=true;available=true;granted=false;message="BMS-Übergabe verweigert · App-Signaturen prüfen";}
         catch(Exception e){if(version==generation){ready=true;available=false;granted=true;homeSince=0;message="Zentrale nicht erreichbar · direkte BMS-Verbindung";}}
     }

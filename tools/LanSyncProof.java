@@ -194,7 +194,9 @@ public final class LanSyncProof {
             check(!handover.remoteOwns(),"the host can reconnect after the rider has released the link");
             Field returningExpiry=RollerHandover.class.getDeclaredField("expires");returningExpiry.setAccessible(true);returningExpiry.setLong(handover,android.os.SystemClock.elapsedRealtime()-1);
             check(!handover.remoteOwns()&&handover.snapshot().getString("phase").equals("returning"),"an expired 45-second peer lease cannot erase an acknowledged return while the central retries Bluetooth");
-            reply=viewer.rollerLink("released",link);check(!reply.getBoolean("returnRequested")&&!reply.getBoolean("granted"),"a repeated release after a lost response is idempotent and never grants a competing reader");
+            reply=viewer.rollerLink("released",link);check(reply.getBoolean("returnAcknowledged")&&!reply.getBoolean("returnRequested")&&!reply.getBoolean("granted"),"a repeated release confirms the acknowledged return without granting a competing reader");
+            reply=viewer.rollerLink("take",new JSONObject(link.toString()).put("fallback",true));
+            check(!reply.getBoolean("granted")&&!handover.remoteOwns(),"even the former reader must allow the central to retry before assisting");
             handover.hostSample(BmsPacket.decode(frame));reply=viewer.rollerLink("inspect",link);
             check(reply.getBoolean("hostFresh")&&reply.getString("phase").equals("host")&&source.running,"only a fresh host BMS sample completes the return; solar recording remains active throughout");
             other=false;try{viewer.rollerLink("take",new JSONObject(link.toString()).put("operation",1));}catch(IllegalArgumentException expected){other=true;}
@@ -204,6 +206,20 @@ public final class LanSyncProof {
             check(other,"a delayed request from an earlier service process cannot replace the new reader epoch");
             Field expiry=RollerHandover.class.getDeclaredField("expires");expiry.setAccessible(true);expiry.setLong(handover,android.os.SystemClock.elapsedRealtime()-1);
             check(!handover.remoteOwns(),"an unreachable or crashed riding app cannot leave a permanent reader reservation");
+            JSONObject returning=new JSONObject(link.toString()).put("epoch",3).put("sequence",5).put("tripEnded",true);
+            viewer.rollerLink("take",returning);handover.hostClosed();Thread.sleep(1600);
+            viewer.rollerLink("take",returning);since.setLong(handover,android.os.SystemClock.elapsedRealtime()-9000);
+            viewer.rollerLink("offer",returning);viewer.rollerLink("released",returning);
+            for(String field:java.util.List.of("resumeAt","fallbackReadySince")){
+                Field waiting=RollerHandover.class.getDeclaredField(field);waiting.setAccessible(true);waiting.setLong(handover,android.os.SystemClock.elapsedRealtime()-23000);
+            }
+            Field hostAt=RollerHandover.class.getDeclaredField("hostAt");hostAt.setAccessible(true);hostAt.setLong(handover,System.currentTimeMillis()-23000);
+            JSONObject assistance=new JSONObject(returning.toString()).put("fallback",true);
+            assistance.remove("frame");
+            reply=viewer.rollerLink("take",assistance);
+            check(!reply.getBoolean("granted")&&handover.remoteOwns(),"after an unsuccessful central retry, the registered reader can assist and waits for a new BLE close");
+            handover.hostClosed();Thread.sleep(1600);reply=viewer.rollerLink("take",assistance);
+            check(reply.getBoolean("granted"),"assistance can connect only after the central has closed Bluetooth again");
             check(!viewer.rollerLink("inspect",new JSONObject(link.toString()).put("mac","02:00:00:00:00:01")).optBoolean("available"),"a different scooter remains independent of this plant's BMS ownership");
             TestContext rejectedContext=new TestContext(root.resolve("wrong-key"));repository(rejectedContext);wrong=sync(rejectedContext);JSONObject wrongCode=new JSONObject(invitation.toString()).put("key",LanWire.random(32));
             rejected=false;try{wrong.join("WNP1."+Base64.getUrlEncoder().withoutPadding().encodeToString(wrongCode.toString().getBytes(StandardCharsets.UTF_8)));}catch(IOException expected){rejected=true;}

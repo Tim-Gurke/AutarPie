@@ -1,6 +1,6 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 03.12.2026 · AutarPie 3.3.0 in Vorbereitung
+## 03.12.2026 · AutarPie 3.3.0
 
 Tim hat das Rollerpaket und die übrigen Punkte als gemeinsames Update für die
 erste Test-APK beauftragt. Der Quellstand ergänzt das integrierte Fahr-Cockpit,
@@ -9,16 +9,16 @@ bestätigten Stillstand, gespeicherte Fahrten- und Ladestandübergabe sowie die
 freigabegesteuerte BMS-Aushilfe. Die 608PD- und Rollerjournal-Ansichten verwenden
 stabilere Abrufgrenzen. Die Ladebegrenzung fragt weiterhin gezielt das
 Tageslichtfenster des geöffneten historischen Tages ab. Das separate
-ScootPit-Zulieferupdate wird auf eigenem Branch vorbereitet. Der bestehende
-öffentliche Release bleibt 3.2.5. Bluetooth, GPS und WLAN sind noch auf den
-Geräten zu prüfen. [Einrichtung, Umfang und Prüffälle](fahr-cockpit.md).
+ScootPit-Zulieferupdate wird auf eigenem Branch vorbereitet. Bluetooth, GPS
+und WLAN sind noch auf den Geräten zu prüfen.
+[Einrichtung, Umfang und Prüffälle](fahr-cockpit.md).
 
-Für die nächste APK sind zwei Navigationssymbole vorbereitet. Das Rollersymbol
+Im Update sind zwei Navigationssymbole enthalten. Das Rollersymbol
 im E-Scooter-Bereich öffnet das Fahr-Cockpit. Das AutarPie-Logo im Cockpit führt
 zurück, auch bei direktem Einstieg über den Startbildschirm. Die Kopfzeile
 und die Info-Seite zeigen ebenfalls das aktuelle Logo mit Straße.
 
-Für Tims Wechsel ist eine Update-APK mit dem Originalzertifikat vorgesehen.
+Für Tims Wechsel ist die Update-APK mit dem Originalzertifikat freigegeben.
 Die Paketkennung `de.wattpit.app` ermöglicht die Weiterverwendung der Daten
 der Bestandsinstallation. ScootPit bleibt auf dem S20 als Rückweg installiert,
 bis BMS-Empfang und Fahrtaufzeichnung bei gesperrtem Display in AutarPie

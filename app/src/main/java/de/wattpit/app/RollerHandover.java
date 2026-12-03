@@ -23,14 +23,18 @@ final class RollerHandover {
         if(events.length()>0&&text.equals(events.getJSONObject(events.length()-1).optString("text")))return;
         events.put(new JSONObject().put("at",System.currentTimeMillis()).put("text",text));if(events.length()>60)events.remove(0);
     }catch(JSONException ignored){}}
-    private void expire(long now){if(!peer.isEmpty()&&(now>=expires||!leasedMac.equals(RollerStore.get(context).mac()))){
-        if (fallbackOwner) lastFallbackFailure = now;
+    private boolean returnAcknowledged() { return phase.equals("returning") && resumeAt > 0; }
+    private void clearLease() {
         fallbackOwner = false;
-        phase="host";peer=token=leasedMac="";closed=false;readyAt=resumeAt=0;event("Übergabe beendet · Zentrale versucht die Verbindung erneut");}}
+        phase="host";peer=token=leasedMac="";closed=false;readyAt=resumeAt=0;
+    }
+    private void expire(long now){if(!peer.isEmpty()&&((now>=expires&&!returnAcknowledged())||!leasedMac.equals(RollerStore.get(context).mac()))){
+        if (fallbackOwner) lastFallbackFailure = now;
+        clearLease();event("Übergabe beendet · Zentrale versucht die Verbindung erneut");}}
     synchronized void reset(){fallbackOwner=false;fallbackReadySince=0;lastFallbackFailure=0;phase="host";peer=token=leasedMac="";closed=false;readyAt=resumeAt=0;event("Anlagenverbund beendet · Zentrale liest selbst");}
     synchronized boolean remoteOwns(){long now=SystemClock.elapsedRealtime();expire(now);return !peer.isEmpty()&&(!phase.equals("returning")||resumeAt==0||now<resumeAt);}
     synchronized void hostClosed(){if(!peer.isEmpty()&&!closed){closed=true;readyAt=SystemClock.elapsedRealtime()+1500;event("Zentrale hat freigegeben · warte auf BMS-Werte vom Fahrhandy");}}
-    synchronized void hostSample(BmsPacket p){fallbackReadySince=0;hostAt=System.currentTimeMillis();hostDischarge=p.dischargeEnabled;if(phase.equals("returning")&&resumeAt>0&&SystemClock.elapsedRealtime()>=resumeAt){phase="host";peer=token=leasedMac="";closed=false;readyAt=resumeAt=0;event("Roller wieder mit Zentrale verbunden");}}
+    synchronized void hostSample(BmsPacket p){fallbackReadySince=0;hostAt=System.currentTimeMillis();hostDischarge=p.dischargeEnabled;if(returnAcknowledged()&&SystemClock.elapsedRealtime()>=resumeAt){clearLease();event("Roller wieder mit Zentrale verbunden");}}
     synchronized long reconnectRevision(){return reconnectRevision;}
     synchronized void reconnect(){reconnectRevision++;event(remoteOwns()?"Fahrhandy liest das BMS · dessen Verbindung bleibt erhalten":"Roller-BMS wird neu verbunden");}
     synchronized JSONObject snapshot()throws JSONException{
@@ -61,14 +65,19 @@ final class RollerHandover {
         if(operation<=0||operation<previousOperation)throw new IllegalArgumentException("Verspätete BMS-Übergabeanfrage verworfen.");
         if(operations.size()<20||operations.containsKey(caller))operations.put(caller,operation);
         boolean own=caller.equals(peer)&&request.equals(token);
-        if (action.equals("take") && fallback && !own && (!fallbackReady || !peer.isEmpty())) {
-            return new JSONObject().put("available", true).put("granted", false)
-                    .put("hostFresh", hostFresh).put("supportsFallback", true).put("fallbackReady", false)
-                    .put("message", "Zentrale hat Vorrang · Aushilfe wartet");
+        if (action.equals("take") && fallback && (!own || returnAcknowledged())) {
+            boolean centralRetryElapsed = returnAcknowledged() && now - resumeAt >= FALLBACK_DELAY;
+            if (!fallbackReady || !peer.isEmpty() && !centralRetryElapsed) {
+                return new JSONObject().put("available", true).put("granted", false)
+                        .put("hostFresh", hostFresh).put("supportsFallback", true).put("fallbackReady", false)
+                        .put("message", "Zentrale hat Vorrang · Aushilfe wartet");
+            }
+            if (centralRetryElapsed) { clearLease(); own = false; }
         }
         if(action.equals("take")){
             if(!peer.isEmpty()&&!own&&(!caller.equals(peer)||epoch<=previousEpoch))throw new IllegalArgumentException("Ein anderes Fahrhandy übernimmt bereits das BMS.");
             if(epoch>previousEpoch&&!state.edit().putLong("epoch."+caller,epoch).commit())throw new IllegalArgumentException("Übergabe konnte nicht gespeichert werden.");
+            if (returnAcknowledged()) { clearLease(); own = false; }
             if(!own){name=displayName.length()>60?displayName.substring(0,60):displayName;fallbackOwner=fallback;peer=caller;token=request;leasedMac=mac;phase="releasing";closed=false;readyAt=resumeAt=0;lastSequence=-1;remoteAt=0;event("Fahrhandy fordert das Roller-BMS an");}
             if(now-lastPeer>7000||homeSince==0)homeSince=now;lastPeer=now;expires=now+45000;
             if(!Repository.get(context).running)hostClosed();
@@ -105,7 +114,8 @@ final class RollerHandover {
         }
         if (own && (action.equals("leave") || action.equals("cancel") && remoteAt == 0)) { expires=now; expire(now); }
         return new JSONObject().put("protocol",2).put("available",true).put("phase",phase).put("granted",own&&closed&&now>=readyAt&&!phase.equals("returning"))
-            .put("returnRequested",own&&phase.equals("returning")&&resumeAt==0).put("hostFresh",phase.equals("host")&&hostAt>0&&System.currentTimeMillis()-hostAt<=10000)
+            .put("returnRequested",own&&phase.equals("returning")&&resumeAt==0).put("returnAcknowledged",own&&returnAcknowledged())
+            .put("hostFresh",phase.equals("host")&&hostFresh)
             .put("owner",phase.equals("host")?"Zentrale":name).put("supportsFallback",true).put("fallbackReady",fallbackReady && peer.isEmpty()).put("message",message);
     }
 }
