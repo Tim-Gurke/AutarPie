@@ -30,6 +30,33 @@ heruntergeladene APK wurde mit der geprüften Datei verglichen. Paketkennung,
 Version, Prüfsumme und Originalsignatur stimmen überein.
 [Release und APK](https://github.com/Tim-Gurke/AutarPie/releases/tag/v3.3.0).
 
+## Offener Praxisfehler in 3.3.0 · Roller lässt sich am Container nicht entsperren
+
+Am 03.12.2026 auf dem S20 beobachtet. Direkt am abgestellten Roller meldet
+das Fahr-Cockpit „Roller-Verbindung wird übernommen“. Nach 20 Sekunden
+folgt „Übernahme abgelaufen“. Das S10 liegt als Aushilfe im Wohnwagen und
+zeigt Suchläufe. Daraus lässt sich keine aktive BMS-Verbindung des S10
+ableiten. Der konkrete Netzwerk- und Besitzstatus beim Fehlschlag ist offen.
+
+Im veröffentlichten Quellstand verfällt der Einschaltwunsch nach 20 Sekunden.
+Nach Verlust der Netzwerkverbindung zur Zentrale kann die direkte Verbindung
+auf dem Fahrhandy bis zu 60 Sekunden gesperrt bleiben. Bei erreichbarer
+Zentrale kann außerdem eine bestehende Reservierung der Aushilfe die
+Übernahme des Fahrhandys zurückweisen, bis sie endet. Die generische Meldung
+zum Ablauf unterscheidet diese Fälle nicht.
+
+Für die Korrektur den bestätigten Besitzer, die Verfügbarkeit der Zentrale
+und den Verbindungsaufbau separat auswerten. Das autorisierte Fahrhandy soll
+am Roller rechtzeitig übernehmen können. Eine nach bestätigter Übergabe
+aktive Leserverbindung erst koordiniert freigeben. Ein verfallener Wunsch
+darf später nicht mehr geschaltet werden. Fehlende Netzwerkantwort,
+aktive Aushilfe und ausbleibende BMS-Antwort im Cockpit unterscheiden.
+
+Prüffälle: WLAN-Kontakt nach erfolgreichem Abgleich im Container verlieren,
+bei weiter erreichbarem G5 aus aktiver oder bereits abgebrochener Aushilfe
+übernehmen und bei später Funkrückkehr den verfallenen Schaltwunsch verwerfen.
+Reale Schaltbestätigung am stehenden Roller prüfen.
+
 ## Roller-Ladestand nach dem Abstellen übernehmen
 
 **Bestätigte Anforderung vom 02.12.2026.** Tim stellt den Roller in einem
