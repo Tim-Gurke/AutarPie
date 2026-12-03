@@ -111,7 +111,7 @@ public final class CentralActivity extends Activity {
         LinearLayout load=card(root,"Lastausgang");output=text(load,"Noch keine bestätigten Werte",16,TEXT);text(load,"Zuordnung und Ladeplanung auf einem Anzeigehandy einstellen. Die Zentrale führt zeitlich begrenzte Pläne aus und überwacht Abschaltbedingungen.",14,MUTED);
         button(load,"Lastausgang ausschalten",()->{files.execute(()->{try{EnergyStore.manual(this,false);notice("Ausschalten angefordert; bestätigten Zustand abwarten.");}catch(Exception e){notice(Repository.safeError(e));}});});
         button(load,"Lastausgang einschalten",()->{files.execute(()->{try{EnergyStore.manual(this,true);notice("Einschalten angefordert; bestätigten Zustand abwarten.");}catch(Exception e){notice(Repository.safeError(e));}});});
-        LinearLayout ride=card(root,"Roller und ScootPit");roller=text(ride,"Noch kein Roller eingerichtet",15,TEXT);
+        LinearLayout ride=card(root,"Roller und Fahr-Cockpit");roller=text(ride,"Noch kein Roller eingerichtet",15,TEXT);
         text(ride,"Auf dem Fahrhandy arbeiten AutarPie und ScootPit wie bisher zusammen. Die bestehende BMS-Übergabe bleibt erhalten.",14,MUTED);
         button(ride,"Roller-BMS einrichten",this::editRoller);reconnectButton=button(ride,"BMS erneut verbinden",()->{RollerHandover.get(this).reconnect();notice("BMS-Verbindung wird geprüft.");});reconnectButton.setEnabled(false);
         LinearLayout lanCard=card(root,"Anlagenverbund");network=text(lanCard,"WLAN-Verbindung wird vorbereitet",15,TEXT);

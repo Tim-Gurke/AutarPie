@@ -8,6 +8,7 @@ import android.widget.*;
 
 /** Launcher and role selection. The central path never constructs a WebView. */
 public final class MainActivity extends Activity {
+    public static final String OPEN_RIDE_COCKPIT = "de.wattpit.app.OPEN_RIDE_COCKPIT";
     private final java.util.concurrent.ExecutorService migration=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -19,6 +20,11 @@ public final class MainActivity extends Activity {
     private void ready(){
         BackupScheduler.reconcile(this);
         try{UiPreset.install(this,getSharedPreferences("wattpit",0));}catch(Exception e){failure("Grundeinstellungen konnten nicht geladen werden.");return;}
+        if (OPEN_RIDE_COCKPIT.equals(getIntent().getAction())) {
+            startActivity(new Intent(this, de.wattpit.app.ride.RideActivity.class));
+            finish();
+            return;
+        }
         String role=AppRole.infer(this);
         if(!getIntent().getBooleanExtra("chooseRole",false)&&AppRole.valid(role)){
             try{if(!AppRole.get(this).equals(role))AppRole.save(this,role);launch(role);return;}catch(Exception e){failure("Die bisherige Betriebsart konnte nicht übernommen werden.");return;}

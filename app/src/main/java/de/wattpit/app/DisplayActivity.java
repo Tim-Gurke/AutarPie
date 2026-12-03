@@ -315,6 +315,10 @@ public final class DisplayActivity extends Activity {
         });
     }
     final class Bridge {
+        @JavascriptInterface public void openRideCockpit() {
+            runOnUiThread(() -> startActivity(new Intent(DisplayActivity.this, de.wattpit.app.ride.RideActivity.class)));
+        }
+
         private String localControl(String action,JSONArray args){try{if(AppRole.viewerOnly(DisplayActivity.this)&&!lan.viewer())return "Bitte zuerst eine Zentrale koppeln oder die Betriebsart ändern.";lan.localControl(action,args,solarPlanning);return "";}catch(Exception e){return Repository.safeError(e);}}
         @JavascriptInterface public long controlRevision(){return lan.controlRevision();}
         @JavascriptInterface public void requestPlantCommand(String json){Object plant=lan.identity();files.execute(()->{

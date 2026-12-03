@@ -21,6 +21,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <queries><package android:name="de.wortmonster.jbdtrigger" /></queries>
     <application android:allowBackup="false" android:fullBackupContent="false" android:hardwareAccelerated="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -33,6 +34,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".ride.RideActivity" android:exported="false"
+            android:label="Fahr-Cockpit" android:launchMode="singleTop" android:theme="@style/FahrCockpitTheme" />
+        <service android:name=".ride.BmsMonitorService" android:exported="false"
+            android:foregroundServiceType="connectedDevice|location" />
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.ride-files" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/ride_file_paths" />
+        </provider>
         <activity android:name=".DisplayActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".CentralActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".BackupActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />

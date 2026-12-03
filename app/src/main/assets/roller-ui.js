@@ -95,3 +95,12 @@
     }
   };
 })();
+
+
+// The standalone browser preview has no Android activity bridge.
+(() => {
+  const button = document.getElementById('openRideCockpit');
+  if (!button || typeof window.WattPit?.openRideCockpit !== 'function') return;
+  button.hidden = false;
+  button.addEventListener('click', () => window.WattPit.openRideCockpit());
+})();

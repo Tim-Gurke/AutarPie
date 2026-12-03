@@ -14,6 +14,7 @@ public final class RollerLinkProvider extends ContentProvider {
     private final java.util.Map<String,Long> ownershipAt=new java.util.concurrent.ConcurrentHashMap<>();
     @Override public boolean onCreate(){return true;}
     @SuppressWarnings("deprecation") private void authorize(){
+        if (Binder.getCallingUid() == android.os.Process.myUid()) return;
         PackageManager pm=getContext().getPackageManager();String[] names=pm.getPackagesForUid(Binder.getCallingUid());
         if(names!=null)for(String name:names)if(name.equals("de.wortmonster.jbdtrigger"))try{
             PackageInfo info=pm.getPackageInfo(name,Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES);
