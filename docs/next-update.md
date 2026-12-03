@@ -18,6 +18,13 @@ im E-Scooter-Bereich öffnet das Fahr-Cockpit. Das AutarPie-Logo im Cockpit füh
 zurück, auch bei direktem Einstieg über den Startbildschirm. Die Kopfzeile
 und die Info-Seite zeigen ebenfalls das aktuelle Logo mit Straße.
 
+Für Tims Wechsel ist eine Update-APK mit dem Originalzertifikat vorgesehen.
+Die Paketkennung `de.wattpit.app` ermöglicht die Weiterverwendung der Daten
+der Bestandsinstallation. ScootPit bleibt auf dem S20 als Rückweg installiert,
+bis BMS-Empfang und Fahrtaufzeichnung bei gesperrtem Display in AutarPie
+praktisch bestätigt sind. Nur die jeweils getestete Fahrbereitschaft aktivieren.
+[Ablauf für den Wechsel](fahr-cockpit.md#wechsel-von-scootpit-zum-integrierten-fahr-cockpit).
+
 ## Roller-Ladestand nach dem Abstellen übernehmen
 
 **Bestätigte Anforderung vom 02.12.2026.** Tim stellt den Roller in einem

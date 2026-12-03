@@ -47,6 +47,23 @@ Die bestehende Zentrale weiter für den Alltagsbetrieb verwenden. Die
 Originalsignatur und das Paket `de.wattpit.app` sind für ein späteres Update
 über die laufende Installation erforderlich.
 
+## Wechsel von ScootPit zum integrierten Fahr-Cockpit
+
+1. Vor dem Wechsel eine verschlüsselte AutarPie-Sicherung und den ScootPit-Export
+   bereithalten. Das regulär signierte AutarPie direkt über die installierte
+   Version aktualisieren. Dabei nutzt die App ihren bisherigen Speicher für
+   Messwerte, Einstellungen, Geräteschlüssel, Kopplung und Dashboards weiter.
+2. ScootPit installiert lassen. Auf dem S20 das Rollerprofil und bei Bedarf
+   das Fahrtenbuch ins AutarPie-Fahr-Cockpit laden. Dort den Fahrbetrieb wählen.
+   Für den Test die ScootPit-BMS-Bereitschaft beenden und anschließend die
+   Bereitschaft im AutarPie-Fahr-Cockpit starten.
+3. Vor dem Wechsel prüfen, ob AutarPie weiterhin die bisherigen Daten zeigt,
+   frische BMS-Werte empfängt und eine Fahrt bei gesperrtem Display im
+   Fahrtenbuch speichert. Danach bei Bedarf die Fahrtübergabe ans G5 prüfen.
+   Bis dahin steht ScootPit als Rückweg bereit. Dazu die Bereitschaft im
+   AutarPie-Cockpit beenden und in ScootPit starten. ScootPit erst nach
+   erfolgreichem Praxistest und gesichertem Fahrtenbuch entfernen.
+
 ## Prüfungen für den Anlagenverbund
 
 - Shortcut aus beendeter App und ohne Zentrale öffnen. Einen vorhandenen
