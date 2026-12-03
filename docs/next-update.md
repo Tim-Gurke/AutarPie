@@ -13,6 +13,10 @@ ScootPit-Zulieferupdate wird auf eigenem Branch vorbereitet. Der bestehende
 öffentliche Release bleibt 3.2.5. Bluetooth, GPS und WLAN sind noch auf den
 Geräten zu prüfen. [Einrichtung, Umfang und Prüffälle](fahr-cockpit.md).
 
+Für die nächste APK sind zwei Navigationssymbole vorbereitet. Das Rollersymbol
+im E-Scooter-Bereich öffnet das Fahr-Cockpit. Das AutarPie-Logo im Cockpit führt
+zurück, auch bei direktem Einstieg über den Startbildschirm.
+
 ## Roller-Ladestand nach dem Abstellen übernehmen
 
 **Bestätigte Anforderung vom 02.12.2026.** Tim stellt den Roller in einem

@@ -1,5 +1,6 @@
 package de.wattpit.app.ride;
 
+import de.wattpit.app.MainActivity;
 import de.wattpit.app.R;
 
 import android.Manifest;
@@ -178,6 +179,25 @@ public class RideActivity extends Activity {
     private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private ScrollView scrollMenu(View content){ScrollView s=new ScrollView(this);s.setFillViewport(true);s.setVerticalScrollBarEnabled(true);s.setTag("submenu_scroll");s.addView(content);return s;}
     private void limitDialogHeight(AlertDialog dialog,float fraction){if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,Math.round(getResources().getDisplayMetrics().heightPixels*fraction));}
+    private ImageButton autarPieButton() {
+        ImageButton button = new ImageButton(this);
+        android.util.TypedValue ripple = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
+            button.setBackgroundResource(ripple.resourceId);
+        }
+        button.setImageResource(R.mipmap.ic_launcher);
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        button.setPadding(dp(4), dp(4), dp(4), dp(4));
+        button.setContentDescription("Zurück zu AutarPie");
+        button.setTooltipText("Zurück zu AutarPie");
+        button.setEnabled(!editingBoard);
+        button.setOnClickListener(v -> {
+            if (isTaskRoot()) startActivity(new Intent(this, MainActivity.class));
+            finish();
+        });
+        return button;
+    }
+
     private void rebuild() {
         setTheme(CockpitTheme.light(prefs)?R.style.FahrCockpitThemeLight:R.style.FahrCockpitTheme);
         final int statusBackground=0xff000000|color(prefs.getString("app_background","#0B1015"),0xff0b1015);
@@ -190,7 +210,7 @@ public class RideActivity extends Activity {
         LinearLayout root=column();root.setPadding(dp(14),dp(landscape?0:6),dp(14),dp(landscape?0:20));
         root.setBackgroundColor(prefs.getBoolean("background_gradient_enabled",false)?Color.TRANSPARENT:color(prefs.getString("app_background","#0B1015"),0xff0b1015));
         LinearLayout header=new LinearLayout(this);header.setTag("cockpit_header");header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(0,dp(landscape?0:3),0,dp(landscape?0:7));
-        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.app_logo);logo.setContentDescription("Roller");header.addView(logo,new LinearLayout.LayoutParams(dp(landscape?36:42),dp(landscape?38:48)));
+        header.addView(autarPieButton(), new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout identity=column();identity.setPadding(dp(landscape?6:8),0,dp(4),0);
         LinearLayout titleRow=new LinearLayout(this);titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=label("Fahr-Cockpit",landscape?20:22,color(prefs.getString("header_color",prefs.getString("accent_color","#FF9800")),accent()));title.setTypeface(null,Typeface.BOLD);title.setPadding(0,0,0,0);title.setSingleLine(true);title.setAutoSizeTextTypeUniformWithConfiguration(14,landscape?20:22,1,android.util.TypedValue.COMPLEX_UNIT_SP);titleRow.addView(title,new LinearLayout.LayoutParams(0,dp(landscape?24:28),1));
@@ -654,8 +674,7 @@ public class RideActivity extends Activity {
             Toast.makeText(this, "Dieser Startbildschirm unterstützt keine angehefteten Verknüpfungen.", Toast.LENGTH_LONG).show();
             return;
         }
-        Intent open = new Intent(this, de.wattpit.app.MainActivity.class)
-                .setAction(de.wattpit.app.MainActivity.OPEN_RIDE_COCKPIT);
+        Intent open = new Intent(this, MainActivity.class).setAction(MainActivity.OPEN_RIDE_COCKPIT);
         android.content.pm.ShortcutInfo shortcut = new android.content.pm.ShortcutInfo.Builder(this, "fahr-cockpit")
                 .setShortLabel("Fahr-Cockpit")
                 .setIcon(android.graphics.drawable.Icon.createWithResource(this, R.drawable.app_logo))

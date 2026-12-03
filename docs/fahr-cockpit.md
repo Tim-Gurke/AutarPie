@@ -4,12 +4,16 @@ Die Android-Fahransicht beruht auf ScootPit BMS 1.6.14, Quellstand `c0b0515`
 (Tim-Gurke, Apache-2.0). Das eigenständige ScootPit bleibt separat installierbar.
 Import und Kachelbearbeitung behalten das bisherige Format.
 
-1. In AutarPie **E-Scooter → Fahr-Cockpit öffnen** wählen.
+1. In AutarPie **E-Scooter** öffnen und auf das Rollersymbol am Seitenkopf tippen.
 2. In den Cockpit-Einstellungen **Zum Startbildschirm hinzufügen** auswählen
    und die Verknüpfung am Android-Startbildschirm bestätigen.
 3. Unter **Speicherorte** den Ordner der ScootPit-Einstellungen wählen und
    bewusst laden. Die gleiche Datei und der Fahrtenordner lassen sich auch
    in der bestehenden ScootPit-App auswählen und exportieren.
+
+Das AutarPie-Logo oben links im Fahr-Cockpit führt zurück. Ist das Cockpit
+direkt über seine Startbildschirm-Verknüpfung geöffnet, ruft das Logo die
+reguläre AutarPie-Ansicht auf.
 
 ## Erste Testfassung 3.3.0-test.1
 
