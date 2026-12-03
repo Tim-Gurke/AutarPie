@@ -1,12 +1,18 @@
-# AutarPie 3.2.5
+# AutarPie 3.3.0
 
-![AutarPie Ressourcen-Kreislauf](app/src/main/assets/brand.svg)
+![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.2.5 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.2.5/AutarPie-v3.2.5.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.2.5.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.3.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.0/AutarPie-v3.3.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
+
+Das **Fahr-Cockpit** öffnet sich über das Rollersymbol im E-Scooter-Bereich oder
+die optionale Startbildschirm-Verknüpfung. Es zeichnet Fahrten auf, kann
+ScootPit-Profile und Fahrten importieren und übergibt die Fahrtzusammenfassung
+und den letzten BMS-Ladestand an die Zentrale. Das neue AutarPie-Logo führt aus
+dem Fahr-Cockpit zurück. [Einrichtung und Wechsel von ScootPit](docs/fahr-cockpit.md).
 
 Gas, Wasser, Wetter und Solar rechnen am bestätigten Stellplatz weiter, bis
 du einen anderen Ort speicherst. GPS-Aussetzer führen zu keiner laufenden Ortsfrage.
@@ -28,9 +34,9 @@ Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys 
 
 ## Ansichten
 
-| Tagesvorschau | Rückschau |
+| E-Scooter bei dunkler Darstellung | E-Scooter bei heller Darstellung |
 | --- | --- |
-| ![400 Wh Solar und 50 Wh Mobil auf derselben Skala](docs/images/autarpie-3.2.5-light.svg) | ![Solarertrag mit Soll und Ist und geschätztem mobilem Teilwert](docs/images/autarpie-3.2.5-dark.svg) |
+| ![E-Scooter-Bereich mit Rollersymbol zum Fahr-Cockpit](docs/images/autarpie-3.3.0-dark.svg) | ![E-Scooter-Bereich mit AutarPie-Logo und Rollerwerten](docs/images/autarpie-3.3.0-light.svg) |
 
 ![Gas-Wetterstatus mit bestätigtem Stellplatz](docs/images/autarpie-3.2.3-settings.svg)
 
