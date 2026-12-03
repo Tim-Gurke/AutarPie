@@ -399,17 +399,19 @@ final class LanSync {
     JSONObject sendRide(String group, JSONObject data) throws Exception {
         JSONObject active = config;
         if (!viewer() || !group.equals(active.optString("id"))) throw new IOException("Anlage wurde gewechselt.");
+        discoverForRoller();
         JSONObject ack = rpc(active, "rideExchange", new JSONArray().put(data));
         if (config != active) throw new IOException("Anlage wurde gewechselt.");
         return ack;
     }
+    private synchronized void discoverForRoller() {
+        rollerDiscoveryUntil=SystemClock.elapsedRealtime()+30000;discover();
+        if(rollerDiscoveryTask!=null)rollerDiscoveryTask.cancel(false);
+        rollerDiscoveryTask=client.schedule(()->{synchronized(this){if(!visible&&!backgroundViewer&&SystemClock.elapsedRealtime()>=rollerDiscoveryUntil)stopDiscovery();}},30,TimeUnit.SECONDS);
+    }
     JSONObject rollerLink(String action,JSONObject data)throws Exception{
         if(!viewer())return new JSONObject().put("available",false);
-        synchronized(this){
-            rollerDiscoveryUntil=SystemClock.elapsedRealtime()+30000;discover();
-            if(rollerDiscoveryTask!=null)rollerDiscoveryTask.cancel(false);
-            rollerDiscoveryTask=client.schedule(()->{synchronized(this){if(!visible&&!backgroundViewer&&SystemClock.elapsedRealtime()>=rollerDiscoveryUntil)stopDiscovery();}},30,TimeUnit.SECONDS);
-        }
+        discoverForRoller();
         if(!data.has("operation"))data=new JSONObject(data.toString()).put("operation",SystemClock.elapsedRealtimeNanos());
         return query("rollerLink",new JSONArray().put(action).put(data));
     }

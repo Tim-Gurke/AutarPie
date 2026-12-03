@@ -51,6 +51,7 @@ final class BmsPlantLink implements AutoCloseable {
         return available ? granted : lastHost == 0 || SystemClock.elapsedRealtime()-lastHost > 60000;
     }
     boolean keepConnected(){ return fallback() && allowed(); }
+    boolean assistOnly(){ return fallback; }
     boolean fallback(){ return fallback || !wanted && available && tripEnded && !busy; }
     boolean awaiting(){return ready&&available&&!allowed();}
     boolean shouldYield(){return yielding&&!busy&&tripEnded;}

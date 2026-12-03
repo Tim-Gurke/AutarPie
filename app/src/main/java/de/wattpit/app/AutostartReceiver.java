@@ -8,7 +8,7 @@ public final class AutostartReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context,Intent intent){
         if(intent==null)return;String action=intent.getAction();
         if(!Intent.ACTION_BOOT_COMPLETED.equals(action)&&!Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)&&!Intent.ACTION_USER_UNLOCKED.equals(action))return;
-        android.os.UserManager users=context.getSystemService(android.os.UserManager.class);if(users!=null&&!users.isUserUnlocked())return;
+        android.os.UserManager users=context.getSystemService(android.os.UserManager.class);if(users!=null&&!users.isUserUnlocked()||MigrationBackup.pending(context))return;
         BackupScheduler.reconcile(context);
         RideExchange.schedule(context);
         de.wattpit.app.ride.BmsMonitorService.restoreReadiness(context);

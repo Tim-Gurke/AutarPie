@@ -754,7 +754,7 @@ public class BmsMonitorService extends Service implements LocationListener {
     }
     private void requestBasicInfo(){write(BASIC_INFO);}
     private void setDischarge(boolean enabled,long requestId){
-        if (plant != null && plant.fallback()) {
+        if (plant != null && plant.assistOnly()) {
             recordControlResult(requestId, false, "Aushilfe liest das BMS. Zum Schalten den Fahrbetrieb wählen.");
             sendStatus();
             return;
