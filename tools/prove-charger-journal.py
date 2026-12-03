@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from proof_sources import app_sources
 import re
 import subprocess
 import tempfile
@@ -19,7 +20,7 @@ version=re.search(r"versionName '([^']+)'",(root/'app/build.gradle').read_text()
 (generated/'BuildConfig.java').write_text('package de.wattpit.app; final class BuildConfig {static final String VERSION_NAME='+json.dumps(version)+';}')
 (generated/'SystemClock.java').write_text('package android.os; public final class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}public static long uptimeMillis(){return elapsedRealtime();}public static long elapsedRealtimeNanos(){return System.nanoTime();}}')
 classes=out/'classes';classes.mkdir(exist_ok=True);deps=a.dependencies.resolve()
-sources=list((root/'app/src/main/java').rglob('*.java'))+list((root/'tools/testing').rglob('*.java'))+list(generated.glob('*.java'))+[root/'tools/ChargerJournalProof.java',root/'tools/ChargerCaptureProof.java',root/'tools/LanSyncProof.java',root/'tools/SupplyWeatherProof.java']
+sources=app_sources(root)+list((root/'tools/testing').rglob('*.java'))+list(generated.glob('*.java'))+[root/'tools/ChargerJournalProof.java',root/'tools/ChargerCaptureProof.java',root/'tools/LanSyncProof.java',root/'tools/SupplyWeatherProof.java']
 cp=os.pathsep.join(map(str,[deps/'android-api35.jar',*deps.glob('zxing-*.jar')]))
 subprocess.run(['java','com.sun.tools.javac.Main','-source','17','-target','17','-cp',cp,'-d',str(classes),*map(str,sources)],check=True)
 cp=os.pathsep.join(map(str,[classes,deps/'android-api35.jar',deps/'sqlite-jdbc-3.46.1.0.jar',deps/'slf4j-api-1.7.36.jar',*deps.glob('zxing-*.jar')]))

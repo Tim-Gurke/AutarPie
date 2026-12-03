@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from proof_sources import app_sources
 import re
 import subprocess
 
@@ -108,7 +109,7 @@ version = re.search(r"versionName '([^']+)'", (root / 'app/build.gradle').read_t
 (generated / 'BuildConfig.java').write_text('package de.wattpit.app; final class BuildConfig {static final String VERSION_NAME=' + json.dumps(version) + ';}')
 (generated / 'R.java').write_text('package de.wattpit.app; final class R {static final class drawable {static final int ic_bolt=1,ic_launcher_foreground=2;}}')
 deps = a.dependencies.resolve()
-sources = list((root / 'app/src/main/java').rglob('*.java')) + list((root / 'tools/testing').rglob('*.java'))
+sources = app_sources(root) + list((root / 'tools/testing').rglob('*.java'))
 sources += list(generated.glob('*.java')) + [root / 'tools/ArchiveIoProof.java', root / 'tools/LanSyncProof.java']
 cp = os.pathsep.join(map(str, [deps / 'android-api35.jar', *deps.glob('zxing-*.jar')]))
 subprocess.run(['java', 'com.sun.tools.javac.Main', '-source', '17', '-target', '17', '-cp', cp,

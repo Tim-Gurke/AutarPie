@@ -4,6 +4,7 @@ import json
 import os
 import re
 from pathlib import Path
+from proof_sources import app_sources
 import subprocess
 
 p=argparse.ArgumentParser()
@@ -20,7 +21,7 @@ android=generated/'android/os';android.mkdir(parents=True,exist_ok=True)
 (android/'SystemClock.java').write_text('package android.os; public final class SystemClock { public static long elapsedRealtime(){return System.nanoTime()/1000000;} public static long uptimeMillis(){return elapsedRealtime();} public static long elapsedRealtimeNanos(){return System.nanoTime();} }')
 (android/'Build.java').write_text('package android.os; public final class Build { public static final String MODEL="JVM test display"; public static final class VERSION { public static final int SDK_INT=35; } }')
 classes=out/'classes';classes.mkdir(exist_ok=True)
-sources=list((root/'app/src/main/java').rglob('*.java'))+list((root/'tools/testing').rglob('*.java'))+list(generated.rglob('*.java'))+[root/'tools/LanSyncProof.java',root/'tools/PresenceProof.java',root/'tools/ViewerAnalysisProof.java',root/'tools/SolarInputFixture.java',root/'tools/MobileReplicaProof.java',root/'tools/MobileDisplayProof.java',root/'tools/MigrationProof.java',root/'tools/CentralArchiveProof.java']
+sources=app_sources(root)+list((root/'tools/testing').rglob('*.java'))+list(generated.rglob('*.java'))+[root/'tools/LanSyncProof.java',root/'tools/PresenceProof.java',root/'tools/ViewerAnalysisProof.java',root/'tools/SolarInputFixture.java',root/'tools/MobileReplicaProof.java',root/'tools/MobileDisplayProof.java',root/'tools/MigrationProof.java',root/'tools/CentralArchiveProof.java']
 native_cp=os.pathsep.join(map(str,[a.android_jar.resolve(),*a.android_jar.resolve().parent.glob('zxing-*.jar')]))
 sources.append(root/'tools/LearningMigrationProof.java')
 sources.append(root/'tools/ViewerRefreshProof.java')

@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from proof_sources import app_sources
 import re
 import subprocess
 
@@ -17,7 +18,7 @@ version=re.search(r"versionName '([^']+)'",(root/'app/build.gradle').read_text()
 (generated/'BuildConfig.java').write_text('package de.wattpit.app; final class BuildConfig {static final String VERSION_NAME='+json.dumps(version)+';}')
 (generated/'SystemClock.java').write_text('package android.os; public final class SystemClock {public static long elapsedRealtime(){return System.nanoTime()/1000000;}public static long uptimeMillis(){return elapsedRealtime();}public static long elapsedRealtimeNanos(){return System.nanoTime();}}')
 (generated/'Build.java').write_text('package android.os; public final class Build {public static final String MODEL="Reconnect fixture";public static final class VERSION {public static final int SDK_INT=35;}}')
-sources=list((root/'app/src/main/java').rglob('*.java'))+list((root/'tools/testing').rglob('*.java'))+list((root/'tools/testing-nsd').rglob('*.java'))+[root/'tools/LanSyncProof.java',root/'tools/ViewerReconnectProof.java']
+sources=app_sources(root)+list((root/'tools/testing').rglob('*.java'))+list((root/'tools/testing-nsd').rglob('*.java'))+[root/'tools/LanSyncProof.java',root/'tools/ViewerReconnectProof.java']
 if a.baseline_ref:
     path='app/src/main/java/de/wattpit/app/LanSync.java'
     sources.remove(root/path)

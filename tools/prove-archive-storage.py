@@ -9,6 +9,7 @@ import json
 import os
 import re
 from pathlib import Path
+from proof_sources import app_sources
 import subprocess
 import tempfile
 
@@ -36,7 +37,7 @@ incoming=service[start:end]
 (generated/'IncomingHarness.java').write_text('package de.wattpit.app;\nimport java.util.*;import java.util.concurrent.*;import java.io.IOException;import de.wattpit.app.core.*;\nfinal class IncomingHarness {\n static UUID uuid(int n){return UUID.fromString(String.format(Locale.ROOT,"306b%04x-b081-4037-83dc-e59fcc3cdfd0",n));}\n static final UUID CONTROL=uuid(2),DATA=uuid(3),BULK=uuid(4);\n final ArchiveLink link=new ArchiveLink();final Queue<byte[]> received=new LinkedBlockingQueue<>(512);boolean cancelled;int receiveQueuePeak;java.io.IOException receiveFailure;void failOperation(Exception e){}\n static final class BluetoothGattCharacteristic {final UUID id;BluetoothGattCharacteristic(UUID id){this.id=id;}UUID getUuid(){return id;}}\n void feed(int channel,byte[] bytes){incoming(new BluetoothGattCharacteristic(uuid(channel)),bytes);}\n'+incoming+'\n}')
 classes = out / 'classes'
 classes.mkdir(exist_ok=True)
-sources = list((root / 'app/src/main/java').rglob('*.java')) + list((root / 'tools/testing').rglob('*.java')) + list(generated.glob('*.java')) + [root / 'tools/ArchiveStorageProof.java', root / 'tools/ArchiveClockProof.java', root / 'tools/SolarPlanningProof.java', root / 'tools/MobileDisplayProof.java', root / 'tools/WeatherContractProof.java', root / 'app/src/test/java/de/wattpit/app/core/CapturedVictronDevice.java']
+sources = app_sources(root) + list((root / 'tools/testing').rglob('*.java')) + list(generated.glob('*.java')) + [root / 'tools/ArchiveStorageProof.java', root / 'tools/ArchiveClockProof.java', root / 'tools/SolarPlanningProof.java', root / 'tools/MobileDisplayProof.java', root / 'tools/WeatherContractProof.java', root / 'app/src/test/java/de/wattpit/app/core/CapturedVictronDevice.java']
 native_cp=os.pathsep.join(map(str,[args.android_jar.resolve(),*args.android_jar.resolve().parent.glob('zxing-*.jar')]))
 subprocess.run(['java', 'com.sun.tools.javac.Main', '-cp', native_cp, '-d', str(classes), *map(str, sources)], check=True)
 classpath = os.pathsep.join(map(str, [classes, args.android_jar.resolve(), args.sqlite_jar.resolve(), args.slf4j_jar.resolve(),*args.android_jar.resolve().parent.glob('zxing-*.jar')]))

@@ -5,6 +5,7 @@ Repository wall-clock reads are substituted only in the generated test copy.
 """
 import argparse, hashlib, json, os, re, subprocess
 from pathlib import Path
+from proof_sources import app_sources
 
 p=argparse.ArgumentParser()
 p.add_argument('--dependencies',type=Path,required=True)
@@ -58,7 +59,7 @@ repository=production/'app/src/main/java/de/wattpit/app/Repository.java'
 version=re.search(r"versionName '([^']+)'",(production/'app/build.gradle').read_text()).group(1)
 (generated/'BuildConfig.java').write_text('package de.wattpit.app; public final class BuildConfig { public static final String VERSION_NAME='+json.dumps(version)+'; }')
 classes=out/'classes';classes.mkdir(exist_ok=True)
-sources=[x for x in (production/'app/src/main/java').rglob('*.java') if x!=repository]+list((production/'tools/testing').rglob('*.java'))+list(generated.glob('*.java'))+[root/'tools/ArchiveForegroundProof.java']
+sources=[x for x in app_sources(production) if x!=repository]+list((production/'tools/testing').rglob('*.java'))+list(generated.glob('*.java'))+[root/'tools/ArchiveForegroundProof.java']
 deps=a.dependencies.resolve()
 native_cp=os.pathsep.join(map(str,[deps/'android-api35.jar',*deps.glob('zxing-*.jar')]))
 subprocess.run(['java','com.sun.tools.javac.Main','-cp',native_cp,'-d',str(classes),*map(str,sources)],check=True)

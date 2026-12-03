@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from proof_sources import app_sources
 import re
 import subprocess
 
@@ -31,7 +32,7 @@ baseline = subprocess.check_output(['git', 'show', a.baseline_ref+':'+path], cwd
 version = re.search(r"versionName '([^']+)'", (root/'app/build.gradle').read_text()).group(1)
 (generated/'BuildConfig.java').write_text('package de.wattpit.app; final class BuildConfig {static final String VERSION_NAME='+json.dumps(version)+';}')
 deps = a.dependencies.resolve()
-sources = list((root/'app/src/main/java').rglob('*.java')) + list((root/'tools/testing').rglob('*.java'))
+sources = app_sources(root) + list((root/'tools/testing').rglob('*.java'))
 sources += list(generated.glob('*.java')) + [root/'tools/ArchivePagingProof.java']
 compile_cp = os.pathsep.join(map(str, [deps/'android-api35.jar', *deps.glob('zxing-*.jar')]))
 subprocess.run(['java', 'com.sun.tools.javac.Main', '-source', '17', '-target', '17', '-cp', compile_cp, '-d', str(classes), *map(str, sources)], check=True)
