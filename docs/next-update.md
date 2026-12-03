@@ -15,7 +15,8 @@ Geräten zu prüfen. [Einrichtung, Umfang und Prüffälle](fahr-cockpit.md).
 
 Für die nächste APK sind zwei Navigationssymbole vorbereitet. Das Rollersymbol
 im E-Scooter-Bereich öffnet das Fahr-Cockpit. Das AutarPie-Logo im Cockpit führt
-zurück, auch bei direktem Einstieg über den Startbildschirm.
+zurück, auch bei direktem Einstieg über den Startbildschirm. Die Kopfzeile
+und die Info-Seite zeigen ebenfalls das aktuelle Logo mit Straße.
 
 ## Roller-Ladestand nach dem Abstellen übernehmen
 
