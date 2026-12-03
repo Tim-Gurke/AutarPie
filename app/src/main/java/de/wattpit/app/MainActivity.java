@@ -19,6 +19,7 @@ public final class MainActivity extends Activity {
     }
     private void ready(){
         BackupScheduler.reconcile(this);
+        RideExchange.schedule(this);
         try{UiPreset.install(this,getSharedPreferences("wattpit",0));}catch(Exception e){failure("Grundeinstellungen konnten nicht geladen werden.");return;}
         if (OPEN_RIDE_COCKPIT.equals(getIntent().getAction())) {
             startActivity(new Intent(this, de.wattpit.app.ride.RideActivity.class));

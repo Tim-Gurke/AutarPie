@@ -76,7 +76,7 @@ public class RideActivity extends Activity {
         }
     };
     private AlertDialog tileDialog, settingsDialog, batteryDialog, batteryConfigDialog, colorDialog, tourDialog, storageDialog, diagnosticsDialog;
-    private boolean editorFromSettings;
+    private boolean editorFromSettings, offerLockAfterRide;
     private String displayedProfile="";
     private JournalUi journalAfterImport;
     private String pendingImageTile="", pendingImageLayout="", draftCacheFile="";
@@ -120,6 +120,12 @@ public class RideActivity extends Activity {
             }catch(Exception ignored){}
         }
         StorageFolders.install(this);
+        if (!hasSelectedBms()) {
+            String mac = de.wattpit.app.RideExchange.configuredMac(this);
+            if (!mac.isEmpty()) {
+                prefs.edit().putString("device_address", mac).putString("device_name", "Roller-BMS").apply();
+            }
+        }
         requestNeededPermissions(); rebuild();
         if(state!=null&&state.getBoolean("settings_open",false)&&!editingBoard)showSettings();
     }
@@ -243,7 +249,7 @@ public class RideActivity extends Activity {
         if(lastStatus!=null)renderStatus(lastStatus);
         else renderStatus(new Intent().putExtra("outside_temperature",prefs.getBoolean("weather_enabled",true)&&prefs.contains("outside_temperature")?numberPref("outside_temperature"):Double.NaN).putExtra("weather_at",prefs.getLong("weather_at",0)));
     }
-    private void endReadiness(){stopService(new Intent(this,BmsMonitorService.class));handler.postDelayed(()->{
+    private void endReadiness(){stopRideReadiness();handler.postDelayed(()->{
         lastStatus=null;stateView.setText("Bereitschaft aus");buildTiles();renderStatus(new Intent().putExtra("outside_temperature",Double.NaN));},250);}
     private void confirmEndReadiness(){
         if(lastStatus!=null && lastStatus.getBooleanExtra("trip_active",false))new AlertDialog.Builder(this)
@@ -417,6 +423,13 @@ public class RideActivity extends Activity {
     private String alphaColor(String color,int transparent){return String.format(Locale.ROOT,"#%08X",(Color.parseColor(color)&0xffffff)|(Math.round((100-transparent)*255f/100)<<24));}
     private String f(double n,String format){return Double.isFinite(n)?String.format(Locale.GERMANY,format,n):"–";}
     private void renderStatus(Intent intent){
+        if (offerLockAfterRide && !intent.getBooleanExtra("trip_active", true)) {
+            offerLockAfterRide = false;
+            new AlertDialog.Builder(this).setTitle("Fahrt gespeichert")
+                    .setMessage("Wenn der Roller steht und ausgeschaltet ist, kannst du jetzt den BMS-Lastausgang sperren.")
+                    .setPositiveButton("BMS sperren", (dialog, which) -> submitDischarge(false))
+                    .setNegativeButton("Schließen", null).show();
+        }
         String activeProfile=prefs.getString(ScooterProfiles.ACTIVE,"");
         if(!activeProfile.equals(displayedProfile)&&!editingBoard){displayedProfile=activeProfile;boardTiles=loadBoard();lastStatus=new Intent(intent);rebuild();return;}
         String statusProfile=intent.getStringExtra("scooter_id");if(statusProfile!=null&&!statusProfile.equals(activeProfile))return;
@@ -565,7 +578,11 @@ public class RideActivity extends Activity {
     private void confirmEndTrip(){
         new AlertDialog.Builder(this).setTitle("Fahrt beenden?")
                 .setMessage("Die Fahrt wird gespeichert und kann danach nicht als dieselbe Fahrt fortgesetzt werden.")
-                .setPositiveButton("Fahrt beenden",(d,w)->{if(BmsMonitorService.running)startService(new Intent(this,BmsMonitorService.class).setAction(BmsMonitorService.ACTION_END_TRIP));})
+                .setPositiveButton("Fahrt beenden", (dialog, which) -> {
+                    if (!BmsMonitorService.running) return;
+                    offerLockAfterRide = true;
+                    startService(new Intent(this, BmsMonitorService.class).setAction(BmsMonitorService.ACTION_END_TRIP));
+                })
                 .setNegativeButton("Zurück",null).show();
     }
     private void refreshTemperature(){
@@ -577,18 +594,21 @@ public class RideActivity extends Activity {
         if(!BmsMonitorService.running)return;
         dischargeConfirmDialog=new AlertDialog.Builder(this).setTitle(on?"Lastausgang einschalten?":"Wegfahrsperre einschalten?")
             .setMessage(on?"Der BMS-Lastausgang wird freigegeben. Nur am stehenden Roller schalten.":"Nur im Stand: Fahrt pausieren oder beenden und Roller ausschalten. Die App benötigt mindestens 5 Sekunden geringe Stromaufnahme (unter 0,15 A). Die Sperre blockiert die Akkuentladung. Die App prüft die BMS-Bestätigung und den tatsächlichen Zustand.")
-            .setPositiveButton(on?"Freigeben":"Sperren",(d,w)->{
-                if(!BmsMonitorService.running){new AlertDialog.Builder(this).setMessage("Bereitschaft starten und auf frische BMS-Daten warten.").setPositiveButton("Verstanden",null).show();return;}
-                pendingDischargeRequestId=android.os.SystemClock.elapsedRealtimeNanos();pendingDischargeEnabled=on;
-                startService(new Intent(this,BmsMonitorService.class).setAction(BmsMonitorService.ACTION_SET_DISCHARGE)
-                        .putExtra("enabled",on).putExtra("request_id",pendingDischargeRequestId));})
+            .setPositiveButton(on?"Freigeben":"Sperren",(d,w)->submitDischarge(on))
             .setNegativeButton("Zurück",null).show();
+    }
+    private void submitDischarge(boolean on) {
+        if (!BmsMonitorService.running) return;
+        pendingDischargeRequestId = android.os.SystemClock.elapsedRealtimeNanos();
+        pendingDischargeEnabled = on;
+        startService(new Intent(this, BmsMonitorService.class).setAction(BmsMonitorService.ACTION_SET_DISCHARGE)
+                .putExtra("enabled", on).putExtra("request_id", pendingDischargeRequestId));
     }
     private String appVersion(){
         try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(android.content.pm.PackageManager.NameNotFoundException ignored){return "–";}
     }
     private void showSettings(){
-        String[] items={"Cockpit bearbeiten","App-Farben","Gesamtkilometer korrigieren","BMS und Fahrt-Erkennung","Akku und Restreichweite","Benachrichtigungen","Außentemperatur","Letzte Fahrt / Export","Akkuoptimierung","Speicherorte","Scooter-Profile","Temperatur-Beschriftungen","Fahrtenbuch","Tourenzähler zurücksetzen","Routine-Nachrichten bearbeiten","Verbindungsdiagnose","Zum Startbildschirm hinzufügen"};
+        String[] items={"Cockpit bearbeiten","App-Farben","Gesamtkilometer korrigieren","BMS und Fahrt-Erkennung","Akku und Restreichweite","Benachrichtigungen","Außentemperatur","Letzte Fahrt / Export","Akkuoptimierung","Speicherorte","Scooter-Profile","Temperatur-Beschriftungen","Fahrtenbuch","Tourenzähler zurücksetzen","Routine-Nachrichten bearbeiten","Verbindungsdiagnose","Zum Startbildschirm hinzufügen","Bereitschaft nach Neustart","Fahrbetrieb oder Aushilfe"};
         if(settingsDialog!=null&&settingsDialog.isShowing())return;
         settingsDialog=new AlertDialog.Builder(this).setTitle("Einstellungen").setItems(items,null).setNegativeButton("Schließen",null).create();
         settingsDialog.show();
@@ -599,9 +619,35 @@ public class RideActivity extends Activity {
         settingsDialog.getListView().setOnItemClickListener((parent,view,w,id)->{
             switch(w){case 0:editorFromSettings=true;settingsDialog.dismiss();editLayout();break;case 1:editColors();break;case 2:editOdometer();break;
                 case 3:editBms();break;case 4:editBattery();break;case 5:notificationSettings();break;
-                case 6:weatherSettings();break;case 7:tripDialog();break;case 8:requestBatteryExemption();break;case 9:storageSettings();break;case 10:profileMenu();break;case 11:editTemperatures();break;case 12:journalAfterImport=new JournalUi(this,prefs);journalAfterImport.show();break;case 13:resetTour();break;case 14:editRoutineMessages();break;case 15:connectionDiagnostics();break;case 16:pinRideShortcut();break;}
+                case 6:weatherSettings();break;case 7:tripDialog();break;case 8:requestBatteryExemption();break;case 9:storageSettings();break;case 10:profileMenu();break;case 11:editTemperatures();break;case 12:journalAfterImport=new JournalUi(this,prefs);journalAfterImport.show();break;case 13:resetTour();break;case 14:editRoutineMessages();break;case 15:connectionDiagnostics();break;case 16:pinRideShortcut();break;case 17:showRestoreReadiness();break;case 18:chooseReaderMode();break;}
         });
     }
+    private void chooseReaderMode() {
+        if (BmsMonitorService.running) {
+            Toast.makeText(this, "Zum Wechseln die Bereitschaft beenden.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Fahrbetrieb oder Aushilfe")
+                .setSingleChoiceItems(new String[]{"Fahrbetrieb · auch unterwegs", "Aushilfe · nur als freigegebenes Gerät im Anlagenverbund"},
+                        prefs.getBoolean("ride_fallback", false) ? 1 : 0, (dialog, selected) -> {
+                    prefs.edit().putBoolean("ride_fallback", selected == 1).apply();
+                    dialog.dismiss();
+                }).setNegativeButton("Schließen", null).show();
+    }
+
+    private void showRestoreReadiness() {
+        boolean restore = prefs.getBoolean("ride_restore", false);
+        new AlertDialog.Builder(this).setTitle("Bereitschaft nach Neustart")
+                .setMessage("AutarPie versucht nach dem ersten Entsperren, die zuvor aktive Bereitschaft wiederherzustellen. Auf Android 10 oder neuer braucht die Fahrtaufzeichnung dafür Standortzugriff im Hintergrund.")
+                .setPositiveButton(restore ? "Ausschalten" : "Einschalten", (dialog, which) -> {
+                    prefs.edit().putBoolean("ride_restore", !restore).apply();
+                    if (!restore && Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + getPackageName())));
+                    }
+                }).setNegativeButton("Schließen", null).show();
+    }
+
     private void pinRideShortcut() {
         android.content.pm.ShortcutManager shortcuts = getSystemService(android.content.pm.ShortcutManager.class);
         if (shortcuts == null || !shortcuts.isRequestPinShortcutSupported()) {
@@ -918,11 +964,17 @@ public class RideActivity extends Activity {
         lastStatus=null;rebuild();Toast.makeText(this,"BMS ausgewählt",Toast.LENGTH_SHORT).show();
     }
 
+    private void stopRideReadiness() {
+        prefs.edit().putBoolean("ride_ready", false).apply();
+        stopService(new Intent(this, BmsMonitorService.class));
+    }
+
     private void startMonitoring() {
         if (BmsMonitorService.running) { Toast.makeText(this,"Bereitschaft ist bereits aktiv",Toast.LENGTH_SHORT).show(); return; }
         if(!hasSelectedBms()&&(!prefs.getBoolean("auto_scooter",true)||ScooterProfiles.knownBms(prefs).isEmpty())){Toast.makeText(this,"Bitte zuerst ein BMS auswählen",Toast.LENGTH_LONG).show();openBmsPicker();return;}
         requestNeededPermissions();
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED || (Build.VERSION.SDK_INT>=31 && (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)!=PackageManager.PERMISSION_GRANTED || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED))){Toast.makeText(this,"Bitte Standort und Bluetooth erlauben und erneut starten",Toast.LENGTH_LONG).show();return;}
+        prefs.edit().putBoolean("ride_ready", true).putBoolean("plant_reader_wanted", !prefs.getBoolean("ride_fallback", false)).apply();
         Intent service=new Intent(this,BmsMonitorService.class);
         if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
         stateView.setText("Bereitschaft startet …");

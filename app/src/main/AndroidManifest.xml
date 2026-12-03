@@ -25,7 +25,7 @@
     <queries><package android:name="de.wortmonster.jbdtrigger" /></queries>
     <application android:allowBackup="false" android:fullBackupContent="false" android:hardwareAccelerated="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:usesCleartextTraffic="false" android:label="AutarPie"
+        android:usesCleartextTraffic="false" android:label="${autarpieLabel}"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/AppTheme" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
@@ -45,6 +45,7 @@
         <activity android:name=".DisplayActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".CentralActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".BackupActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <service android:name=".RideSyncJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <service android:name=".BackupJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <receiver android:name=".BackupTimeReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>
         <activity android:name=".MigrationActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
@@ -52,7 +53,7 @@
         <service android:name=".ArchiveService" android:exported="false" android:foregroundServiceType="connectedDevice|location" />
         <service android:name=".MonitorService" android:exported="false" android:foregroundServiceType="connectedDevice|location" />
         <service android:name=".LanService" android:exported="false" android:foregroundServiceType="connectedDevice" />
-        <provider android:name=".RollerLinkProvider" android:authorities="de.wattpit.app.roller-link" android:exported="true" android:grantUriPermissions="false" />
+        <provider android:name=".RollerLinkProvider" android:authorities="${applicationId}.roller-link" android:exported="true" android:grantUriPermissions="false" />
         <activity android:name="com.journeyapps.barcodescanner.CaptureActivity" android:exported="false" android:screenOrientation="fullSensor" tools:replace="android:screenOrientation" />
         <activity android:name=".LanScanActivity" android:exported="false" android:screenOrientation="fullSensor" android:stateNotNeeded="true" android:theme="@style/zxing_CaptureTheme" android:windowSoftInputMode="stateAlwaysHidden" />
     </application>

@@ -113,6 +113,7 @@ public final class CentralActivity extends Activity {
         button(load,"Lastausgang einschalten",()->{files.execute(()->{try{EnergyStore.manual(this,true);notice("Einschalten angefordert; bestätigten Zustand abwarten.");}catch(Exception e){notice(Repository.safeError(e));}});});
         LinearLayout ride=card(root,"Roller und Fahr-Cockpit");roller=text(ride,"Noch kein Roller eingerichtet",15,TEXT);
         text(ride,"Auf dem Fahrhandy arbeiten AutarPie und ScootPit wie bisher zusammen. Die bestehende BMS-Übergabe bleibt erhalten.",14,MUTED);
+        button(ride,"Geräte für Roller-BMS freigeben",this::editRollerReaders);
         button(ride,"Roller-BMS einrichten",this::editRoller);reconnectButton=button(ride,"BMS erneut verbinden",()->{RollerHandover.get(this).reconnect();notice("BMS-Verbindung wird geprüft.");});reconnectButton.setEnabled(false);
         LinearLayout lanCard=card(root,"Anlagenverbund");network=text(lanCard,"WLAN-Verbindung wird vorbereitet",15,TEXT);
         pairButton=button(lanCard,"Anzeigehandy koppeln",this::pairing);pairButton.setEnabled(false);
@@ -193,6 +194,37 @@ public final class CentralActivity extends Activity {
         EditText key=field(f,"Instant-Readout-Schlüssel (32 Zeichen)","",false);key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
         text(f,"Den Schlüssel findest du in VictronConnect. Bei einem eingerichteten Gerät lässt du das Feld für einen unveränderten Schlüssel leer.",13,MUTED);
         dialog("Victron-Gerät",f,()->{JSONObject input=new JSONObject().put("mac",mac.getText().toString()).put("name",name.getText().toString()).put("kind",kind.getSelectedItemPosition()==0?"solar":"shunt").put("key",key.getText().toString());if(row.optBoolean("hasKey"))input.put("original",row.optString("mac"));repository.saveDevice(input);notice("Gerät gespeichert.");},row.optBoolean("hasKey")?()->{try{repository.removeDevice(row.getString("mac"));lastDeviceList="";update();}catch(Exception e){notice(Repository.safeError(e));}}:null);
+    }
+    private void editRollerReaders() {
+        if (!lan.host()) { notice("Zuerst den Anlagenverbund auf der Zentrale einschalten."); return; }
+        RollerReaders readers = lan.rollerReaders();
+        java.util.List<RollerReaders.Device> devices = readers.devices();
+        LinearLayout form = form();
+        CheckBox all = new CheckBox(this);
+        all.setText("Alle Geräte im Anlagenverbund");
+        all.setTextColor(TEXT);
+        all.setChecked(readers.all());
+        form.addView(all);
+        java.util.Map<String, CheckBox> switches = new java.util.LinkedHashMap<>();
+        for (RollerReaders.Device device : devices) {
+            CheckBox option = new CheckBox(this);
+            option.setText(device.name + " · " + device.id.substring(device.id.length() - 4));
+            option.setTextColor(TEXT);
+            option.setChecked(readers.selected(device.id));
+            option.setEnabled(!all.isChecked());
+            switches.put(device.id, option);
+            form.addView(option);
+        }
+        if (switches.isEmpty()) text(form, "Verbundene Anzeigehandys erscheinen hier nach dem ersten Abgleich.", 14, TEXT);
+        all.setOnCheckedChangeListener((view, enabled) -> {
+            for (CheckBox option : switches.values()) option.setEnabled(!enabled);
+        });
+        dialog("Bluetooth-Zugriff zum Roller-BMS", form, () -> {
+            java.util.Set<String> allowed = new java.util.HashSet<>();
+            switches.forEach((id, option) -> { if (option.isChecked()) allowed.add(id); });
+            if (!readers.save(all.isChecked(), allowed)) throw new IllegalStateException("Freigabe konnte nicht gespeichert werden.");
+            notice("BMS-Freigaben gespeichert");
+        }, null);
     }
     private void editRoller(){try{
         JSONObject profile=RollerStore.get(this).snapshot().getJSONObject("profile");LinearLayout f=form();EditText name=field(f,"Name",profile.optString("name","Roller"),false),mac=field(f,"Bluetooth-Adresse des BMS",profile.optString("mac"),false);

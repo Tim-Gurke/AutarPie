@@ -4,6 +4,7 @@ import de.wattpit.app.R;
 
 import android.Manifest;
 import android.app.Notification;
+import de.wattpit.app.RideExchange;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -22,6 +23,7 @@ import android.bluetooth.le.ScanCallback;
 import android.bluetooth.le.ScanFilter;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -120,6 +122,14 @@ public class BmsMonitorService extends Service implements LocationListener {
                     try{connect(android.bluetooth.BluetoothAdapter.getDefaultAdapter().getRemoteDevice(address));}catch(SecurityException|IllegalStateException ignored){}
                 }
             }
+            if (lockFollowUpUntil > 0 && now >= lockFollowUpUntil) {
+                lockFollowUpUntil = 0;
+                if (recorder == null) stopLocationTracking();
+            }
+            if (plant != null && !plant.allowed() && !plant.shouldYield() && gatt != null && !controlPending) {
+                closeGatt();
+                scheduleScan(1000);
+            }
             if(wakeLock!=null && (!wakeLock.isHeld() || now-wakeRenewed>300000)){wakeLock.acquire(600000);wakeRenewed=now;}
             if (recorder != null && tripPausedAt==0 && lastClock > 0) {
                 long elapsed = Math.min(5000, Math.max(0, now - lastClock));
@@ -215,6 +225,41 @@ public class BmsMonitorService extends Service implements LocationListener {
     private double ascentMeters;
     private long tripStartedAt;
     private Location lastLocation;
+    private final Standstill standstill = new Standstill();
+    private boolean endedManually;
+    private long lockFollowUpUntil;
+    private long lastSavedSocAt;
+    private String lastSavedSocAddress = "";
+
+    static boolean selects(String mac) {
+        BmsMonitorService service = liveService;
+        return service != null && mac.equalsIgnoreCase(service.address) && !mac.isEmpty();
+    }
+
+    public static boolean restoreReadiness(Context context) {
+        SharedPreferences options = context.getSharedPreferences("autarpie-fahr-cockpit", MODE_PRIVATE);
+        if (!options.getBoolean("ride_restore", false) || !options.getBoolean("ride_ready", false) || running) return false;
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                || (!options.getBoolean("ride_fallback", false) && Build.VERSION.SDK_INT >= 29 && context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                || (Build.VERSION.SDK_INT >= 31 && (context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED
+                || context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED))) return false;
+        try {
+            context.startForegroundService(new Intent(context, BmsMonitorService.class));
+            return true;
+        } catch (IllegalStateException | SecurityException e) {
+            return false;
+        }
+    }
+
+    private void saveLastSoc(boolean immediately) {
+        if (soc < 0 || lastPacket <= 0 || (address.equals(lastSavedSocAddress) && lastPacket <= lastSavedSocAt)) return;
+        if (!immediately && address.equals(lastSavedSocAddress) && lastPacket - lastSavedSocAt < 15000) return;
+        if (RideExchange.parked(this, address, soc, lastPacket, "Fahr-Cockpit")) {
+            lastSavedSocAt = lastPacket;
+            lastSavedSocAddress = address;
+        }
+    }
+
     private final java.util.concurrent.ExecutorService altitudeWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
     private boolean sawAdvertisement;
     private long connectAttemptAt;
@@ -234,10 +279,10 @@ public class BmsMonitorService extends Service implements LocationListener {
         weatherAt = prefs.getLong("weather_at", 0);
         averageConsumption = number(prefs.getString("learned_wh_km", "0"), 0);
         try{temperatureHistory=new org.json.JSONArray(prefs.getString("temperature_history","[]"));}catch(Exception ignored){}
-        running = true;liveService=this;BmsShareProvider.internal(true);
+        running = true;liveService=this;LocalBms.internal(true);
         plant=new BmsPlantLink(this,()->{
             if(!running||!plant.shouldYield()||recorder!=null||controlPending||pendingUnlock.pending()||lastPacket==0||System.currentTimeMillis()-lastPacket>4000||dischargeEnabled){plant.request();return;}
-            trace("BMS gesperrt · Freigabe an Watt’n’Pit-Zentrale");closeGatt();BmsShareProvider.internal(false);plant.closedForReturn();setState("Roller wird an die Zentrale zurückgegeben");
+            trace("BMS gesperrt · Freigabe an Watt’n’Pit-Zentrale");closeGatt();LocalBms.internal(false);plant.closedForReturn();setState("Roller wird an die Zentrale zurückgegeben");
         });plant.start();
         ConnectionDiagnostics.TRACE.start(android.os.SystemClock.elapsedRealtime());
         locationManager = getSystemService(LocationManager.class);
@@ -245,7 +290,18 @@ public class BmsMonitorService extends Service implements LocationListener {
         wakeLock=power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Joyor:Readiness");
         wakeLock.setReferenceCounted(false);
         createChannels();
-        startForeground(11, serviceNotification("Adaptive BMS-Suche aktiv"));
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                int type = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+                if (!plant.fallback()) type |= android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+                startForeground(33011, serviceNotification("Adaptive BMS-Suche aktiv"), type);
+            } else {
+                startForeground(33011, serviceNotification("Adaptive BMS-Suche aktiv"));
+            }
+        } catch (IllegalStateException | SecurityException unavailable) {
+            setState("Android hat die Fahrtbereitschaft nicht freigegeben");
+            stopSelf();
+        }
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -273,12 +329,13 @@ public class BmsMonitorService extends Service implements LocationListener {
         }
         if (intent != null && ACTION_END_TRIP.equals(intent.getAction())) {
             active = false; manualHold = true; activeSince = 0;
+            endedManually = recorder != null || endedManually;
+            if (endedManually) lockFollowUpUntil = System.currentTimeMillis() + 30000;
             finishTrip();
-            closeGatt();
-            near = false;
-            scheduleScan(goodDelayMs);
+            saveLastSoc(true);
+            if (gatt == null) scheduleScan(0);
             emit(ACTION_IDLE);
-            setState("Fahrt manuell beendet – wartet auf Ruhe");
+            setState("Fahrt gespeichert · BMS kann im Stand gesperrt werden");
             return START_STICKY;
         }
         if (lastClock > 0) { sendStatus(); return START_STICKY; }
@@ -446,6 +503,7 @@ public class BmsMonitorService extends Service implements LocationListener {
             long scanNow=android.os.SystemClock.elapsedRealtime();
             if(autoSelection&&recorder==null&&scanNow-tried.getOrDefault(mac,-30000L)<10000)return;
             int value = result.getRssi();
+            if (plant != null && value >= weakRssi) plant.candidate(mac, scanNow);
             if (!sawAdvertisement) {
                 sawAdvertisement = true;
                 trace("Bekanntes BMS erstmals empfangen: " + value + " dBm");
@@ -497,7 +555,7 @@ public class BmsMonitorService extends Service implements LocationListener {
         if(plant!=null&&!plant.allowed()){
             setState(plant.message());handler.postDelayed(()->{if(running&&gatt==null)connect(device);},750);return;
         }
-        if(!BmsShareProvider.mayConnect()){
+        if(!LocalBms.mayConnect()){
             setState("Übernehme BMS-Verbindung von Watt’n’Pit");
             handler.postDelayed(()->{if(running&&gatt==null)connect(device);},500);return;
         }
@@ -642,10 +700,10 @@ public class BmsMonitorService extends Service implements LocationListener {
             long now = System.currentTimeMillis();
 
             if(controlPending && !controlAcknowledged){handler.postDelayed(this,BMS_POLL_MS);return;}
-            if(!BmsShareProvider.interested(address) && autoSelection && recorder==null && knownBms.size()>1 && monitorStartedAt>0 && now-monitorStartedAt>=6000 && activeSince==0){
+            if((plant==null || !plant.keepConnected()) && lockFollowUpUntil == 0 && !LocalBms.interested(address) && autoSelection && recorder==null && knownBms.size()>1 && monitorStartedAt>0 && now-monitorStartedAt>=6000 && activeSince==0){
                 closeGatt();near=false;scheduleScan(1000);return;
             }
-            if (!BmsShareProvider.interested(address) && recorder == null && monitorStartedAt > 0
+            if ((plant == null || !plant.keepConnected()) && lockFollowUpUntil == 0 && !LocalBms.interested(address) && recorder == null && monitorStartedAt > 0
                     && now - monitorStartedAt >= monitorTimeoutMs) {
                 emit(ACTION_TIMEOUT);
                 closeGatt();
@@ -696,9 +754,14 @@ public class BmsMonitorService extends Service implements LocationListener {
     }
     private void requestBasicInfo(){write(BASIC_INFO);}
     private void setDischarge(boolean enabled,long requestId){
+        if (plant != null && plant.fallback()) {
+            recordControlResult(requestId, false, "Aushilfe liest das BMS. Zum Schalten den Fahrbetrieb wählen.");
+            sendStatus();
+            return;
+        }
         if(controlPending||pendingUnlock.pending()){recordControlResult(requestId,false,"Ein Schaltvorgang läuft bereits. Bitte die BMS-Bestätigung abwarten.");sendStatus();return;}
         if(enabled){
-            BmsShareProvider.internal(true);plant.request();
+            LocalBms.internal(true);plant.request();
             if(gatt==null||writeCharacteristic==null||lastPacket==0||System.currentTimeMillis()-lastPacket>=4000){
                 if(!pendingUnlock.begin(requestId,android.os.SystemClock.elapsedRealtime())){recordControlResult(requestId,false,"Ungültiger Einschaltwunsch");return;}
                 controlMessage="Fordere BMS-Verbindung an · Einschaltwunsch gilt höchstens 20 Sekunden";trace(controlMessage);sendStatus();return;
@@ -727,6 +790,9 @@ public class BmsMonitorService extends Service implements LocationListener {
         handler.postDelayed(pollRunnable,BMS_POLL_MS);
     }};
     private String dischargeRejection(boolean enabled,long now){
+        if (!enabled && endedManually && !standstill.confirmed(android.os.SystemClock.elapsedRealtime())) {
+            return "Für die Sperre nach Fahrtende fehlt ein aktueller Stillstandsnachweis.";
+        }
         return JbdControl.rejection(gatt!=null&&writeCharacteristic!=null&&lastPacket>0&&now-lastPacket<4000,
                 recorder!=null,manualTripPause,chargeEnabled,enabled,current,currentResolution,
                 lowLoadSince>0?now-lowLoadSince:0,currentSpeedKmh);
@@ -737,6 +803,12 @@ public class BmsMonitorService extends Service implements LocationListener {
     }
     private void controlFinished(boolean success,String message){
         controlPending=false;controlAcknowledged=false;controlMessage=message;
+        if (success && !desiredDischarge) {
+            endedManually = false;
+            lockFollowUpUntil = 0;
+            saveLastSoc(true);
+            if (recorder == null) stopLocationTracking();
+        }
         recordControlResult(controlRequestId,success,message);
         handler.removeCallbacks(controlTimeout);handler.removeCallbacks(submitControl);
         handler.removeCallbacks(pollRunnable);if(gatt!=null)handler.postDelayed(pollRunnable,500);
@@ -764,7 +836,7 @@ public class BmsMonitorService extends Service implements LocationListener {
                 else controlFinished("BMS hat den Schaltbefehl abgelehnt ("+(frame[2]&255)+")");
             }
             BmsPacket packet = BmsPacket.decode(frame);
-            if(packet!=null){BmsShareProvider.publish(address,frame);if(plant!=null)plant.sample(address,frame);acceptPacket(packet);}
+            if(packet!=null){LocalBms.publish(address,frame);if(plant!=null)plant.sample(address,frame);acceptPacket(packet);}
             acceptExtras(frame);
             cursor += size;
         }
@@ -793,13 +865,14 @@ public class BmsMonitorService extends Service implements LocationListener {
         if(lastPacket==0 || now-lastPacket>4000)lowLoadSince=0;
         chargeEnabled=packet.chargeEnabled;dischargeEnabled=packet.dischargeEnabled;
         lastPacket = now;
+        saveLastSoc(false);
         missingSince = 0;
         if(JbdControl.lowLoad(current,currentResolution)){
             if(lowLoadSince==0)lowLoadSince=now;
         }else lowLoadSince=0;
         if(controlPending && controlAcknowledged && dischargeEnabled==desiredDischarge)
             controlFinished(true,"Schaltvorgang vom BMS bestätigt");
-        evaluateCurrent();
+        if (plant == null || !plant.fallback()) evaluateCurrent();
         sendStatus();
     }
 
@@ -923,7 +996,7 @@ public class BmsMonitorService extends Service implements LocationListener {
     }
     private void finishTrip(long endedAt) {
         if (recorder == null) return;
-        stopLocationTracking();
+        if (lockFollowUpUntil == 0) stopLocationTracking();
         boolean excludePause=tripPausedAt>0&&endedAt==tripPausedAt;
         if(tripPausedAt>0&&!excludePause){
             if(manualTripPause)standingMs+=Math.max(0,endedAt-tripPausedAt);
@@ -936,6 +1009,9 @@ public class BmsMonitorService extends Service implements LocationListener {
         TripRecorder.Summary summary = recorder.finish(endedAt, distanceMeters,
                 maxSpeedKmh, ascentMeters, energyWh, maxPowerW, averageTemperature,temp1,temp2,movingMs,standingMs);
         if(Double.isFinite(averageTemperature)&&distanceMeters>=1000&&energyWh>0&&energyWh/(distanceMeters/1000)<=200)try{temperatureHistory.put(new org.json.JSONObject().put("temperature",averageTemperature).put("km",distanceMeters/1000).put("wh",energyWh));while(temperatureHistory.length()>100)temperatureHistory.remove(0);prefs.edit().putString("temperature_history",temperatureHistory.toString()).apply();}catch(Exception ignored){}
+        RideExchange.completed(this, address, ScooterProfiles.name(prefs), summary.startedAt,
+                summary.endedAt, summary.distanceMeters, summary.energyWh, summary.maxSpeedKmh,
+                summary.ascentMeters, movingMs, standingMs, maxPowerW);
         recorder = null;
         currentSpeedKmh = 0;
         if (distanceMeters >= 500 && energyWh > 0) {
@@ -984,6 +1060,12 @@ public class BmsMonitorService extends Service implements LocationListener {
     }
 
     @Override public void onLocationChanged(Location location) {
+        if (location != null && LocationManager.GPS_PROVIDER.equals(location.getProvider())) {
+            long at = location.getElapsedRealtimeNanos() / 1000000;
+            double speed = location.hasSpeed() ? location.getSpeed() : Double.NaN;
+            double uncertainty = location.hasSpeedAccuracy() ? location.getSpeedAccuracyMetersPerSecond() : Double.NaN;
+            standstill.observe(at, speed, uncertainty);
+        }
         if (recorder == null || location == null || altitudeWorker.isShutdown()) return;
         Location copy = new Location(location);
         TripRecorder expectedRecorder = recorder;
@@ -1070,7 +1152,8 @@ public class BmsMonitorService extends Service implements LocationListener {
     public void onStatusChanged(String provider, int status, Bundle extras) {}
 
     private void closeGatt() {
-        BmsShareProvider.clear();
+        saveLastSoc(true);
+        LocalBms.clear();
         if(plant!=null)plant.disconnected();
         if(recorder==null)stopLocationTracking();
         handler.removeCallbacks(pollRunnable);
@@ -1168,7 +1251,7 @@ public class BmsMonitorService extends Service implements LocationListener {
         latestStatus = new Intent(status);
         sendBroadcast(status);
         NotificationManager manager = getSystemService(NotificationManager.class);
-        if (manager != null && running && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) manager.notify(11, serviceNotification(notificationLine()));
+        if (manager != null && running && (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) manager.notify(33011, serviceNotification(notificationLine()));
     }
 
     private double consumption() {
@@ -1202,7 +1285,7 @@ public class BmsMonitorService extends Service implements LocationListener {
         Intent open = new Intent(this, RideActivity.class);
         PendingIntent pending = PendingIntent.getActivity(this, 0, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(this, "monitor")
+        return new Notification.Builder(this, "fahr-cockpit-monitor")
                 .setContentTitle("AutarPie · Fahr-Cockpit")
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
@@ -1222,7 +1305,7 @@ public class BmsMonitorService extends Service implements LocationListener {
                 distanceMeters / 1000.0, maxSpeedKmh, energyWh);
         String custom=prefs.getString(started?"routine_start_text":"routine_end_text","");
         if(!custom.isEmpty())text=custom.replace("{scooter}",ScooterProfiles.name(prefs)).replace("{km}",String.format(Locale.GERMANY,"%.2f",distanceMeters/1000)).replace("{wh}",String.format(Locale.GERMANY,"%.1f",energyWh));
-        manager.notify(started ? 21 : 22, new Notification.Builder(this, "ride_events")
+        manager.notify(started ? 33021 : 33022, new Notification.Builder(this, "fahr-cockpit-events")
                 .setSmallIcon(started ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -1235,9 +1318,9 @@ public class BmsMonitorService extends Service implements LocationListener {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager == null) return;
         manager.createNotificationChannel(new NotificationChannel(
-                "monitor", "Hintergrundbetrieb (separat ausblendbar)", NotificationManager.IMPORTANCE_LOW));
+                "fahr-cockpit-monitor", "Hintergrundbetrieb (separat ausblendbar)", NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(
-                "ride_events", "Routine-Signale: Fahrtbeginn und Fahrtende", NotificationManager.IMPORTANCE_DEFAULT));
+                "fahr-cockpit-events", "Routine-Signale: Fahrtbeginn und Fahrtende", NotificationManager.IMPORTANCE_DEFAULT));
     }
 
     @Override public void onDestroy() {
@@ -1246,13 +1329,13 @@ public class BmsMonitorService extends Service implements LocationListener {
         updateAverages(true);
         running = false;liveService=null;
         long cancelled=pendingUnlock.cancel();if(cancelled!=0)recordControlResult(cancelled,false,"Bereitschaft beendet · Einschaltwunsch verworfen");
-        if(plant!=null)plant.close();
         if(wakeLock!=null && wakeLock.isHeld())wakeLock.release();
         weather.close();
         handler.removeCallbacksAndMessages(null);
         stopScan();
         closeGatt();
-        BmsShareProvider.internal(false);
+        LocalBms.internal(false);
+        if (plant != null) plant.close();
         if (recorder != null) finishTrip();
         stopLocationTracking();
         latestStatus = null;

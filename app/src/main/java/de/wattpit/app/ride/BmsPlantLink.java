@@ -10,7 +10,7 @@ import java.util.concurrent.*;
 
 /** Calls official local Watt'n'Pit, which authenticates the existing plant LAN. No routes/GPS. */
 final class BmsPlantLink implements AutoCloseable {
-    private static final Uri URI=Uri.parse("content://de.wattpit.app.roller-link");
+    private final Uri uri;
     private final Context context;
     private final SharedPreferences prefs;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -18,37 +18,50 @@ final class BmsPlantLink implements AutoCloseable {
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
     private final String token;
     private final long epoch;
+    private final boolean fallback;
     private volatile String mac="",message="BMS-Zuständigkeit wird geprüft";
     private volatile boolean ready,available,granted,wanted,released,yielding,stopped,tripEnded=true,busy;
-    private volatile long generation,lastHost,homeSince;
+    private volatile long generation,lastHost,homeSince,candidateAt;
+    private volatile boolean hostSupportsFallback;
     private long nextSequence;
     private static final class Sample {final String mac;final byte[] frame;final long elapsed,sequence;Sample(String m,byte[] f,long at,long seq){mac=m;frame=f.clone();elapsed=at;sequence=seq;}}
     private volatile Sample sample;
-    BmsPlantLink(Context c,Runnable callback){context=c;yield=callback;prefs=c.getSharedPreferences("autarpie-fahr-cockpit",Context.MODE_PRIVATE);
+    BmsPlantLink(Context c,Runnable callback){context=c;uri=Uri.parse("content://"+c.getPackageName()+".roller-link");yield=callback;prefs=c.getSharedPreferences("autarpie-fahr-cockpit",Context.MODE_PRIVATE);
         token=UUID.randomUUID().toString();epoch=prefs.getLong("plant_reader_epoch",0)+1;prefs.edit().putLong("plant_reader_epoch",epoch).commit();
-        wanted=prefs.getBoolean("plant_reader_wanted",false);
+        fallback=prefs.getBoolean("ride_fallback",false);
+        wanted=!fallback && prefs.getBoolean("plant_reader_wanted",false);
     }
     private String readerToken(){return token;}
     void start(){worker.scheduleWithFixedDelay(this::exchange,0,2,TimeUnit.SECONDS);}
     void state(String address,boolean ended,boolean controlBusy){
-        if(!address.equals(mac)){mac=address;sample=null;nextSequence=0;generation++;ready=false;available=granted=released=yielding=false;homeSince=0;}
+        if(!address.equals(mac)){mac=address;sample=null;nextSequence=0;candidateAt=0;hostSupportsFallback=false;generation++;ready=false;available=granted=released=yielding=false;homeSince=0;}
         tripEnded=ended;busy=controlBusy;
     }
-    void sample(String address,byte[] bytes){sample=new Sample(address,bytes,SystemClock.elapsedRealtime(),++nextSequence);if(!available&&!wanted&&!released){wanted=true;prefs.edit().putBoolean("plant_reader_wanted",true).apply();}}
+    void sample(String address,byte[] bytes){sample=new Sample(address,bytes,SystemClock.elapsedRealtime(),++nextSequence);if(!fallback&&!available&&!wanted&&!released){wanted=true;prefs.edit().putBoolean("plant_reader_wanted",true).apply();}}
+    void candidate(String address, long elapsed) {
+        if (address.equalsIgnoreCase(mac)) candidateAt = elapsed;
+    }
     void disconnected(){sample=null;}
     void request(){wanted=true;released=yielding=false;granted=false;generation++;prefs.edit().putBoolean("plant_reader_wanted",true).apply();worker.execute(this::exchange);}
     void cancelTake(){wanted=false;granted=false;generation++;prefs.edit().putBoolean("plant_reader_wanted",false).apply();worker.execute(()->callCancel());}
-    boolean allowed(){if(!ready)return false;if(released||yielding)return !available&&SystemClock.elapsedRealtime()-lastHost>15000;return !available||wanted&&granted;}
+    boolean allowed(){
+        if (!ready || yielding) return false;
+        if (released) return !fallback && !available && SystemClock.elapsedRealtime() - lastHost > 60000;
+        if (fallback) return available && granted;
+        return available ? granted : lastHost == 0 || SystemClock.elapsedRealtime()-lastHost > 60000;
+    }
+    boolean keepConnected(){ return fallback() && allowed(); }
+    boolean fallback(){ return fallback || !wanted && available && tripEnded && !busy; }
     boolean awaiting(){return ready&&available&&!allowed();}
     boolean shouldYield(){return yielding&&!busy&&tripEnded;}
     void closedForReturn(){released=true;yielding=false;disconnected();worker.execute(this::exchange);}
     String message(){return message;}
     @SuppressWarnings("deprecation") private boolean trusted(){
-        PackageManager pm=context.getPackageManager();ProviderInfo provider=pm.resolveContentProvider(URI.getAuthority(),0);if(provider==null)return false;
+        PackageManager pm=context.getPackageManager();ProviderInfo provider=pm.resolveContentProvider(uri.getAuthority(),0);if(provider==null)return false;
         if(!provider.packageName.equals(context.getPackageName()))throw new SecurityException("Unerwartete Anlagen-App");
         return provider.applicationInfo.uid == android.os.Process.myUid();
     }
-    private Bundle call(String action,String address,JSONObject data){Bundle extras=new Bundle();extras.putString("payload",data.toString());return context.getContentResolver().call(URI,action,address,extras);}
+    private Bundle call(String action,String address,JSONObject data){Bundle extras=new Bundle();extras.putString("payload",data.toString());return context.getContentResolver().call(uri,action,address,extras);}
     private void callCancel(){try{if(trusted()&&!mac.isEmpty())call("cancel",mac,new JSONObject().put("token",readerToken()).put("epoch",epoch));}catch(Exception ignored){}}
     private synchronized void exchange(){
         if(stopped||mac.isEmpty())return;long version=generation;String address=mac;
@@ -56,21 +69,34 @@ final class BmsPlantLink implements AutoCloseable {
             if(!trusted()){ready=true;available=false;granted=true;message="Direkte BMS-Verbindung · keine gekoppelte Zentrale";return;}
             long now=SystemClock.elapsedRealtime();Sample captured=sample;long age=captured==null?Long.MAX_VALUE:now-captured.elapsed;
             byte[] packet=captured==null||!captured.mac.equalsIgnoreCase(address)?null:captured.frame;BmsPacket decoded=packet==null?null:BmsPacket.decode(packet);
-            boolean offer=wanted&&!released&&decoded!=null&&age>=0&&age<=3000&&!decoded.dischargeEnabled&&tripEnded&&!busy&&homeSince>0&&now-homeSince>=8000;
-            String action=released?"released":offer?"offer":wanted?"take":"inspect";
-            JSONObject input=new JSONObject().put("token",readerToken()).put("epoch",epoch).put("sequence",captured==null?-1:captured.sequence).put("age",age).put("tripEnded",tripEnded);
+            boolean offer=!fallback&&wanted&&!released&&decoded!=null&&age>=0&&age<=3000&&!decoded.dischargeEnabled&&tripEnded&&!busy&&homeSince>0&&now-homeSince>=8000;
+            boolean assist=fallback || !wanted && tripEnded && !busy && !released;
+            boolean fallbackTake = assist && hostSupportsFallback && (captured != null || candidateAt > 0 && now - candidateAt <= 15000);
+            String action=released?"released":offer?"offer":wanted||fallbackTake?"take":"inspect";
+            JSONObject input=new JSONObject().put("token",readerToken()).put("epoch",epoch).put("sequence",captured==null?-1:captured.sequence).put("age",age).put("tripEnded",tripEnded).put("fallback",assist);
             if(packet!=null&&age>=0&&age<=8000)input.put("frame",Base64.getEncoder().encodeToString(packet));
             Bundle response=call(action,address,input);if(version!=generation||stopped)return;
             ready=true;
             if(response==null||response.getInt("protocol")!=2||!response.getBoolean("available")){available=false;granted=true;homeSince=0;message="Zentrale nicht erreichbar · Fahrhandy verbindet sich direkt";return;}
             JSONObject result=new JSONObject(response.getString("response","{}"));
             if(result.has("available")&&!result.optBoolean("available")){available=false;granted=true;homeSince=0;message="Dieses BMS wird direkt vom Fahrhandy gelesen";return;}
+            hostSupportsFallback=result.optBoolean("supportsFallback");
             available=true;if(now-lastHost>7000||homeSince==0)homeSince=now;lastHost=now;
-            granted=result.optBoolean("granted");message=result.optString("message",response.getString("error","Warte auf BMS-Freigabe der Zentrale"));
+            granted=result.optBoolean("granted") && !result.optBoolean("denied");message=result.optString("message",response.getString("error","Warte auf BMS-Freigabe der Zentrale"));
             if(result.optBoolean("returnRequested")&&!yielding&&!released){yielding=true;main.post(()->{if(!stopped&&version==generation&&shouldYield())yield.run();else yielding=false;});}
-            if(released&&result.optBoolean("hostFresh")){wanted=false;released=false;granted=false;prefs.edit().putBoolean("plant_reader_wanted",false).apply();message="Roller wieder mit Zentrale verbunden";}
+            if (released && (result.optBoolean("hostFresh") || result.optString("phase").equals("host"))){wanted=false;released=false;granted=false;prefs.edit().putBoolean("plant_reader_wanted",false).apply();message="Roller wieder mit Zentrale verbunden";}
         }catch(SecurityException e){ready=true;available=true;granted=false;message="BMS-Übergabe verweigert · App-Signaturen prüfen";}
         catch(Exception e){if(version==generation){ready=true;available=false;granted=true;homeSince=0;message="Zentrale nicht erreichbar · direkte BMS-Verbindung";}}
     }
-    @Override public void close(){stopped=true;generation++;worker.shutdownNow();}
+    @Override public void close(){
+        stopped = true;
+        generation++;
+        String address = mac;
+        if (available && !address.isEmpty()) worker.execute(() -> {
+            try {
+                if (trusted()) call("leave", address, new JSONObject().put("token", readerToken()).put("epoch", epoch));
+            } catch (Exception ignored) { /* The lease also expires on its own. */ }
+        });
+        worker.shutdown();
+    }
 }

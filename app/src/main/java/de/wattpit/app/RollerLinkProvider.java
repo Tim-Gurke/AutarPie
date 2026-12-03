@@ -27,6 +27,15 @@ public final class RollerLinkProvider extends ContentProvider {
     @Override public Bundle call(String method,String mac,Bundle extras){
         authorize();Bundle out=new Bundle();out.putInt("protocol",2);
         if(MigrationBackup.pending(getContext())){out.putBoolean("available",false);out.putString("error","AutarPie übernimmt gerade die gesicherten Daten.");return out;}
+        if ("parked".equals(method)) {
+            if (extras == null || extras.getString("payload", "").length() > 1000) return out;
+            try {
+                JSONObject report = new JSONObject(extras.getString("payload", "{}"));
+                out.putBoolean("accepted", RideExchange.parked(getContext(), mac,
+                        report.getInt("soc"), report.getLong("at"), "ScootPit"));
+            } catch (JSONException ignored) {}
+            return out;
+        }
         try{
             LanSync lan=LanSync.get(getContext());if(!lan.viewer()){out.putBoolean("available",false);return out;}
             if(extras==null||extras.getString("payload","").length()>5000)throw new IllegalArgumentException();

@@ -10,6 +10,8 @@ public final class AutostartReceiver extends BroadcastReceiver {
         if(!Intent.ACTION_BOOT_COMPLETED.equals(action)&&!Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)&&!Intent.ACTION_USER_UNLOCKED.equals(action))return;
         android.os.UserManager users=context.getSystemService(android.os.UserManager.class);if(users!=null&&!users.isUserUnlocked())return;
         BackupScheduler.reconcile(context);
+        RideExchange.schedule(context);
+        de.wattpit.app.ride.BmsMonitorService.restoreReadiness(context);
         android.content.SharedPreferences prefs=context.getSharedPreferences("wattpit",0);String role=AppRole.infer(context);
         if(!StartupPolicy.restoreNetwork(prefs.getBoolean("autostart",true),role,true))return;
         try{

@@ -6,6 +6,16 @@ Die Dokumentation bleibt vollständig erhalten, auch wenn ältere GitHub-Release
 
 Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://github.com/Tim-Gurke/AutarPie). Download- und Dokumentationslinks sind auf die neue Adresse umgestellt. Diese Änderung betrifft die Projektdokumentation; die veröffentlichte APK bleibt Version 3.0.0.
 
+## Vorbereitete Testfassung
+
+### 3.3.0 · Fahr-Cockpit und BMS-Aushilfe
+
+ScootPit-Fahransicht, Rollerprofile und Fahrtenbuch sind in AutarPie eingebunden.
+Die Startbildschirm-Verknüpfung öffnet das Cockpit direkt. Fahrt und Ladestand
+können nachträglich im Anlagenverbund synchronisiert werden. Die Zentrale
+kann Anzeigehandys zum Lesen des Roller-BMS zulassen. Das App-Symbol ergänzt
+Tropfen, Blitz und Flamme um eine Straße. [Einrichtung und Tests](docs/fahr-cockpit.md).
+
 ## Aktuelles Update
 
 ### 3.2.5 · Gespeicherte Wetterrückschau im Anlagenverbund

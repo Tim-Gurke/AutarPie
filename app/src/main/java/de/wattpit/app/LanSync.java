@@ -393,6 +393,16 @@ final class LanSync {
     JSONObject queryInput(String method,JSONArray args)throws Exception{
         if(!viewer())throw new IllegalStateException();JSONObject active=config;JSONObject result=rpc(active,method,args);if(active!=config)throw new IOException("Anlage wurde gewechselt.");return result;
     }
+    RollerReaders rollerReaders() { return new RollerReaders(context, config.optString("id")); }
+    String plantId() { return config.optString("id"); }
+    String rideGroup() { return viewer() ? config.optString("id") : ""; }
+    JSONObject sendRide(String group, JSONObject data) throws Exception {
+        JSONObject active = config;
+        if (!viewer() || !group.equals(active.optString("id"))) throw new IOException("Anlage wurde gewechselt.");
+        JSONObject ack = rpc(active, "rideExchange", new JSONArray().put(data));
+        if (config != active) throw new IOException("Anlage wurde gewechselt.");
+        return ack;
+    }
     JSONObject rollerLink(String action,JSONObject data)throws Exception{
         if(!viewer())return new JSONObject().put("available",false);
         synchronized(this){
@@ -533,8 +543,19 @@ final class LanSync {
             JSONObject request=new JSONObject(LanWire.read(open.getInputStream(),key,LanWire.MAX_REQUEST));String nonce=request.getString("nonce");
             if(!host()||!active.getString("id").equals(request.optString("group"))||!nonce.matches("[A-Za-z0-9_-]{24}")||Math.abs(System.currentTimeMillis()-request.optLong("at"))>120000)return;
             synchronized(requests){if(requests.containsKey(nonce))return;requests.put(nonce,true);if(requests.size()>512)requests.remove(requests.keySet().iterator().next());}
+            String peer = request.optString("peer");
+            String readerName = request.optString("name");
+            RollerReaders readers = new RollerReaders(context, active.optString("id"));
+            readers.seen(peer, readerName);
             JSONObject response=new JSONObject().put("nonce",nonce);try{
-                if(request.optString("method").equals("rollerLink")){synchronized(this){if(active!=config||!host())return;response.put("data",RollerHandover.get(context).handle(request.optString("peer"),request.getJSONArray("args").getString(0),request.getJSONArray("args").getJSONObject(1)));}}
+                if(request.optString("method").equals("rollerLink")){synchronized(this){if(active!=config||!host())return;response.put("data",RollerHandover.get(context).handle(peer, readerName, readers, request.getJSONArray("args").getString(0), request.getJSONArray("args").getJSONObject(1)));}}
+                else if(request.optString("method").equals("rideExchange")) {
+                    synchronized (this) {
+                        if (active != config || !host()) return;
+                        response.put("data", RideExchange.receive(context, active.getString("id"),
+                            request.optString("peer"), request.getJSONArray("args").getJSONObject(0)));
+                    }
+                }
                 else if(request.optString("method").equals("viewerLocation")){synchronized(this){if(active!=config||!host())return;response.put("data",receiveViewerLocation(request));}}
                 else if(request.optString("method").equals("rollerSession")||request.optString("method").equals("control")||request.optString("method").equals("bundle")||request.optString("method").startsWith("weather")){synchronized(this){if(active!=config||!host())return;response.put("data",read(request.getString("method"),request.getJSONArray("args")));}}
                 else response.put("data",read(request.getString("method"),request.getJSONArray("args")));

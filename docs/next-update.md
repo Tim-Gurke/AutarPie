@@ -1,5 +1,18 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 03.12.2026 · AutarPie 3.3.0 in Vorbereitung
+
+Tim hat das Rollerpaket und die übrigen Punkte als gemeinsames Update für die
+erste Test-APK beauftragt. Der Quellstand ergänzt das integrierte Fahr-Cockpit,
+Startbildschirm-Verknüpfung, Logo, Profil- und Fahrtenbuchimport, BMS-Sperre im
+bestätigten Stillstand, gespeicherte Fahrten- und Ladestandübergabe sowie die
+freigabegesteuerte BMS-Aushilfe. Die 608PD- und Rollerjournal-Ansichten verwenden
+stabilere Abrufgrenzen. Die Ladebegrenzung fragt weiterhin gezielt das
+Tageslichtfenster des geöffneten historischen Tages ab. Das separate
+ScootPit-Zulieferupdate wird auf eigenem Branch vorbereitet. Der bestehende
+öffentliche Release bleibt 3.2.5. Bluetooth, GPS und WLAN sind noch auf den
+Geräten zu prüfen. [Einrichtung, Umfang und Prüffälle](fahr-cockpit.md).
+
 ## Roller-Ladestand nach dem Abstellen übernehmen
 
 **Bestätigte Anforderung vom 02.12.2026.** Tim stellt den Roller in einem

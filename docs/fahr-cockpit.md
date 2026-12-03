@@ -10,3 +10,51 @@ Import und Kachelbearbeitung behalten das bisherige Format.
 3. Unter **Speicherorte** den Ordner der ScootPit-Einstellungen wählen und
    bewusst laden. Die gleiche Datei und der Fahrtenordner lassen sich auch
    in der bestehenden ScootPit-App auswählen und exportieren.
+
+## Erste Testfassung 3.3.0-test.1
+
+- **Fahrbetrieb** auf dem Fahrhandy starten. Verbrauch, Strecke, Fahrzeit und
+  die Berechnung je Streckenfenster verwenden die ScootPit-Fahrlogik.
+- **Aushilfe** in den Cockpit-Einstellungen auf den gewünschten Anzeigehandys
+  einschalten. Auf der Zentrale im Bereich **Roller und Fahr-Cockpit** die
+  angemeldeten Anzeigehandys freigeben. Die Zentrale liest bevorzugt. Nach
+  einer Empfangslücke kann ein berechtigtes Gerät mit sichtbarem BMS übernehmen.
+- Die Bereitschaft arbeitet mit einer Android-Benachrichtigung auch bei
+  ausgeschaltetem Display. Die Wiederaufnahme nach einem Neustart ist eine
+  eigene Einstellung. Für den Fahrbetrieb muss der Hintergrundstandort
+  auf Android 10 oder neuer erlaubt sein.
+- Nach **Fahrt beenden** erscheint **BMS sperren**. Vor dem Abschalten prüft
+  die App aktuelle Bluetooth-Werte, geringe Last und einen frischen gemessenen
+  Stillstand. Ein bereits bestätigtes Niedriglastfenster zählt weiter. Als
+  erfolgreich gilt nur die Kombination aus BMS-Antwort und erneutem Auslesen.
+- Das S20 legt den letzten BMS-Ladestand und die Fahrtzusammenfassung lokal ab.
+  Nach WLAN-Rückkehr quittiert das G5 den Empfang. Die Strecke bleibt im
+  Fahrtenbuch des Fahrhandys. Die Übersicht zeigt die jüngsten Zusammenfassungen,
+  ohne Fahrenergie als Wohnwagenladung zu verbuchen.
+- Die ältere Verbindung aus ScootPit BMS verwendet den geprüften lokalen
+  Anbieter von AutarPie. Sie braucht auch die passende Änderung in der
+  eigenständigen App mit deren bestehender Signatur. Diese Änderung befindet
+  sich auf einem separaten Vorbereitungsbranch.
+
+Die parallel installierbare Test-APK trägt den Namen **AutarPie Test** und
+hat eigenen App-Speicher. Für Verbundtests muss auch die Test-Zentrale laufen.
+Die bestehende Zentrale weiter für den Alltagsbetrieb verwenden. Die
+Originalsignatur und das Paket `de.wattpit.app` sind für ein späteres Update
+über die laufende Installation erforderlich.
+
+## Prüfungen für den Anlagenverbund
+
+- Shortcut aus beendeter App und ohne Zentrale öffnen. Einen vorhandenen
+  Profil- und Kachelexport sowie einen Fahrtenordner einlesen.
+- BMS am G5 lesen, Empfang abschirmen, Aushilfe übernehmen lassen. Ein
+  gesperrtes Anzeigehandy darf keinen Verbund-Leseauftrag erhalten. Bei
+  erneuter Funklücke zunächst Verbindung wiederherstellen lassen.
+- Fahrt und Ladestand abseits des G5 speichern, S20 neu starten, WLAN wieder
+  verbinden und denselben Datensatz erneut zustellen. Alter und Herkunft des
+  Ladestands vergleichen. Am G5 nur eine Fahrtzusammenfassung erwarten.
+- Fahrtende bei bestätigtem Stand und niedriger Last sowie bei Bewegung,
+  Funklücke und ausbleibender BMS-Bestätigung prüfen.
+- Wetterdetail gezielt öffnen. Die Phasenabfrage verwendet das Tageslichtfenster
+  des ausgewählten Tages. Der lokale Cache zeigt den gespeicherten Stand zuerst.
+  Die Journal-Zeitfenster für 608PD und laufende Rollerladung werden gerundet,
+  damit Neuzeichnen und zeitnahes Wiederöffnen dieselben Abfragen wiederverwenden.

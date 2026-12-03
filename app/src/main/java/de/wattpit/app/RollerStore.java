@@ -118,8 +118,17 @@ final class RollerStore {
         plantPrefs.edit().putString("rollerChargeWindows",out.toString()).apply();
     }catch(JSONException ignored){}}
     private void archiveSession(){try{if(session.started<=0)return;JSONArray rows=new JSONArray(prefs.getString("journal","[]")),out=new JSONArray();for(int i=Math.max(0,rows.length()-199);i<rows.length();i++)out.put(rows.getJSONObject(i));out.put(sessionJson().put("profile",new JSONObject(profile.toString())));prefs.edit().putString("journal",out.toString()).apply();}catch(JSONException ignored){}}
+    synchronized void acceptParked(JSONObject report) throws JSONException {
+        if (!mac().equals(report.getString("mac")) || report.getLong("at") <= lastKnown.optLong("at")) return;
+        JSONObject reading = new JSONObject().put("at", report.getLong("at"))
+                .put("soc", report.getInt("soc")).put("source", report.getString("source"));
+        if (!prefs.edit().putString("lastReading", reading.toString()).commit()) {
+            throw new IllegalStateException("Ladestand konnte nicht gespeichert werden.");
+        }
+        lastKnown = reading;
+    }
     private void rememberReading(boolean force){try{
-        if(live.optLong("at")<=0)return;lastKnown=new JSONObject(live.toString());
+        if(live.optLong("at")<=0 || live.optLong("at")<lastKnown.optLong("at"))return;lastKnown=new JSONObject(live.toString());
         if(cellsAt>0&&Math.abs(cellsAt-live.optLong("at"))<=30000){JSONArray values=new JSONArray();for(double v:cells)values.put(v);lastKnown.put("cells",values).put("cellsAt",cellsAt);}
         long now=System.currentTimeMillis();if(force||now-lastReadingSaved>=60000){prefs.edit().putString("lastReading",lastKnown.toString()).apply();lastReadingSaved=now;}
     }catch(JSONException ignored){}}

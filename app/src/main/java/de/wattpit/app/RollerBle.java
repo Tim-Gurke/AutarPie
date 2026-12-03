@@ -7,6 +7,7 @@ import android.content.Context;
 import java.util.*;
 import de.wattpit.app.core.BmsPacket;
 import de.wattpit.app.core.SharedBmsData;
+import de.wattpit.app.ride.LocalBms;
 
 /** JBD/Overkill basic-info reads only. No MOS, configuration or firmware writes. */
 @SuppressLint("MissingPermission")
@@ -33,18 +34,39 @@ final class RollerBle {
     private int failures;
     RollerBle(Context c){context=c;store=RollerStore.get(c);scoot=new ScootLink(c);handover=RollerHandover.get(c);reconnectVersion=handover.reconnectRevision();}
     void start(){if(running)return;running=true;handler.post(tick);}
-    void stop(){running=false;handler.removeCallbacksAndMessages(null);store.pause();close();scoot.release();handover.hostClosed();store.status("Aufzeichnung pausiert");}
+    void stop(){running=false;handler.removeCallbacksAndMessages(null);store.pause();close();scoot.release();LocalBms.plantReleased();handover.hostClosed();store.status("Aufzeichnung pausiert");}
     private void close(){BluetoothGatt previous=gatt;gatt=null;ready=busy=false;write=null;pending=new byte[0];lastPacket=0;store.disconnected();if(previous!=null){try{previous.disconnect();previous.close();}catch(SecurityException ignored){}}}
     private final Runnable tick=new Runnable(){public void run(){
         if(!running)return;
         try{
-            String mac=store.mac();if(!mac.equals(address)){close();scoot.release();lastSharedAt=0;shared=false;address=mac;}
+            String mac=store.mac();if(!mac.equals(address)){close();scoot.release();LocalBms.plantReleased();lastSharedAt=0;shared=false;address=mac;}
             long now=SystemClock.elapsedRealtime();
             if(reconnectVersion!=handover.reconnectRevision()){reconnectVersion=handover.reconnectRevision();close();scoot.release();retryAt=0;failures=0;}
             if(!mac.isEmpty()){
                 if(handover.remoteOwns()){
-                    if(gatt!=null)close();scoot.release();handover.hostClosed();
+                    if(gatt!=null)close();scoot.release();LocalBms.plantReleased();handover.hostClosed();
                     store.status(handover.snapshot().optString("status"));handler.postDelayed(this,2000);return;
+                }
+                if (LocalBms.owns(mac)) {
+                    if (!shared) { close(); lastSharedAt = 0; shared = true; }
+                    scoot.release();
+                    LocalBms.plantReleased();
+                    Bundle reading = LocalBms.plantReading(mac);
+                    BmsPacket packet = SharedBmsData.validate(mac, reading.getString("mac"),
+                            reading.getByteArray("frame"), reading.getLong("at"), reading.getLong("elapsed"),
+                            System.currentTimeMillis(), SystemClock.elapsedRealtime());
+                    if (packet != null && reading.getLong("at") > lastSharedAt) {
+                        lastSharedAt = reading.getLong("at");
+                        store.accept(packet, lastSharedAt, "Fahr-Cockpit · lokal");
+                    }
+                    store.status(packet == null ? "Fahr-Cockpit übernimmt · warte auf BMS-Daten" : "BMS über das lokale Fahr-Cockpit");
+                    handler.postDelayed(this, 2000);
+                    return;
+                }
+                if (!LocalBms.plantMayConnect(mac)) {
+                    if (gatt != null) close();
+                    handler.postDelayed(this, 2000);
+                    return;
                 }
                 ScootLink.State remote=scoot.read(mac);
                 if(remote.failed){if(gatt!=null)close();scoot.release();store.disconnected();store.status("Lokale ScootPit-Verbindung unterbrochen · warte auf Freigabe");handler.postDelayed(this,2000);return;}

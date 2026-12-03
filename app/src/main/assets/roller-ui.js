@@ -23,10 +23,28 @@
       this.state=C.readingState(this.state);
       const shown=C.displayState(this.state);
       const s=this.state,p={...C.defaults,...s.profile},l=(s.fresh?s.live:s.lastKnown)||{},r=C.plan(p,s.fresh?l:{}),session=s.session||{};
-      if(s.calculationsOnDisplay&&session.started&&this.a.read&&this.a.native?.rollerEnergy){try{const summary=JSON.parse(this.a.read('rollerEnergy',[session.started,session.active?Date.now():session.ended],'roller-session'));if(!summary.error&&typeof summary.batteryWh==='number')Object.assign(session,summary);if(s.fresh&&typeof l.power==='number')s.estimatedInputWatts=C.input(Math.max(0,l.power),p);}catch(_){}}
+      if(s.calculationsOnDisplay&&session.started&&this.a.read&&this.a.native?.rollerEnergy){try{const end=session.active?Math.max(session.started+1,Math.floor(Date.now()/15000)*15000):session.ended;const summary=JSON.parse(this.a.read('rollerEnergy',[session.started,end],'roller-session'));if(!summary.error&&typeof summary.batteryWh==='number')Object.assign(session,summary);if(s.fresh&&typeof l.power==='number')s.estimatedInputWatts=C.input(Math.max(0,l.power),p);}catch(_){}}
 
       const configured=!!p.mac||!!session.started,viewer=!!this.a.native?.isLanViewer?.();
       $('rollerPanel').hidden=this.a.isDemo()||!configured;$('rollerWelcome').hidden=configured&&!this.a.isDemo();$('rollerViewerNote').hidden=!viewer;$('rollerSetup').disabled=false;
+      const rideList = $('rollerRideSummary');
+      if (rideList) {
+        const rides = !this.a.isDemo() && Array.isArray(s.rideSummary) ? s.rideSummary : [];
+        const renderKey = JSON.stringify(rides);
+        rideList.hidden = rides.length === 0;
+        if (rideList.dataset.renderKey !== renderKey) {
+          rideList.dataset.renderKey = renderKey;
+          const items = rides.map(ride => {
+            const item = document.createElement('li');
+            const number = value => new Intl.NumberFormat('de-DE', {maximumFractionDigits: 1}).format(value);
+            const km = ride.distance / 1000;
+            const efficiency = km > 0 ? ` · ${number(ride.energy / km)} Wh/km` : '';
+            item.textContent = `${new Date(ride.end).toLocaleString('de-DE')} · ${ride.profile} · ${number(km)} km · ${number(ride.energy)} Wh${efficiency}`;
+            return item;
+          });
+          rideList.querySelector('ul').replaceChildren(...items);
+        }
+      }
       $('rollerActionStatus').hidden=!this.feedback;$('rollerActionStatus').textContent=this.feedback||'';
       $('rollerName').textContent=p.name;const h=s.handover||{};if($('rollerOwner'))$('rollerOwner').textContent=h.owner?`${h.owner} · ${h.fresh?(h.dischargeEnabled?'BMS-Fahrfreigabe an':'BMS-Fahrfreigabe gesperrt'):'Sperrzustand noch nicht aktuell bestätigt'}${h.at?' · '+new Date(h.at).toLocaleTimeString('de-DE'):''}`:'';
       $('rollerState').textContent=this.a.isDemo()?'Demo · Rollerwerte werden nicht angezeigt':(session.active?(session.automatic?'Automatisch erkannt · Sondernutzung läuft · ':'Sondernutzung · Rollerladung läuft · '):'')+(shown.fresh?'BMS-Werte':l.at?'Letzter Datenstand · '+new Date(l.at).toLocaleString('de-DE')+' · Roller nicht erreichbar':s.status||'BMS nicht erreichbar');
