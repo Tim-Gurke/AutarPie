@@ -1,5 +1,20 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 03.12.2026 · AutarPie 3.3.1 veröffentlicht
+
+Das Akutupdate priorisiert bestätigte Schaltwünsche des Fahrhandys vor der
+BMS-Aushilfe und großen Archivabrufen. Die Zentrale meldet sich nach einem
+Netzwechsel erneut an. Die Anzeigen können den Datenabruf nach einem Ausfall
+über ihre vorhandene Kopplung fortsetzen.
+
+[Freigabelauf 47194205816](https://github.com/Tim-Gurke/AutarPie/actions/runs/47194205816)
+für `5737e10f4587f2094f45ceddd116caa590941ada` bestanden. Im Test erreichte
+das Fahrhandy die Zentrale trotz belegter Archivarbeiter. Nach unterbrochener
+Verbindung waren Solarertrag, Geräteverbrauch und Akkubilanz erneut abrufbar.
+Die öffentliche APK wurde bytegenau geprüft. Paketkennung und Originalsignatur
+stimmen. Die beiden Abläufe stehen an Tims Geräten noch zur Praxisprüfung aus.
+[Release und APK](https://github.com/Tim-Gurke/AutarPie/releases/tag/v3.3.1).
+
 ## 03.12.2026 · AutarPie 3.3.0 veröffentlicht
 
 Das gemeinsame Update enthält das integrierte Fahr-Cockpit,
@@ -30,7 +45,7 @@ heruntergeladene APK wurde mit der geprüften Datei verglichen. Paketkennung,
 Version, Prüfsumme und Originalsignatur stimmen überein.
 [Release und APK](https://github.com/Tim-Gurke/AutarPie/releases/tag/v3.3.0).
 
-## Offener Praxisfehler in 3.3.0 · Roller lässt sich am Container nicht entsperren
+## Praxismeldung aus 3.3.0 · Roller lässt sich am Container nicht entsperren
 
 Am 03.12.2026 auf dem S20 beobachtet. Direkt am abgestellten Roller meldet
 das Fahr-Cockpit „Roller-Verbindung wird übernommen“. Nach 20 Sekunden
@@ -45,7 +60,7 @@ Zentrale kann außerdem eine bestehende Reservierung der Aushilfe die
 Übernahme des Fahrhandys zurückweisen, bis sie endet. Die generische Meldung
 zum Ablauf unterscheidet diese Fälle nicht.
 
-Im Vorbereitungsbranch erhält der bestätigte Schaltwunsch vom Fahrhandy
+Ab 3.3.1 erhält der bestätigte Schaltwunsch vom Fahrhandy
 Vorrang. Das G5 gibt seine Verbindung frei. Eine aktive Aushilfe bestätigt
 zuerst, dass sie Bluetooth geschlossen hat. Nur ein kompatibles Hilfsgerät
 verwendet die kürzere Reservierung und verliert lokal frühzeitig seine
@@ -63,7 +78,7 @@ Die Anzeigehandys zeigten beim Praxistest direkte Victron-Livewerte, aber
 keinen vollständigen Solarertrag, Geräteverbrauch und keine vollständige
 Akkubilanz. Der Anlagenverbund meldete „Hauptgerät nicht erreichbar“.
 Die Ursache des Verbindungsverlusts auf den Geräten ist noch offen.
-Der vorbereitete Quellstand bearbeitet große Archivanfragen auf separaten
+3.3.1 bearbeitet große Archivanfragen auf separaten
 Verbindungen, damit Fahranfragen auch bei belegten Archivarbeitern ankommen.
 Das G5 meldet nach WLAN-Wechsel oder fehlgeschlagener Anmeldung seine
 Netzwerkadresse erneut. Die Anzeigen können auch bei fehlgeschlagenem
