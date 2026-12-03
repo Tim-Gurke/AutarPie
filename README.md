@@ -1,10 +1,10 @@
-# AutarPie 3.3.0
+# AutarPie 3.3.1
 
 ![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.3.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.0/AutarPie-v3.3.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.3.1 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.1/AutarPie-v3.3.1.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.1.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -13,6 +13,10 @@ die optionale Startbildschirm-Verknüpfung. Es zeichnet Fahrten auf, kann
 ScootPit-Profile und Fahrten importieren und übergibt die Fahrtzusammenfassung
 und den letzten BMS-Ladestand an die Zentrale. Das neue AutarPie-Logo führt aus
 dem Fahr-Cockpit zurück. [Einrichtung und Wechsel von ScootPit](docs/fahr-cockpit.md).
+
+Bestätigte Schaltwünsche des Fahrhandys bekommen Vorrang vor BMS-Aushilfen
+und Archivabrufen. Nach einem WLAN-Wechsel findet der Anlagenverbund die
+gekoppelte Zentrale erneut, sobald sie im Netz erreichbar ist.
 
 Gas, Wasser, Wetter und Solar rechnen am bestätigten Stellplatz weiter, bis
 du einen anderen Ort speicherst. GPS-Aussetzer führen zu keiner laufenden Ortsfrage.
@@ -33,6 +37,8 @@ Tagesauswertungen aus den letzten 35 Tagen im Hintergrund.
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
 ## Ansichten
+
+<img src="docs/images/autarpie-3.3.1-central.svg" alt="AutarPie 3.3.1 als Zentrale" width="310">
 
 | E-Scooter bei dunkler Darstellung | E-Scooter bei heller Darstellung |
 | --- | --- |
