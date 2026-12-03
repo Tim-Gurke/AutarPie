@@ -8,6 +8,13 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### 3.3.1 · Vorrang beim Roller-Schalten und Wiederverbindung
+
+Das Fahrhandy erhält für bestätigte Schaltwünsche Vorrang vor BMS-Lesern und
+Archivabrufen. Bei einem Netzwerkausfall versucht es die Verbindung zum BMS
+direkt. Zentrale und Anzeigen suchen nach einem WLAN-Wechsel erneut nach der
+bestehenden Verbindung. [Änderungen und Updateweg](docs/changes-3.3.1.md).
+
 ### 3.3.0 · Fahr-Cockpit und BMS-Aushilfe
 
 ScootPit-Fahransicht, Rollerprofile und Fahrtenbuch sind in AutarPie eingebunden.
