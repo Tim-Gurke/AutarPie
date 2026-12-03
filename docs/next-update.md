@@ -1,9 +1,8 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 03.12.2026 · AutarPie 3.3.0
+## 03.12.2026 · AutarPie 3.3.0 veröffentlicht
 
-Tim hat das Rollerpaket und die übrigen Punkte als gemeinsames Update für die
-erste Test-APK beauftragt. Der Quellstand ergänzt das integrierte Fahr-Cockpit,
+Das gemeinsame Update enthält das integrierte Fahr-Cockpit,
 Startbildschirm-Verknüpfung, Logo, Profil- und Fahrtenbuchimport, BMS-Sperre im
 bestätigten Stillstand, gespeicherte Fahrten- und Ladestandübergabe sowie die
 freigabegesteuerte BMS-Aushilfe. Die 608PD- und Rollerjournal-Ansichten verwenden
@@ -24,6 +23,12 @@ der Bestandsinstallation. ScootPit bleibt auf dem S20 als Rückweg installiert,
 bis BMS-Empfang und Fahrtaufzeichnung bei gesperrtem Display in AutarPie
 praktisch bestätigt sind. Nur die jeweils getestete Fahrbereitschaft aktivieren.
 [Ablauf für den Wechsel](fahr-cockpit.md#wechsel-von-scootpit-zum-integrierten-fahr-cockpit).
+
+Der [Freigabelauf 47048332170](https://github.com/Tim-Gurke/AutarPie/actions/runs/47048332170)
+für `f06637228d3b5d43b33550a9d0929d296c43c73d` ist bestanden. Die öffentlich
+heruntergeladene APK wurde mit der geprüften Datei verglichen. Paketkennung,
+Version, Prüfsumme und Originalsignatur stimmen überein.
+[Release und APK](https://github.com/Tim-Gurke/AutarPie/releases/tag/v3.3.0).
 
 ## Roller-Ladestand nach dem Abstellen übernehmen
 
