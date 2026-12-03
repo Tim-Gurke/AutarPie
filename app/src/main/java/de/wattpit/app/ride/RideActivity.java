@@ -530,25 +530,32 @@ public class RideActivity extends Activity {
     }
     private void renderDischarge(Intent intent){
         renderDischargeResult(intent);
-        boolean waiting=intent.getBooleanExtra("unlock_waiting",false)&&pendingDischargeRequestId!=0;
+        boolean waiting=intent.getBooleanExtra("discharge_waiting",false)&&pendingDischargeRequestId!=0;
+        String link=intent.getStringExtra("plant_message");
+        String waitingMessage=(link==null||link.isEmpty()?"Fahrhandy übernimmt das BMS":link)+". Der bestätigte Schaltwunsch gilt höchstens 20 Sekunden.";
         if(waiting&&(unlockWaitingDialog==null||!unlockWaitingDialog.isShowing())&&!isFinishing()){
             unlockWaitingDialog=new AlertDialog.Builder(this).setTitle("Roller-Verbindung wird übernommen")
-                .setMessage("ScootPit fordert das BMS an. Dein Einschaltwunsch verfällt nach spätestens 20 Sekunden.")
+                .setMessage(waitingMessage)
                 .setCancelable(false).setNegativeButton("Abbrechen",(d,w)->startService(new Intent(this,BmsMonitorService.class).setAction(BmsMonitorService.ACTION_CANCEL_CONTROL))).show();
-        }else if(!waiting&&unlockWaitingDialog!=null){unlockWaitingDialog.dismiss();unlockWaitingDialog=null;}
+        }else if(waiting&&unlockWaitingDialog!=null){unlockWaitingDialog.setMessage(waitingMessage);}
+        else if(!waiting&&unlockWaitingDialog!=null){unlockWaitingDialog.dismiss();unlockWaitingDialog=null;}
         if(dischargeSwitch==null)return;
-        long at=intent.getLongExtra("bms_at",0);
-        boolean fresh=BmsMonitorService.running && intent.getBooleanExtra("bms_connected",false) && at>0 && System.currentTimeMillis()-at<4000;
-        boolean pending=intent.getBooleanExtra("control_pending",false)||intent.getBooleanExtra("unlock_waiting",false),on=intent.getBooleanExtra("discharge_enabled",false);
+        boolean fresh=freshDischargeStatus(intent);
+        boolean pending=intent.getBooleanExtra("control_pending",false)||intent.getBooleanExtra("discharge_waiting",false),on=intent.getBooleanExtra("discharge_enabled",false);
         int tint=!fresh || pending?muted():on?GREEN:RED;
         updatingDischarge=true;dischargeSwitch.setChecked(fresh && on);updatingDischarge=false;
         dischargeSwitch.setTextColor(tint);dischargeSwitch.setThumbTintList(android.content.res.ColorStateList.valueOf(tint));
         dischargeSwitch.setTrackTintList(android.content.res.ColorStateList.valueOf(tint));
         dischargeSwitch.setEnabled(BmsMonitorService.running && !pending);
         String reason=intent.getStringExtra("control_block_reason");
-        String note=pending?"Schaltvorgang läuft · BMS-Bestätigung wird geprüft":!fresh?"Zum Einschalten tippen · BMS-Verbindung wird automatisch angefordert":reason!=null&&!reason.isEmpty()?reason:on?"Lastausgang ein · zum Sperren tippen":"Lastausgang aus · zum Einschalten tippen";
-        String link=intent.getStringExtra("plant_message");if(link!=null&&!link.isEmpty())note+="\n"+link;
+        String note=pending?"Schaltvorgang läuft · BMS-Bestätigung wird geprüft":!fresh?"Zum Sperren oder Freigeben tippen":reason!=null&&!reason.isEmpty()?reason:on?"Lastausgang ein · zum Sperren tippen":"Lastausgang aus · zum Einschalten tippen";
+        if(link!=null&&!link.isEmpty())note+="\n"+link;
         dischargeNote.setText(note);
+    }
+    private boolean freshDischargeStatus(Intent status){
+        if(status==null||!BmsMonitorService.running||!status.getBooleanExtra("bms_connected",false))return false;
+        long at=status.getLongExtra("bms_at",0),age=System.currentTimeMillis()-at;
+        return at>0&&age>=0&&age<4000;
     }
     private void renderDischargeResult(Intent intent){
         long resultId=intent.getLongExtra("control_result_id",0);
@@ -612,6 +619,15 @@ public class RideActivity extends Activity {
     }
     private void requestDischarge(boolean on){
         if(!BmsMonitorService.running)return;
+        if(!freshDischargeStatus(lastStatus)){
+            new AlertDialog.Builder(this).setTitle("Roller-BMS schalten")
+                .setItems(new String[]{"Lastausgang freigeben","BMS sperren"},(d,which)->confirmDischarge(which==0))
+                .setNegativeButton("Zurück",null).show();
+            return;
+        }
+        confirmDischarge(on);
+    }
+    private void confirmDischarge(boolean on){
         dischargeConfirmDialog=new AlertDialog.Builder(this).setTitle(on?"Lastausgang einschalten?":"Wegfahrsperre einschalten?")
             .setMessage(on?"Der BMS-Lastausgang wird freigegeben. Nur am stehenden Roller schalten.":"Nur im Stand: Fahrt pausieren oder beenden und Roller ausschalten. Die App benötigt mindestens 5 Sekunden geringe Stromaufnahme (unter 0,15 A). Die Sperre blockiert die Akkuentladung. Die App prüft die BMS-Bestätigung und den tatsächlichen Zustand.")
             .setPositiveButton(on?"Freigeben":"Sperren",(d,w)->submitDischarge(on))

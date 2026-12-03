@@ -51,7 +51,9 @@ final class LanSync {
     private ServerSocket server;
     private ExecutorService acceptor;
     private ThreadPoolExecutor connections;
+    private ThreadPoolExecutor analysisConnections;
     private NsdManager.RegistrationListener registration;
+    private Set<String> registrationAddresses=Collections.emptySet();
     private NsdManager.DiscoveryListener discovery;
     private final AtomicBoolean resolving=new AtomicBoolean();
     private long discoveryAttemptElapsed;
@@ -391,7 +393,9 @@ final class LanSync {
     void rebuildLearningHistory()throws Exception{analysis().rebuildHistory();}
     boolean exportAnalysisDiagnostics(java.io.OutputStream output)throws Exception{Object owner=identity();boolean complete=analysis().exportDiagnostics(output);if(owner!=identity())throw new IOException("Anlage wurde gewechselt. Bitte Diagnose erneut exportieren.");return complete;}
     JSONObject queryInput(String method,JSONArray args)throws Exception{
-        if(!viewer())throw new IllegalStateException();JSONObject active=config;JSONObject result=rpc(active,method,args);if(active!=config)throw new IOException("Anlage wurde gewechselt.");return result;
+        if(!viewer())throw new IllegalStateException();JSONObject active=config;JSONObject result;
+        try{result=rpc(active,method,args);}catch(IOException failure){if(active==config)recoverDiscovery();throw failure;}
+        if(active!=config)throw new IOException("Anlage wurde gewechselt.");return result;
     }
     RollerReaders rollerReaders() { return new RollerReaders(context, config.optString("id")); }
     String plantId() { return config.optString("id"); }
@@ -489,14 +493,15 @@ final class LanSync {
     synchronized void startHost()throws Exception{
         if(!host()||hosting)return;
         connections=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(6));
+        analysisConnections=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(6));
         server=new ServerSocket();server.setReuseAddress(true);try{server.bind(new InetSocketAddress(28760));}catch(IOException used){server.bind(new InetSocketAddress(0));}
         server.setSoTimeout(2000);hosting=true;planning=new SolarPlanning(context,repository,result->{});planning.displayActive(false);planning.captureNative();
         final ServerSocket currentServer=server;
         acceptor=Executors.newSingleThreadExecutor();acceptor.execute(()->{while(hosting&&server==currentServer){try{
             Socket socket=currentServer.accept();if(!LanWire.localAddress(socket.getInetAddress().getHostAddress())){socket.close();continue;}
-            try{connections.execute(()->serve(socket));}catch(RejectedExecutionException busy){socket.close();}
+            try{connections.execute(new SocketWork(socket,()->serve(socket)));}catch(RejectedExecutionException busy){socket.close();}
         }catch(SocketTimeoutException ignored){}catch(Exception e){if(hosting)error="Lokale Verbindung wurde unterbrochen.";}}});
-        register();error="";
+        maintainHostDiscovery();error="";
     }
     boolean shareViewerLocation(){
         return viewer()&&prefs.getBoolean("shareLocation."+config.optString("id"),false);
@@ -540,11 +545,34 @@ final class LanSync {
             .put("display",request.optString("name").substring(0,Math.min(60,request.optString("name").length())));
         return new JSONObject().put("accepted",true);
     }
+    private static final List<String> BULK_ANALYSIS=Arrays.asList("analysisBatch","analysisManifest","analysisChanges","analysisMetadata","analysisPage","analysisModelPage","analysisModelBatch");
+    private static final class SocketWork implements Runnable {
+        final Socket socket;
+        final Runnable work;
+        SocketWork(Socket socket,Runnable work){this.socket=socket;this.work=work;}
+        @Override public void run(){work.run();}
+        void close(){closeSocket(socket);}
+    }
+    private static void closeSocket(Socket socket){try{socket.close();}catch(IOException ignored){}}
+    private static void stopConnections(ThreadPoolExecutor pool){
+        if(pool!=null)for(Runnable task:pool.shutdownNow())if(task instanceof SocketWork)((SocketWork)task).close();
+    }
     private void serve(Socket socket){
-        try(Socket open=socket){open.setSoTimeout(10000);JSONObject active=config;byte[] key=LanWire.key(active.getString("key"));
-            JSONObject request=new JSONObject(LanWire.read(open.getInputStream(),key,LanWire.MAX_REQUEST));String nonce=request.getString("nonce");
+        boolean transferred=false;
+        try{socket.setSoTimeout(10000);JSONObject active=config;byte[] key=LanWire.key(active.getString("key"));
+            JSONObject request=new JSONObject(LanWire.read(socket.getInputStream(),key,LanWire.MAX_REQUEST));String nonce=request.getString("nonce");
             if(!host()||!active.getString("id").equals(request.optString("group"))||!nonce.matches("[A-Za-z0-9_-]{24}")||Math.abs(System.currentTimeMillis()-request.optLong("at"))>120000)return;
             synchronized(requests){if(requests.containsKey(nonce))return;requests.put(nonce,true);if(requests.size()>512)requests.remove(requests.keySet().iterator().next());}
+            if(BULK_ANALYSIS.contains(request.optString("method"))){
+                analysisConnections.execute(new SocketWork(socket,()->reply(socket,active,request,key,nonce)));
+                transferred=true;
+            }else reply(socket,active,request,key,nonce);
+        }catch(Exception ignored){/* Authentication errors never reveal data or key material. */}
+        finally{if(!transferred)closeSocket(socket);}
+    }
+    private void reply(Socket socket,JSONObject active,JSONObject request,byte[] key,String nonce){
+        try(Socket open=socket){
+            if(!host()||active!=config)return;
             String peer = request.optString("peer");
             String readerName = request.optString("name");
             RollerReaders readers = new RollerReaders(context, active.optString("id"));
@@ -648,13 +676,29 @@ final class LanSync {
     synchronized void stopHost(){
         if(host())RollerHandover.get(context).reset();
         hosting=false;if(server!=null)try{server.close();}catch(IOException ignored){}
-        if(acceptor!=null)acceptor.shutdownNow();if(connections!=null)connections.shutdownNow();if(planning!=null){planning.shutdown();planning=null;}
-        if(registration!=null&&nsd!=null)try{nsd.unregisterService(registration);}catch(Exception ignored){}registration=null;peers.clear();synchronized(requests){requests.clear();}
+        if(acceptor!=null)acceptor.shutdownNow();stopConnections(connections);stopConnections(analysisConnections);if(planning!=null){planning.shutdown();planning=null;}
+        unregister();peers.clear();synchronized(requests){requests.clear();}
     }
-    private void register(){
-        if(nsd==null)return;NsdServiceInfo service=new NsdServiceInfo();service.setServiceName("WattPit-"+config.optString("id").substring(0,8));service.setServiceType(TYPE);service.setPort(server.getLocalPort());service.setAttribute("group",config.optString("id"));
-        registration=new NsdManager.RegistrationListener(){public void onServiceRegistered(NsdServiceInfo info){}public void onRegistrationFailed(NsdServiceInfo info,int code){}public void onServiceUnregistered(NsdServiceInfo info){}public void onUnregistrationFailed(NsdServiceInfo info,int code){}};
-        try{nsd.registerService(service,NsdManager.PROTOCOL_DNS_SD,registration);}catch(Exception ignored){}
+    private void unregister(){
+        NsdManager.RegistrationListener old=registration;registration=null;registrationAddresses=Collections.emptySet();
+        if(old!=null&&nsd!=null)try{nsd.unregisterService(old);}catch(Exception ignored){}
+    }
+    synchronized void maintainHostDiscovery(){
+        if(nsd==null||!hosting||!host())return;
+        try{
+            Set<String> current=new HashSet<>();JSONArray addresses=addresses();
+            for(int i=0;i<addresses.length();i++)current.add(addresses.getString(i));
+            if(registration!=null&&registrationAddresses.equals(current))return;
+            unregister();if(current.isEmpty())return;
+            NsdServiceInfo service=new NsdServiceInfo();service.setServiceName("WattPit-"+config.optString("id").substring(0,8));service.setServiceType(TYPE);service.setPort(server.getLocalPort());service.setAttribute("group",config.optString("id"));
+            registration=new NsdManager.RegistrationListener(){
+                public void onServiceRegistered(NsdServiceInfo info){}
+                public void onRegistrationFailed(NsdServiceInfo info,int code){synchronized(LanSync.this){if(registration==this)registration=null;}}
+                public void onServiceUnregistered(NsdServiceInfo info){}
+                public void onUnregistrationFailed(NsdServiceInfo info,int code){}
+            };
+            registrationAddresses=current;nsd.registerService(service,NsdManager.PROTOCOL_DNS_SD,registration);
+        }catch(Exception ignored){unregister();}
     }
     @SuppressWarnings("deprecation")
     private synchronized void discover(){
@@ -676,7 +720,8 @@ final class LanSync {
     }
     /** Retry a failed or silent first search while the display remains open. */
     private synchronized void recoverDiscovery(){
-        if(nsd==null||!refreshAllowed()||SystemClock.elapsedRealtime()-discoveryAttemptElapsed<30000)return;
+        long now=SystemClock.elapsedRealtime();
+        if(nsd==null||!viewer()||!refreshAllowed()&&now>=rollerDiscoveryUntil||now-discoveryAttemptElapsed<30000)return;
         stopDiscovery();discover();
     }
     private synchronized void stopDiscovery(){NsdManager.DiscoveryListener old=discovery;discovery=null;resolving.set(false);if(old!=null&&nsd!=null)try{nsd.stopServiceDiscovery(old);}catch(Exception ignored){}}

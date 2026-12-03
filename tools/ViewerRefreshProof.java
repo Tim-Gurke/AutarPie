@@ -31,6 +31,13 @@ public final class ViewerRefreshProof {
             check(!fresh.optBoolean("stale")&&!fresh.getJSONObject("analysis").optBoolean("inputsChanged"),"the next incremental read settles on the newer input without a stale marker");
             check(fresh.getJSONObject("solar").getJSONObject("summary").getDouble("last")>0&&fresh.getJSONObject("consumption").getJSONObject("summary").getDouble("last")>0,"real imported solar and household consumption are available after the refresh");
             Files.createDirectories(root);Files.writeString(root.resolve("statistics.json"),new JSONObject().put("from",from).put("to",to).put("first",first).put("fresh",fresh).toString());
+            host.stopHost();boolean offline=false;
+            try{viewer.queryInput("analysisManifest",new JSONArray().put(from).put(to));}catch(java.io.IOException expected){offline=true;}
+            check(offline,"the display cannot fetch an archive from an unreachable central phone");
+            host.startHost();Method refresh=LanSync.class.getDeclaredMethod("refresh");refresh.setAccessible(true);refresh.invoke(viewer);
+            JSONObject resumed=viewer.query("energyHistoryWindow",query);
+            for(String key:new String[]{"solar","consumption","balance"})
+                check(viewer.state().getBoolean("connected")&&Double.isFinite(resumed.getJSONObject(key).getJSONObject("summary").getDouble("last")),"the paired display recovers "+key+" when the central returns");
             Field analysis=LanSync.class.getDeclaredField("analysis");analysis.setAccessible(true);Object replica=analysis.get(viewer);Field progress=ViewerAnalysis.class.getDeclaredField("progressAt");progress.setAccessible(true);progress.setLong(replica,0);
             AtomicBoolean replaced=new AtomicBoolean();boolean rejected=false;
             try{viewer.query("history",new JSONArray().put(from).put(to).put("power").put("all"),message->{if(message.startsWith("Auswertung")&&replaced.compareAndSet(false,true))source.db.getWritableDatabase().execSQL("UPDATE analysis_meta SET epoch='replacement-during-read'");});}catch(java.io.IOException expected){rejected=expected.getMessage().contains("Datenbestand");}

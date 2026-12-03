@@ -28,7 +28,7 @@ public final class LanService extends Service {
             if(Build.VERSION.SDK_INT>=29)startForeground(12,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);else startForeground(12,notification);
             if(lan.host()){
                 if(presenceWake==null){PowerManager power=getSystemService(PowerManager.class);if(power!=null){presenceWake=power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"wattpit:presence");presenceWake.setReferenceCounted(false);presenceWake.acquire();}}
-                if(!maintenanceStarted){maintenanceStarted=true;presence.scheduleWithFixedDelay(()->{try{PresenceStore.get(this).tick();lan.backgroundInputs();}catch(Exception ignored){}},0,10,java.util.concurrent.TimeUnit.SECONDS);}
+                if(!maintenanceStarted){maintenanceStarted=true;presence.scheduleWithFixedDelay(()->{try{lan.maintainHostDiscovery();PresenceStore.get(this).tick();lan.backgroundInputs();}catch(Exception ignored){}},0,10,java.util.concurrent.TimeUnit.SECONDS);}
                 lan.startHost();
             }else lan.backgroundViewer(true);
         }catch(Exception e){lan.hostFailed();stopSelf();return START_NOT_STICKY;}

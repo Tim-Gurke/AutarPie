@@ -42,6 +42,7 @@ public final class RollerLinkProvider extends ContentProvider {
             JSONObject data=new JSONObject(extras.getString("payload","{}")).put("mac",mac);
             JSONObject response=lan.rollerLink(method,data);if(response.optBoolean("available")){String key=mac+":"+data.optLong("epoch");if(ownership.size()>16){ownership.clear();ownershipAt.clear();}ownership.put(key,new JSONObject(response.toString()));ownershipAt.put(key,SystemClock.elapsedRealtime());}out.putBoolean("available",true);out.putString("response",response.toString());
         }catch(Exception e){
+            out.putBoolean("networkLost",e instanceof java.io.IOException);
             // A lost LAN response is not a Bluetooth release. Preserve the last ownership
             // acknowledgement through a bounded network interruption, especially on return.
             try{JSONObject data=new JSONObject(extras==null?"{}":extras.getString("payload","{}"));String key=mac+":"+data.optLong("epoch");JSONObject cached=ownership.get(key);long age=SystemClock.elapsedRealtime()-ownershipAt.getOrDefault(key,0L);

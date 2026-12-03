@@ -170,7 +170,22 @@ public final class LanSyncProof {
             check(rejected&&!roller.snapshot().getJSONObject("session").getBoolean("active"),"the host rejects a remote start without fresh BMS readings");
             Field singleton=Repository.class.getDeclaredField("instance");singleton.setAccessible(true);singleton.set(null,source);source.running=true;
             RollerHandover handover=RollerHandover.get(main);JSONObject link=new JSONObject().put("mac",profile.getString("mac")).put("token","01234567-89ab-cdef-0123-456789abcdef").put("epoch",1);
-            JSONObject reply=viewer.rollerLink("take",link);
+            Field analysisWorkers=LanSync.class.getDeclaredField("analysisConnections");analysisWorkers.setAccessible(true);
+            ThreadPoolExecutor bulk=(ThreadPoolExecutor)analysisWorkers.get(host);
+            CountDownLatch occupied=new CountDownLatch(2),unblock=new CountDownLatch(1);
+            Runnable longRead=()->{occupied.countDown();try{unblock.await();}catch(InterruptedException stopped){Thread.currentThread().interrupt();}};
+            bulk.execute(longRead);bulk.execute(longRead);ExecutorService waitingRead=Executors.newSingleThreadExecutor();JSONObject reply;
+            try{
+                check(occupied.await(2,TimeUnit.SECONDS),"both bulk history workers are occupied");
+                final LanSync paired=viewer;
+                Future<JSONObject> pending=waitingRead.submit(()->paired.queryInput("analysisManifest",new JSONArray().put(now-60000).put(now)));
+                long waitUntil=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
+                while(bulk.getQueue().isEmpty()&&System.nanoTime()<waitUntil)Thread.sleep(10);
+                check(!bulk.getQueue().isEmpty(),"an authenticated history request is waiting for a bulk worker");
+                reply=viewer.rollerLink("take",link.put("driveRequested",true));
+                check(!pending.isDone()&&handover.remoteOwns(),"the rider reaches the BMS coordinator while an actual history request is queued");
+                unblock.countDown();check(pending.get(4,TimeUnit.SECONDS).has("blocks"),"the queued history read completes after the bulk workers free up");
+            }finally{unblock.countDown();waitingRead.shutdownNow();}
             check(!reply.getBoolean("granted")&&handover.remoteOwns()&&source.running,"a remote take reserves only the roller reader and waits for the host BLE close while solar recording stays active");
             handover.hostSample(BmsPacket.decode(frame));check(handover.remoteOwns(),"a final in-flight host packet cannot cancel a pending handover");
             boolean other=false;try{viewer.rollerLink("take",new JSONObject(link.toString()).put("token","11234567-89ab-cdef-0123-456789abcdef"));}catch(IllegalArgumentException expected){other=true;}
@@ -214,12 +229,33 @@ public final class LanSyncProof {
                 Field waiting=RollerHandover.class.getDeclaredField(field);waiting.setAccessible(true);waiting.setLong(handover,android.os.SystemClock.elapsedRealtime()-23000);
             }
             Field hostAt=RollerHandover.class.getDeclaredField("hostAt");hostAt.setAccessible(true);hostAt.setLong(handover,System.currentTimeMillis()-23000);
-            JSONObject assistance=new JSONObject(returning.toString()).put("fallback",true);
+            JSONObject assistance=new JSONObject(returning.toString()).put("fallback",true).put("supportsDrivePriority",true);
             assistance.remove("frame");
             reply=viewer.rollerLink("take",assistance);
             check(!reply.getBoolean("granted")&&handover.remoteOwns(),"after an unsuccessful central retry, the registered reader can assist and waits for a new BLE close");
             handover.hostClosed();Thread.sleep(1600);reply=viewer.rollerLink("take",assistance);
             check(reply.getBoolean("granted"),"assistance can connect only after the central has closed Bluetooth again");
+            String rider="S20-test-reader1",riderToken="31234567-89ab-cdef-0123-456789abcdef";
+            RollerReaders readers=host.rollerReaders();
+            JSONObject rideRequest=new JSONObject(returning.toString()).put("token",riderToken).put("driveRequested",true).put("operation",1);
+            rideRequest.remove("frame");
+            check(handover.handle(rider,"S20",readers,"take",rideRequest).optBoolean("denied"),"an unregistered device cannot take priority from an authorized assistant");
+            readers.seen(rider,"S20");
+            reply=handover.handle(rider,"S20",readers,"take",rideRequest);
+            check(!reply.getBoolean("granted")&&handover.remoteOwns(),"a confirmed drive request asks the assistant to yield without granting a second reader");
+            reply=viewer.rollerLink("take",assistance);
+            check(reply.getBoolean("yieldToDriver")&&!reply.getBoolean("granted"),"the assistant is told to disconnect and receives no renewal");
+            reply=viewer.rollerLink("released",new JSONObject(assistance.toString()).put("releasedForDrive",true));
+            check(reply.getBoolean("readerReleased")&&handover.remoteOwns(),"the assistant must acknowledge the disconnect and the central waits during Bluetooth settling");
+            reply=handover.handle(rider,"S20",readers,"take",rideRequest.put("operation",2));
+            check(!reply.getBoolean("granted"),"settling prevents immediate Bluetooth use on the riding phone");
+            handover.hostClosed();Thread.sleep(1600);
+            reply=handover.handle(rider,"S20",readers,"take",rideRequest.put("operation",3));
+            check(reply.getBoolean("granted"),"the riding phone takes over from the assistant within the explicit request window");
+            reply=viewer.rollerLink("released",new JSONObject(assistance.toString()).put("releasedForDrive",true));
+            check(reply.getBoolean("readerReleased")&&!reply.getBoolean("granted"),"a repeated assistant acknowledgement cannot disturb the riding phone's ownership");
+            reply=viewer.rollerLink("take",assistance);
+            check(!reply.getBoolean("granted"),"the assistant cannot take the link back from the active riding phone");
             check(!viewer.rollerLink("inspect",new JSONObject(link.toString()).put("mac","02:00:00:00:00:01")).optBoolean("available"),"a different scooter remains independent of this plant's BMS ownership");
             TestContext rejectedContext=new TestContext(root.resolve("wrong-key"));repository(rejectedContext);wrong=sync(rejectedContext);JSONObject wrongCode=new JSONObject(invitation.toString()).put("key",LanWire.random(32));
             rejected=false;try{wrong.join("WNP1."+Base64.getUrlEncoder().withoutPadding().encodeToString(wrongCode.toString().getBytes(StandardCharsets.UTF_8)));}catch(IOException expected){rejected=true;}
