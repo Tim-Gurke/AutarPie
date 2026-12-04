@@ -132,7 +132,7 @@
         this.reviewStore.select(key);
         const issueDay=C.stamp(now,weather.timezone)?.day;
         if(!weatherStale&&solarKey&&issueDay&&epoch&&devices.length===1&&this.days.some(day=>known(day.measuredWh))){
-          const revision=JSON.stringify([issueDay,weather.updated,solarKey,this.days.map(day=>[day.day,day.measuredWh])]);
+          const revision=JSON.stringify([window.WattWeatherHistory.forecastWeightVersion,issueDay,weather.updated,solarKey,this.days.map(day=>[day.day,day.measuredWh])]);
           this.reviewStore.update(revision,(cancelled,done)=>{
             if(cancelled())return;
             const rows=window.WattWeatherHistory.retainForecasts(this.reviewStore.value?.rows,this.days,issueDay,now,solarKey);

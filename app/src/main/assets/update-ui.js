@@ -357,7 +357,8 @@
    if(!data.days)return `<p>${label} · keine Werte</p>`;
    return `<p>${label} · ${data.days<7?'≈ ':''}${pastValue(data.week,'Wh')} für die Woche · Ø ${pastValue(data.mean,'Wh')} pro Tag · ${data.days}/7 Tage${data.days<7?' · hochgerechnet':''}</p>`;
   };
-  app.openModal('Solarertrag · '+weekTitle(week),`<p>${coverage}</p>${line('Soll an Vergleichstagen',week.weekValues.expected)}${line('Ist an Vergleichstagen',week.weekValues.actual)}${line('Ist aus allen Reglertagen',week.weekValues.measured)}${line('Mobil geschätzt',mobile)}${partial?'<p>In der mobilen Hochrechnung sind Tages-Teilwerte enthalten.</p>':''}${stale?'<p>Mobiler Ertrag · gespeicherter Stand.</p>':''}`);
+  const weighting=week.previousWeighting?'<p>Soll · gespeicherter Wochenwert mit früherer Gewichtung.</p>':'';
+  app.openModal('Solarertrag · '+weekTitle(week),`<p>${coverage}</p>${line('Soll an Vergleichstagen',week.weekValues.expected)}${weighting}${line('Ist an Vergleichstagen',week.weekValues.actual)}${line('Ist aus allen Reglertagen',week.weekValues.measured)}${line('Mobil geschätzt',mobile)}${partial?'<p>In der mobilen Hochrechnung sind Tages-Teilwerte enthalten.</p>':''}${stale?'<p>Mobiler Ertrag · gespeicherter Stand.</p>':''}`);
   window.WattWeatherStyleUI?.addEditAction(context);
  }
  window.onSolarSunsetSoc=result=>{const pending=pastRequests.get(result.id);if(!pending){originalSunsetSoc?.(result);return;}pastRequests.delete(result.id);pending.done=true;pending.point=result.point;pending.error=result.error;refreshPast();};
@@ -396,8 +397,9 @@
   const review=window.WattWeatherHistory.weightedForecast(reviewRows(),day.day);
   const old=review.wh,delta=C.finite(actual)&&C.finite(old)?actual-old:null;
   const percent=delta!==null&&old>0?delta/old*100:null;
-  const records=review.forecasts.map(row=>`<li>${esc(new Date(row.issued).toLocaleString('de-DE'))} · ${row.lead} Tage Vorlauf · ${pastValue(row.wh,'Wh')} · Gewicht ${row.weight}</li>`).join('');
-  return `<section class="card"><h3>Ursprüngliche Ertragsprognose</h3><p>Gewichteter Mittelwert · ${review.forecasts.length} von 14 Vorlauftagen · <strong>${pastValue(old,'Wh')}</strong></p><p>Ist minus Prognose · <strong>${pastValue(delta,'Wh')}</strong>${percent===null?'':' · '+pastValue(percent,'%')}</p>${records?`<details><summary>Gespeicherte Ausgaben</summary><ul>${records}</ul></details>`:'<p class="muted">Für diesen Tag liegt keine damals gespeicherte Soll-Prognose vor. Die Vergleichshistorie wächst mit neuen Vorhersagen.</p>'}</section>`;
+  const records=review.forecasts.map(row=>`<li>${esc(new Date(row.issued).toLocaleString('de-DE'))} · ${row.lead===0?'am Zieltag':row.lead===1?'1 Tag Vorlauf':row.lead+' Tage Vorlauf'} · ${pastValue(row.wh,'Wh')} · Gewicht ${row.weight}</li>`).join('');
+  const count=review.forecasts.length;
+  return `<section class="card"><h3>Ursprüngliche Ertragsprognose</h3><p>Gewichteter Mittelwert · ${count} ${count===1?'Ausgabe':'Ausgaben'} · <strong>${pastValue(old,'Wh')}</strong></p><p>Ist minus Prognose · <strong>${pastValue(delta,'Wh')}</strong>${percent===null?'':' · '+pastValue(percent,'%')}</p>${records?`<details><summary>Gespeicherte Ausgaben</summary><ul>${records}</ul></details>`:'<p class="muted">Für diesen Tag liegt keine damals gespeicherte Soll-Prognose vor. Die Vergleichshistorie wächst mit neuen Vorhersagen.</p>'}</section>`;
  }
  function mobileDetail(day,model){
   const mobile=model.values.get(day);

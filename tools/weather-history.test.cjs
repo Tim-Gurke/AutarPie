@@ -27,16 +27,25 @@ test('DST days count as one local day instead of fixed 24-hour buckets',()=>{
 test('saved forecasts use at most one issue per calendar lead and keep the first original',()=>{
  const {retainForecasts,weightedForecast}=require('../app/src/main/assets/weather-history.js');
  const target='2026-12-01',rows=[];
- const record=(old,issueDay,wh,context='same')=>retainForecasts(old,[{day:target,complete:true,measuredWh:wh}],issueDay,Date.parse(issueDay+'T10:00:00Z'),context);
- let saved=record(rows,'2026-11-18',60);
+ const record=(old,issueDay,wh,context='same',hour='10')=>retainForecasts(old,[{day:target,complete:true,measuredWh:wh}],issueDay,Date.parse(issueDay+'T'+hour+':00:00Z'),context);
+ let saved=record(rows,'2026-11-16',40);
+ saved=record(saved,'2026-11-17',80);
+ saved=record(saved,'2026-11-18',60);
  saved=record(saved,'2026-11-25',100);
+ saved=record(saved,'2026-11-29',130);
  saved=record(saved,'2026-11-30',180);
- saved=record(saved,'2026-11-30',900);
- saved=record(saved,'2026-11-30',999,'other setup');
- saved=record(saved,'2026-12-01',500);
+ saved=record(saved,'2026-11-30',900,'same','12');
+ saved=record(saved,'2026-11-30',999,'other setup','12');
+ const beforeToday=weightedForecast(saved,target);
+ assert.equal(beforeToday.forecasts[0].weight,14);
+ assert.equal(beforeToday.wh,(14*180+13*130+9*100+2*60+80+40)/40);
+ saved=record(saved,'2026-12-01',null,'same','05');
+ saved=record(saved,'2026-12-01',500,'same','06');
+ saved=record(saved,'2026-12-01',900,'same','12');
+ saved=record(saved,'2026-12-02',999);
  const result=weightedForecast(saved,target);
- assert.equal(result.wh,(60+2*100+3*180)/6);
- assert.deepEqual(result.forecasts.map(row=>row.lead),[1,6,13]);
+ assert.equal(result.wh,(15*500+14*180+13*130+9*100+2*60+80+40)/55);
+ assert.deepEqual(result.forecasts.map(row=>[row.lead,row.weight]),[[0,15],[1,14],[2,13],[6,9],[13,2],[14,1],[15,1]]);
  assert.equal(weightedForecast(saved,'2026-12-02').wh,null);
 });
 

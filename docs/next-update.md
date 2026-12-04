@@ -2,7 +2,7 @@
 
 ## Geplante Soll-Gewichtung
 
-**Vorgemerkt am 04.12.2026. Die Umsetzung steht aus.**
+**Am 04.12.2026 im Quellcode für 3.3.2 umgesetzt.**
 
 Für jeden Zieltag zählt pro Ausgabetag die erste gültige Originalprognose. Für den
 Zieltag selbst ist das möglichst die erste gültige Ausgabe vor Sonnenaufgang.

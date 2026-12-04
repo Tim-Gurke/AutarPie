@@ -97,3 +97,24 @@ test('a shared week uses its stored estimate until one of its own days changes',
  results.set(day,{fixedWh:101,_revision:12});
  assert.equal(render().stored,undefined);assert.equal(render().measuredTotal,707);
 });
+
+test('old weekly comparisons are recomputed from originals and retained when the originals are missing',()=>{
+ const {retrospective,weekEstimate,forecastWeightVersion}=require('../app/src/main/assets/weather-history.js');
+ const {forecastWeeks}=require('../app/src/main/assets/update-core.js');
+ const day='2026-11-02',measured=new Map([[day,{fixedWh:100,_revision:11}]]);
+ const weekValues={actual:weekEstimate([100]),expected:weekEstimate([50]),measured:weekEstimate([100]),mobile:weekEstimate([])};
+ const saved=new Map([[day,{inputVersion:11,weekValues}]]);
+ const result=forecasts=>retrospective('2026-11-30',[],[],null,forecasts,forecastWeeks,new Map(),saved,measured).weeks[0];
+ assert.equal(result([]).previousWeighting,true);
+ assert.equal(result([]).expected,350);
+ const originals=[
+  {day,issueDay:day,issued:2,context:'test',wh:120,_revision:11},
+  {day,issueDay:'2026-11-01',issued:1,context:'test',wh:30,_revision:10}
+ ];
+ const recalculated=result(originals);
+ assert.equal(recalculated.expected,(15*120+14*30)*7/29);
+ assert.equal(recalculated.forecastWeightVersion,forecastWeightVersion);
+ assert.equal(recalculated.stored,undefined);
+ saved.set(day,recalculated);
+ assert.equal(result(originals).stored,true);
+});
