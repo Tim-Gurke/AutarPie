@@ -379,6 +379,27 @@
     if(CATALOG[t.metric].modelPower&&usesLiveValue(t))return finite(summary?.liveAt)&&Math.abs(Date.now()-summary.liveAt)<=45000?signedValue(t,summary.live):null;
     return signedValue(t,usesLiveValue(t)?liveValue(t.metric,shunt,solar,snapshot,Date.now(),chargeEstimate,t):historicalValue(t.metric,summary?.[t.period.aggregate],snapshot.settings.capacity));
   }
+  function tileDisplayValue(t,data,shunt,solar,snapshot,chargeEstimate=null,now=Date.now()) {
+    const m=CATALOG[t.metric],summary=data?.summary;
+    const value=displayValue(t,summary,shunt,solar,snapshot,chargeEstimate);
+    if(!usesLiveValue(t)){
+      const emptyZero=value===0&&summary?.coverage===0&&!data?.points?.some(p=>finite(p.v));
+      return {value:emptyZero?null:value};
+    }
+    if(finite(value))return {value};
+    const known=(v,at)=>finite(v)&&finite(at)&&at>0&&at<=now?{value:signedValue(t,v),at}:{value:null};
+    if(m.modelPower)return known(summary?.live,summary?.liveAt);
+    if(m.kind!=='shunt'&&m.kind!=='solar')return {value:null};
+    const device=t.device||(snapshot.devices||[]).find(d=>d.kind===m.kind)?.mac;
+    const last=(snapshot.readings||[]).find(row=>row.device===device);
+    if(t.metric==='pvVoltage'){
+      const output=snapshot.energy?.outputs?.find(row=>row.device===device);
+      const reading=known(last?.pvVoltage,last?.pvVoltageAt??last?.t),register=known(output?.pvVoltage,output?.at);
+      return (register.at||0)>(reading.at||0)?register:reading;
+    }
+    if(/Age$|Rssi$/.test(t.metric)||t.metric==='chargeTime')return {value:null};
+    return known(liveValue(t.metric,m.kind==='shunt'?last:shunt,m.kind==='solar'?last:solar,snapshot,last?.t,chargeEstimate,t),last?.t);
+  }
   function format(value,t) {
     if(!finite(value))return '—';
     if(t.metric==='isdtMode')return ({0:'Bereit',1:'Laden',3:'Powerbank'})[value]||'Unbekannt';
@@ -490,5 +511,5 @@
     const stale=!!(data?.stale||data?.pending||data?.refreshError||data?.error||info?.stale||missing||offline);
     return {stale,pending:!!data?.pending,at:finite(at)&&at>0&&at<=now?at:0};
   }
-  return {Metrics:M,seriesGap,CATALOG,PHASES,BLOCK_ORDER,finite,clamp,color,valueColors,metricColor,ChargeEstimator,BatteryTimeEstimator,chargeHint,tileLabel,readableColor,convert,unconvert,position,tile,defaults,normalize,windowFor,liveValue,historicalValue,usesLiveValue,signedValue,fixedRange,displayValue,format,chartRange,axisLabel,miniWindow,solarQueryWindow,solarPlotWindow,weatherPlaceLabel,dataStatus};
+  return {Metrics:M,seriesGap,CATALOG,PHASES,BLOCK_ORDER,finite,clamp,color,valueColors,metricColor,ChargeEstimator,BatteryTimeEstimator,chargeHint,tileLabel,readableColor,convert,unconvert,position,tile,defaults,normalize,windowFor,liveValue,historicalValue,usesLiveValue,signedValue,fixedRange,displayValue,tileDisplayValue,format,chartRange,axisLabel,miniWindow,solarQueryWindow,solarPlotWindow,weatherPlaceLabel,dataStatus};
 });

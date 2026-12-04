@@ -1,5 +1,30 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## Geplante Soll-Gewichtung
+
+**Am 04.12.2026 im Quellcode für 3.3.2 umgesetzt.**
+
+Für jeden Zieltag zählt pro Ausgabetag die erste gültige Originalprognose. Für den
+Zieltag selbst ist das möglichst die erste gültige Ausgabe vor Sonnenaufgang.
+
+| Vorlauf der Originalprognose | Gewicht |
+|---|---:|
+| Am Zieltag selbst | 15 |
+| 1 Tag vorher | 14 |
+| 2 Tage vorher | 13 |
+| 3 bis 13 Tage vorher | 12 bis 2, je Vorlauftag eins weniger |
+| 14 Tage vorher und ältere verfügbare Ausgaben | 1 |
+
+In den Soll-Mittelwert gehen nur verfügbare Originalprognosen ein. Fehlt die
+Prognose vom Zieltag, behalten die übrigen Ausgaben ihre Gewichte.
+
+## Letzte Dashboardwerte ohne Verbindung
+
+Am 04.12.2026 auf dem Anzeigehandy beobachtet. „Letzter Stand“ zeigte mehrere
+leere Victron-Kacheln und Solarkurven. Die Anzeige behält im Quellcode jetzt
+zuordenbare letzte Messwerte und vorhandene Kurven mit Zeitstempel bei einem
+Verbindungsabbruch. Die Kacheln bleiben als veraltet gekennzeichnet.
+
 ## 03.12.2026 · AutarPie 3.3.1 veröffentlicht
 
 Das Akutupdate priorisiert bestätigte Schaltwünsche des Fahrhandys vor der
@@ -309,7 +334,7 @@ Die übrigen Punkte bleiben in der folgenden Sammlung.
 |---|---|---|
 | PV-Eingangsspannung | Echte Spannung des ausgewählten Reglers abrufen, speichern und bis zur Kachel übertragen. Quelle und Datenstand korrekt zeigen; keinen Batterie- oder errechneten Ersatzwert als PV-Spannung ausgeben. | 3.2.0 verwendet die Spannung des zugeordneten Reglers und ihren Zeitstempel. Registerabruf am realen SmartSolar weiter praktisch prüfen. |
 | Sonneneinfluss beim Gaslernen | Historische Sonneneinstrahlung und vorhandenen PV-Ertrag als ergänzende Grundlage betrachten, einen belegten Einfluss auf den Heizbedarf lernen und in einer Gas-Lernnotiz erklären. Fertige Faktoren speichern und für neue Vorhersagen anwenden. | Seit 3.2.0 berücksichtigt das Modell geeignete Wetter- und Verbrauchsdaten. Ein Sonneneinfluss setzt eine belegte Verbesserung voraus. Die Anzeige hängt vom verfügbaren Flaschenverlauf ab. |
-| Wetterrückblick: 14 Tage mit gewichtetem Prognosevergleich | Je vergangenem Tag den gewichteten Mittelwert der ursprünglich für genau diesen Zieltag ausgegebenen Prognosen aus den 14 Tagen davor mit dem tatsächlichen Solarertrag vergleichen. Vorlauf 14–8 Tage schwach, 7–4 stärker, letzte drei Tage am stärksten gewichten; tatsächlichen Akkustand erhalten. | Seit 3.2.0 für Anlagen mit einem Regler verfügbar. 3.2.4 speichert die gültige ursprüngliche Reglerprognose auch bei fehlender mobiler Prognose. Tage ohne Original bleiben offen. |
+| Wetterrückblick: 14 Tage mit gewichtetem Prognosevergleich | Je vergangenem Tag den gewichteten Mittelwert der ursprünglich für genau diesen Zieltag ausgegebenen Prognosen aus den 14 Tagen davor mit dem tatsächlichen Solarertrag vergleichen. Vorlauf 14–8 Tage schwach, 7–4 stärker, letzte drei Tage am stärksten gewichten; tatsächlichen Akkustand erhalten. | Seit 3.2.0 für Anlagen mit einem Regler verfügbar. 3.2.4 speichert die gültige ursprüngliche Reglerprognose auch bei fehlender mobiler Prognose. Tage ohne Original bleiben offen. [Geplante Soll-Gewichtung](#geplante-soll-gewichtung). |
 | Mehrere Wettermodelle für Wetter und Ertrag | Vorhersagen verschiedener Wetterzentren für denselben Ort und Zeitraum getrennt abrufen; Wettergrößen und daraus berechnete Solarerträge zu einem nachvollziehbaren Mittelwert mit Modellspanne zusammenführen. | Seit 3.2.0 werden verfügbare DWD-, ECMWF- und NOAA-Prognosen berücksichtigt. Modellverfügbarkeit und Spanne stehen in den Details. |
 | 608PD automatisch als Sondernutzung und externe Ladequelle | Vorhandene Bluetooth-/Journalwerte je Lader für beide Energierichtungen automatisch übernehmen: Wohnwagen → Modellbauakku als Sonderverbrauch; externe Energie → 608PD → Wohnwagenakku als externe Ladung. Schnellwahl „Modellbauakku laden“ / „Wohnwagenakku laden“ direkt beim Lader vorsehen, da derselbe Lader beide Aufgaben übernimmt. Nutzung, Energie, passende Lernfaktoren und Tagesbilanz ohne erneute manuelle Erfassung verbinden. | Seit 3.2.0 mit Wahl des Ladeziels, separat angezeigter Energie auf der Akkuseite und Berücksichtigung beim Verbrauchslernen. Praktische Prüfung mit den realen Ladern steht aus. |
 | Langfristtrend: Kalenderwochen, Diagramme, Bewölkung und Modellmix | Zusätzliche frei platzierbare Wettertrend-Kachel neben der Tageswetter-Kachel, mit wischbaren Wochen und Detailaufruf. Vorschau nach ISO-Kalenderwochen Montag–Sonntag mit KW-Nummer und Datum; ausgewählte Werte grafisch mit beschrifteten, vergleichbaren Skalen darstellen; Inhalte ebenso wie bei der Tageskachel einzeln wählen und getrennt speichern. Bewölkung mit passenden Symbolen und Messgröße ergänzen; mehrere geeignete Modelle als Mittel und erkennbare Spanne berücksichtigen. | Wochenkachel und Modellvergleich seit 3.2.0, kompakte Wochen in der Wetterleiste seit 3.2.1. 3.2.4 trennt festen und mobilen erwarteten Ertrag. |

@@ -68,6 +68,27 @@ test('a moving scoped live window survives a long refresh, while another metric 
  assert.deepEqual(JSON.parse(b.read('history',[600000,700000,'voltage','all'],'last-hour')).points,[]);
  assert.deepEqual(JSON.parse(b.read('history',[600000,700000,'power','all'],'another-period')).points,[]);
 });
+test('offline and provisional empty replies keep the last complete curve and its timestamp',()=>{
+ const requests=[],state={id:'one',connected:true},clock=Date.now();
+ const b=new Bridge({isLanViewer:()=>true,lanState:()=>JSON.stringify(state),requestHistory:q=>requests.push(JSON.parse(q))},()=>{});
+ const read=()=>JSON.parse(b.read('energyHistoryWindow',[0,100000,'all',0,100000],'today'));
+ const original={points:[{t:60000,v:0},{t:100000,v:24}],summary:{last:24,coverage:1}};
+ read();b.result({id:requests.at(-1).id,data:{solar:original,consumption:original,balance:original}});
+ state.connected=false;b.invalidate();
+ assert.equal(read().solar.stale,true);
+ const empty={points:[],summary:{last:0,coverage:0}};
+ b.result({id:requests.at(-1).id,data:{solar:empty,consumption:original,balance:empty}});
+ const retained=read();
+ assert.deepEqual(retained.solar.points,original.points);
+ assert.equal(retained.solar.summary.last,24);
+ assert.equal(retained.solar.stale,true);
+ assert.equal(retained.solar.pending,false);
+ assert.ok(retained.solar.dataAt>=clock);
+ state.connected=true;b.invalidate();read();
+ b.result({id:requests.at(-1).id,data:{solar:empty,consumption:original,balance:empty}});
+ assert.deepEqual(read().solar.points,[]);
+ assert.equal(read().solar.stale,undefined);
+});
 test('previous energy summaries and calendar-day zero/unknown values survive refresh with explicit stale flags',()=>{
  const {b,reply}=viewer();const energy={solar:{summary:{last:20}},consumption:{summary:{last:30}},balance:{summary:{last:-10}}};b.read('energyHistoryWindow',[0,100000,'all',1000,90000],'flow');reply(energy);b.invalidate();
  const flow=JSON.parse(b.read('energyHistoryWindow',[0,110000,'all',1000,100000],'flow'));for(const key of ['solar','consumption','balance']){assert.equal(flow[key].summary.last,energy[key].summary.last);assert.equal(flow[key].stale,true);assert.equal(flow[key].pending,true);}

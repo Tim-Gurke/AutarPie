@@ -147,7 +147,7 @@ function renderOverview() {
   const received=expected.filter(d=>{const p=snapshot.readings.find(r=>r.device===d.mac);return (snapshot.running||p?.liveSource==='direct')&&!d.error&&p&&now>=p.t&&now-p.t<45000&&(d.kind==='solar'?Number.isFinite(p.solar):Number.isFinite(p.power)&&Number.isFinite(p.soc));}).length;
   const status=$('liveStatus'),any=received>0,complete=expected.length>0&&received===expected.length;
   status.className='status-chip'+(demo?' warning':complete?' live':any||snapshot.running?' warning':'');
-  const statusText=demo?'Demo':complete?'Victron · Live':any?'Victron · Teilweise live':snapshot.running?'Victron · Warten':'Pausiert';
+  const statusText=demo?'Demo':complete?'Victron · Live':any?'Victron · Teilweise live':snapshot.lan?.role==='viewer'&&!snapshot.lan.connected?'Zentrale offline':snapshot.running?'Victron · Warten':'Pausiert';
   status.querySelector('span').textContent=statusText;
   status.title=statusText+(snapshot.viewerReadout?.direct?' · '+snapshot.viewerReadout.direct+' direkt per Bluetooth':'')+' · '+received+' von '+expected.length+' Solar-/SmartShunt-Geräten mit aktuellen Messwerten. Der 608PD hat einen eigenen Status im Modellbau-Bereich.';
   status.setAttribute('aria-label',status.title);

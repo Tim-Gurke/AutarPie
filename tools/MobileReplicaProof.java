@@ -64,19 +64,32 @@ public final class MobileReplicaProof {
         System.out.println("PASS encrypted TCP shares a first evaluation 31 days after recording with one writer and two readers");
         JSONObject forecast=new JSONObject().put("day",date).put("issueDay",day.minusDays(1).toString()).put("context","fixture")
             .put("issued",day.minusDays(1).atTime(12,0).atZone(zone).toInstant().toEpochMilli()).put("wh",100);
-        one.weatherArchiveCommand("weatherForecastStore",new JSONArray().put(new JSONArray().put(forecast)));
+        JSONObject sameDay=new JSONObject(forecast.toString()).put("issueDay",date)
+            .put("issued",day.atTime(7,0).atZone(zone).toInstant().toEpochMilli()).put("wh",120);
+        JSONObject midday=new JSONObject(sameDay.toString())
+            .put("issued",day.atTime(12,0).atZone(zone).toInstant().toEpochMilli()).put("wh",180);
+        one.weatherArchiveCommand("weatherForecastStore",new JSONArray().put(new JSONArray().put(forecast).put(midday)));
+        two.weatherArchiveCommand("weatherForecastStore",new JSONArray().put(new JSONArray().put(sameDay)));
         JSONObject snapshot=two.syncWeatherResults();
-        JSONObject original=snapshot.getJSONArray("forecasts").getJSONObject(0);
-        if(original.getDouble("wh")!=100)throw new AssertionError("Original forecast is missing");
+        JSONArray forecasts=snapshot.getJSONArray("forecasts");
+        JSONObject original=forecasts.getJSONObject(0);
+        if(forecasts.length()!=2||!original.getString("issueDay").equals(date)||original.getDouble("wh")!=120
+            ||forecasts.getJSONObject(1).getDouble("wh")!=100)
+            throw new AssertionError("Both original forecasts must survive synchronization, including the earliest issue on the target day");
         long revision=original.getLong("_revision");
         String monday=day.minusDays(day.getDayOfWeek().getValue()-1L).toString();
         JSONObject weeklyValues=new JSONObject();
         for(String key:new String[]{"actual","measured","expected","mobile"})
             weeklyValues.put(key,new JSONObject().put("days",1).put("total",key.equals("mobile")?50:150));
-        JSONObject week=new JSONObject().put("from",monday).put("inputVersion",revision).put("weekValues",weeklyValues);
+        JSONObject week=new JSONObject().put("from",monday).put("inputVersion",revision)
+            .put("forecastWeightVersion",1).put("weekValues",weeklyValues);
         if(!two.weatherArchiveCommand("weatherWeekStore",new JSONArray().put(week)).optBoolean("accepted"))
             throw new AssertionError("The week should be stored for matching inputs");
-        if(!one.syncWeatherResults().getJSONArray("weeks").getJSONObject(0).getString("from").equals(monday))
+        JSONObject legacyWeek=new JSONObject(week.toString());legacyWeek.remove("forecastWeightVersion");
+        if(one.weatherArchiveCommand("weatherWeekStore",new JSONArray().put(legacyWeek)).optBoolean("accepted"))
+            throw new AssertionError("An older display must not replace the new weighting");
+        JSONObject mirrored=one.syncWeatherResults().getJSONArray("weeks").getJSONObject(0);
+        if(!mirrored.getString("from").equals(monday)||mirrored.getInt("forecastWeightVersion")!=1)
             throw new AssertionError("The week was not mirrored");
         if(!one.localWeatherResults().getJSONArray("weeks").getJSONObject(0).getString("from").equals(monday))
             throw new AssertionError("The offline mirror is missing the week");

@@ -137,7 +137,7 @@ final class SharedWeatherArchive {
                 LocalDate day=LocalDate.parse(row.getString("day")),issue=LocalDate.parse(row.getString("issueDay"));
                 String context=row.getString("context");long issued=row.getLong("issued");
                 double wh=row.getDouble("wh");
-                if(!day.isAfter(issue)||day.isAfter(issue.plusDays(14))||issue.isAfter(today)||issue.isBefore(today.minusDays(1096))
+                if(day.isBefore(issue)||issue.isAfter(today)||issue.isBefore(today.minusDays(1096))
                     ||issued<=0||issued>now+120000||context.length()>128||!Double.isFinite(wh)||wh<0)continue;
                 String id=day+"/"+issue+"/"+context;
                 JSONObject old=get(db,owner,"forecast",id);
@@ -151,11 +151,8 @@ final class SharedWeatherArchive {
     static JSONObject week(SQLiteDatabase db,String owner,JSONObject input)throws JSONException{
         LocalDate start=LocalDate.parse(input.getString("from"));
         if(start.getDayOfWeek()!=DayOfWeek.MONDAY)throw new IllegalArgumentException();
-        String from=start.toString(),to=start.plusDays(6).toString();long revision=0;
-        try(Cursor c=db.rawQuery("SELECT MAX(revision) FROM shared_weather_results WHERE owner=? AND kind IN ('day','forecast') AND substr(id,1,10) BETWEEN ? AND ?",new String[]{owner,from,to})){
-            if(c.moveToFirst())revision=c.getLong(0);
-        }
-        if(revision==0||revision!=input.getLong("inputVersion"))return new JSONObject().put("accepted",false);
+        String from=start.toString(),to=start.plusDays(6).toString();
+        int forecastWeightVersion=input.optInt("forecastWeightVersion");
         JSONObject data=input.getJSONObject("weekValues"),value=new JSONObject();
         for(String kind:new String[]{"expected","actual","measured","mobile"}){
             JSONObject item=data.getJSONObject(kind);int days=item.getInt("days");
@@ -165,10 +162,20 @@ final class SharedWeatherArchive {
             value.put(kind,new JSONObject().put("days",days).put("total",days==0?JSONObject.NULL:total)
                 .put("mean",days==0?JSONObject.NULL:total/days).put("week",days==0?JSONObject.NULL:total/days*7));
         }
-        JSONObject row=new JSONObject().put("from",from).put("to",to).put("inputVersion",revision)
-            .put("mobilePartial",input.optBoolean("mobilePartial")).put("weekValues",value);
-        store(db,owner,"week",from,row);
-        return new JSONObject().put("accepted",true).put("week",row);
+        db.beginTransaction();try{
+            long revision=0;
+            try(Cursor c=db.rawQuery("SELECT MAX(revision) FROM shared_weather_results WHERE owner=? AND kind IN ('day','forecast') AND substr(id,1,10) BETWEEN ? AND ?",new String[]{owner,from,to})){
+                if(c.moveToFirst())revision=c.getLong(0);
+            }
+            JSONObject old=get(db,owner,"week",from);
+            if(revision==0||revision!=input.getLong("inputVersion")||old!=null&&old.optInt("forecastWeightVersion")>forecastWeightVersion)
+                return new JSONObject().put("accepted",false);
+            JSONObject row=new JSONObject().put("from",from).put("to",to).put("inputVersion",revision)
+                .put("forecastWeightVersion",forecastWeightVersion).put("mobilePartial",input.optBoolean("mobilePartial")).put("weekValues",value);
+            store(db,owner,"week",from,row);
+            db.setTransactionSuccessful();
+            return new JSONObject().put("accepted",true).put("week",row);
+        }finally{db.endTransaction();}
     }
 
     private SharedWeatherArchive(){}

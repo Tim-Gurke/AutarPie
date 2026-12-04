@@ -1,10 +1,10 @@
-# AutarPie 3.3.1
+# AutarPie 3.3.2
 
 ![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.3.1 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.1/AutarPie-v3.3.1.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.1.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.3.2 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.2/AutarPie-v3.3.2.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.2.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -28,15 +28,19 @@ Sonnenstunden und festem Solarertrag je Tag. Links stehen 14 Rückschautage
 und ältere Kalenderwochen mit Soll, Ist und geschätztem Mobilertrag.
 Ein Stern kennzeichnet mobile Teilwerte. Antippen zeigt die Datenabdeckung.
 Der Kacheleditor speichert Reihenfolge, Farben und sichtbare Balken je Kachel.
+Die Rückschau gewichtet die erste gültige Prognose am Zieltag am stärksten.
 
 Im Anlagenverbund teilen die Geräte das Solarwetter und fertige Tages- und
 Wochenergebnisse über die Zentrale. Die Anzeigen halten eine lokale Kopie
 für die Wetterrückschau. Nach einer Abwesenheit ergänzt die App fehlende
-Tagesauswertungen aus den letzten 35 Tagen im Hintergrund.
+Tagesauswertungen aus den letzten 35 Tagen im Hintergrund. Bei fehlender Verbindung
+bleiben vorhandene Werte und Kurven mit letztem Datenstand sichtbar.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
 ## Ansichten
+
+<img src="docs/images/autarpie-3.3.2-dark.svg" alt="Wetterrückschau in AutarPie 3.3.2 mit Ausgabezeit und Gewicht der Solarprognosen" width="310">
 
 <img src="docs/images/autarpie-3.3.1-central.svg" alt="AutarPie 3.3.1 als Zentrale" width="310">
 

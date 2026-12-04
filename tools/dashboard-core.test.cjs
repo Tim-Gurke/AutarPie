@@ -544,3 +544,24 @@ test('freshness follows the selected regulator instead of another live regulator
  snapshot.readings[1].t=now;snapshot.energy.outputs[1].at=now;snapshot.energy.output.at=now-60000;
  assert.equal(C.dataStatus(solar,null,snapshot,null,null,now).stale,false);assert.equal(C.dataStatus(output,null,snapshot,null,null,now).stale,false);
 });
+
+test('disconnected display shows saved Victron readings without making them available to live calculations',()=>{
+ const now=Date.now(),at=now-2700000;
+ const snapshot={devices:[{mac:'shunt',kind:'shunt'},{mac:'solar',kind:'solar'},{mac:'extra',kind:'solar'}],running:false,
+  lan:{role:'viewer',connected:false},settings:{capacity:100},readings:[
+   {device:'shunt',t:at,soc:16.7,voltage:12.85,power:-6,ttg:2100},
+   {device:'solar',t:at,solar:0,state:0},{device:'extra',t:at-1000,solar:42,pvVoltage:18.3}
+  ]};
+ for(const [metric,value] of [['soc',16.7],['voltage',12.85],['power',-6],['remaining',2100],['solar',0],['state',0]]){
+  const tile={...C.tile(metric),type:'text',period:{mode:'live'}};
+  assert.equal(C.liveValue(metric,null,null,snapshot),null);
+  assert.deepEqual(C.tileDisplayValue(tile,null,null,null,snapshot),{value,at});
+  assert.equal(C.dataStatus(tile,null,snapshot,null,null,now).stale,true);
+ }
+ const primary={...C.tile('pvVoltage'),type:'text',period:{mode:'live'}};
+ assert.deepEqual(C.tileDisplayValue({...primary,device:'extra'},null,null,null,snapshot),{value:18.3,at:at-1000});
+ assert.deepEqual(C.tileDisplayValue(primary,null,null,null,snapshot),{value:null});
+ const energy=C.tile('solarEnergy');
+ assert.deepEqual(C.tileDisplayValue(energy,{points:[],summary:{last:0,coverage:0}},null,null,snapshot),{value:null});
+ assert.deepEqual(C.tileDisplayValue(energy,{points:[{v:0,t:at}],summary:{last:0,coverage:1}},null,null,snapshot),{value:0});
+});
