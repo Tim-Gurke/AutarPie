@@ -1,8 +1,27 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## Geplante Soll-Gewichtung
+## Vorgemerkt · Bedarfsgesteuerte BMS-Suche der Aushilfe
 
-**Am 04.12.2026 im Quellcode für 3.3.2 umgesetzt.**
+Am 04.12.2026 wurde auf einem Anzeigehandy wiederholte BMS-Suche im Abstand
+der konfigurierten Suchpause beobachtet. Im Fahr-Cockpit startet derzeit jede
+aktive Bereitschaft ihre eigene BLE-Suche. Die Freigabe der Zentrale wird erst
+beim Verbindungsversuch geprüft. Benachrichtigungsrechte beeinflussen die
+Anzeige des Suchstatus.
+
+Gewünschtes Verhalten für ein späteres Update. Die Zentrale sucht und liest
+im Normalbetrieb. Bei fehlendem BMS-Empfang erhält höchstens eine freigegebene
+Aushilfe ein befristetes Suchfenster. Ohne Treffer folgt eine Pause. Erst
+danach darf die Zentrale erneut eine Aushilfe auswählen. Außerhalb des
+Anlagenverbunds bleibt eine reine Aushilfe inaktiv. Eine ausdrücklich aktive
+Fahrbereitschaft behält ihren Vorrang und ihren direkten Betrieb unterwegs.
+
+Prüffälle: Zentrale liest zuverlässig, Zentrale verliert den Roller, zwei
+freigegebene Anzeigen sind gleichzeitig erreichbar, Roller abwesend,
+WLAN-Wechsel sowie bestätigter Schaltwunsch vom Fahrhandy während einer Aushilfe.
+
+## 04.12.2026 · AutarPie 3.3.2 veröffentlicht
+
+### Soll-Gewichtung
 
 Für jeden Zieltag zählt pro Ausgabetag die erste gültige Originalprognose. Für den
 Zieltag selbst ist das möglichst die erste gültige Ausgabe vor Sonnenaufgang.
@@ -25,24 +44,7 @@ leere Victron-Kacheln und Solarkurven. Die Anzeige behält im Quellcode jetzt
 zuordenbare letzte Messwerte und vorhandene Kurven mit Zeitstempel bei einem
 Verbindungsabbruch. Die Kacheln bleiben als veraltet gekennzeichnet.
 
-## Bedarfsgesteuerte BMS-Suche der Aushilfe
-
-Am 04.12.2026 wurde auf einem Anzeigehandy wiederholte BMS-Suche im Abstand
-der konfigurierten Suchpause beobachtet. Im Fahr-Cockpit startet derzeit jede
-aktive Bereitschaft ihre eigene BLE-Suche. Die Freigabe der Zentrale wird erst
-beim Verbindungsversuch geprüft. Benachrichtigungsrechte beeinflussen die
-Anzeige des Suchstatus.
-
-Gewünschtes Verhalten für ein späteres Update. Die Zentrale sucht und liest
-im Normalbetrieb. Bei fehlendem BMS-Empfang erhält höchstens eine freigegebene
-Aushilfe ein befristetes Suchfenster. Ohne Treffer folgt eine Pause. Erst
-danach darf die Zentrale erneut eine Aushilfe auswählen. Außerhalb des
-Anlagenverbunds bleibt eine reine Aushilfe inaktiv. Eine ausdrücklich aktive
-Fahrbereitschaft behält ihren Vorrang und ihren direkten Betrieb unterwegs.
-
-Prüffälle: Zentrale liest zuverlässig, Zentrale verliert den Roller, zwei
-freigegebene Anzeigen sind gleichzeitig erreichbar, Roller abwesend,
-WLAN-Wechsel sowie bestätigter Schaltwunsch vom Fahrhandy während einer Aushilfe.
+Der [Android-Prüflauf 47284222004](https://github.com/Tim-Gurke/AutarPie/actions/runs/47284222004) für `4b2909d69f74987466634ebeaa842442ec9e1fd9` war erfolgreich. Der Browsertest hat den Verlust der Verbindung simuliert. Die Prüfung am tatsächlichen Anlagenverbund steht aus. Der öffentliche Download stimmt bytegenau mit der APK mit Originalsignatur überein. [Release 3.3.2](https://github.com/Tim-Gurke/AutarPie/releases/tag/v3.3.2).
 
 ## 03.12.2026 · AutarPie 3.3.1 veröffentlicht
 
@@ -353,7 +355,7 @@ Die übrigen Punkte bleiben in der folgenden Sammlung.
 |---|---|---|
 | PV-Eingangsspannung | Echte Spannung des ausgewählten Reglers abrufen, speichern und bis zur Kachel übertragen. Quelle und Datenstand korrekt zeigen; keinen Batterie- oder errechneten Ersatzwert als PV-Spannung ausgeben. | 3.2.0 verwendet die Spannung des zugeordneten Reglers und ihren Zeitstempel. Registerabruf am realen SmartSolar weiter praktisch prüfen. |
 | Sonneneinfluss beim Gaslernen | Historische Sonneneinstrahlung und vorhandenen PV-Ertrag als ergänzende Grundlage betrachten, einen belegten Einfluss auf den Heizbedarf lernen und in einer Gas-Lernnotiz erklären. Fertige Faktoren speichern und für neue Vorhersagen anwenden. | Seit 3.2.0 berücksichtigt das Modell geeignete Wetter- und Verbrauchsdaten. Ein Sonneneinfluss setzt eine belegte Verbesserung voraus. Die Anzeige hängt vom verfügbaren Flaschenverlauf ab. |
-| Wetterrückblick: 14 Tage mit gewichtetem Prognosevergleich | Je vergangenem Tag den gewichteten Mittelwert der ursprünglich für genau diesen Zieltag ausgegebenen Prognosen aus den 14 Tagen davor mit dem tatsächlichen Solarertrag vergleichen. Vorlauf 14–8 Tage schwach, 7–4 stärker, letzte drei Tage am stärksten gewichten; tatsächlichen Akkustand erhalten. | Seit 3.2.0 für Anlagen mit einem Regler verfügbar. 3.2.4 speichert die gültige ursprüngliche Reglerprognose auch bei fehlender mobiler Prognose. Tage ohne Original bleiben offen. [Geplante Soll-Gewichtung](#geplante-soll-gewichtung). |
+| Wetterrückblick: 14 Tage mit gewichtetem Prognosevergleich | Je vergangenem Tag den gewichteten Mittelwert der ursprünglich für genau diesen Zieltag ausgegebenen Prognosen aus den 14 Tagen davor mit dem tatsächlichen Solarertrag vergleichen. Vorlauf 14–8 Tage schwach, 7–4 stärker, letzte drei Tage am stärksten gewichten; tatsächlichen Akkustand erhalten. | Seit 3.2.0 für Anlagen mit einem Regler verfügbar. 3.2.4 speichert die gültige ursprüngliche Reglerprognose auch bei fehlender mobiler Prognose. Tage ohne Original bleiben offen. [Soll-Gewichtung seit 3.3.2](#soll-gewichtung). |
 | Mehrere Wettermodelle für Wetter und Ertrag | Vorhersagen verschiedener Wetterzentren für denselben Ort und Zeitraum getrennt abrufen; Wettergrößen und daraus berechnete Solarerträge zu einem nachvollziehbaren Mittelwert mit Modellspanne zusammenführen. | Seit 3.2.0 werden verfügbare DWD-, ECMWF- und NOAA-Prognosen berücksichtigt. Modellverfügbarkeit und Spanne stehen in den Details. |
 | 608PD automatisch als Sondernutzung und externe Ladequelle | Vorhandene Bluetooth-/Journalwerte je Lader für beide Energierichtungen automatisch übernehmen: Wohnwagen → Modellbauakku als Sonderverbrauch; externe Energie → 608PD → Wohnwagenakku als externe Ladung. Schnellwahl „Modellbauakku laden“ / „Wohnwagenakku laden“ direkt beim Lader vorsehen, da derselbe Lader beide Aufgaben übernimmt. Nutzung, Energie, passende Lernfaktoren und Tagesbilanz ohne erneute manuelle Erfassung verbinden. | Seit 3.2.0 mit Wahl des Ladeziels, separat angezeigter Energie auf der Akkuseite und Berücksichtigung beim Verbrauchslernen. Praktische Prüfung mit den realen Ladern steht aus. |
 | Langfristtrend: Kalenderwochen, Diagramme, Bewölkung und Modellmix | Zusätzliche frei platzierbare Wettertrend-Kachel neben der Tageswetter-Kachel, mit wischbaren Wochen und Detailaufruf. Vorschau nach ISO-Kalenderwochen Montag–Sonntag mit KW-Nummer und Datum; ausgewählte Werte grafisch mit beschrifteten, vergleichbaren Skalen darstellen; Inhalte ebenso wie bei der Tageskachel einzeln wählen und getrennt speichern. Bewölkung mit passenden Symbolen und Messgröße ergänzen; mehrere geeignete Modelle als Mittel und erkennbare Spanne berücksichtigen. | Wochenkachel und Modellvergleich seit 3.2.0, kompakte Wochen in der Wetterleiste seit 3.2.1. 3.2.4 trennt festen und mobilen erwarteten Ertrag. |
