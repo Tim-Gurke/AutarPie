@@ -12,6 +12,11 @@ Gespeicherte Wochenergebnisse werden anhand der vorhandenen Originale
 aktualisiert. Wo dafür Grundlagen fehlen, bleibt die frühere Gewichtung in
 den Wochendetails erkennbar.
 
+Wenn ein Anzeigehandy die Zentrale vorübergehend verliert, bleiben die letzten
+gespeicherten Victron-Messwerte und vorhandene Kurven grau sichtbar. Der
+Zeitstempel kennzeichnet den letzten bekannten Datenstand. Ein leerer
+Zwischenabruf verdrängt keine vorhandene Kurve.
+
 ## Installation
 
 Android 8 oder neuer mit aktuellem Android-System-WebView. Die APK über die

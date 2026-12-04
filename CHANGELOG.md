@@ -12,6 +12,8 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 Der Soll-Ertrag bezieht die erste gültige Prognose vom Zieltag ein. Sie hat
 Gewicht 15. Mit jedem zusätzlichen Vorlauftag sinkt das Gewicht bis auf 1.
+Bei unterbrochener Verbindung bleiben vorhandene Victron-Werte und
+Diagramme mit ihrem letzten Datenstand sichtbar.
 [Änderungen und Updateweg](docs/changes-3.3.2.md).
 
 ### 3.3.1 · Vorrang beim Roller-Schalten und Wiederverbindung

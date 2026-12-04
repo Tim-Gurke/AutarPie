@@ -5,6 +5,9 @@
   const methods=new Set(['forecastLimits','chargerJournal','rollerEnergy','loadHistory','history','dashboardHistory','energyHistory','energyHistoryWindow','dailyEnergy']);
   const missing=()=>({points:[],summary:{},pending:true});
   const pending=method=>method==='dailyEnergy'?{days:[],pending:true}:method.startsWith('energy')?{solar:missing(),consumption:missing(),balance:missing(),mobile:missing(),pending:true}:missing();
+  const flowParts=['solar','consumption','balance','mobile'];
+  const storedHistory=part=>part?.points?.some(point=>Number.isFinite(point.v))||part?.days?.length>0
+    ||Number.isFinite(part?.summary?.live)||Number.isFinite(part?.summary?.last)&&part.summary.coverage!==0;
   return class {
     constructor(raw,ready,storage=globalThis.localStorage){
       this.raw=raw;this.ready=ready;this.cache=new Map();this.queue=new Map();this.nextId=0;this.generation=0;this.epoch=0;this.busy=false;this.active=true;
@@ -13,7 +16,8 @@
     }
     source(){
       let source=this.raw.isLanViewer?.()?'viewer':'local';
-      if(source==='viewer'&&this.raw.lanState)try{const lan=JSON.parse(this.raw.lanState());source+=':'+(lan.id||lan.name||'')+':'+(lan.sourceEpoch||'');}catch(_){}
+      this.offline=false;
+      if(source==='viewer'&&this.raw.lanState)try{const lan=JSON.parse(this.raw.lanState());source+=':'+(lan.id||lan.name||'')+':'+(lan.sourceEpoch||'');this.offline=lan.connected===false;}catch(_){}
       if(this.raw.historyIdentity)try{source+=':'+this.raw.historyIdentity();}catch(_){}
       if(this.owner!==undefined&&source!==this.owner)this.invalidate(true);
       if(this.owner!==source){this.owner=source;this.restore();}
@@ -81,21 +85,31 @@
     }
     value(entry,method,refreshing=false,query){
       if(!entry?.data){const data=entry?.error?{error:entry.error}:pending(method);if(refreshing&&this.inflight?.progress)data.progress=this.inflight.progress;return JSON.stringify(data);}
-      if(!refreshing&&!entry.error&&entry.generation===this.generation)return JSON.stringify(entry.data);
+      if(!this.offline&&!refreshing&&!entry.error&&entry.generation===this.generation)return JSON.stringify(entry.data);
       // A successful recent result stays current during routine background
       // refresh. Missing, failed, explicitly invalidated or delayed data stays gray.
-      const current=this.recent(entry,query),data=JSON.parse(JSON.stringify(entry.data)),mark=part=>{
-        part.pending=refreshing&&!current;part.stale=!current;part.refreshing=current;part.dataAt=entry.startedAt??entry.at;
-        if(refreshing&&this.inflight?.progress)part.progress=this.inflight.progress;
+      const current=!this.offline&&this.recent(entry,query),data=JSON.parse(JSON.stringify(entry.data)),mark=part=>{
+        part.pending=refreshing&&!current&&!this.offline;part.stale=!current;part.refreshing=current;
+        part.dataAt=part.dataAt??entry.startedAt??entry.at;
+        if(part.pending&&this.inflight?.progress)part.progress=this.inflight.progress;
+        else if(this.offline)delete part.progress;
         if(entry.error)part.refreshError=entry.error;else delete part.refreshError;
       };
-      mark(data);if(method.startsWith('energy'))for(const key of ['solar','consumption','balance','mobile'])if(data[key])mark(data[key]);
+      mark(data);if(method.startsWith('energy'))for(const key of flowParts)if(data[key])mark(data[key]);
       return JSON.stringify(data);
     }
     accept(query,data){
       const error=data?.error||(!data||typeof data!=='object'?'Zeitraum konnte nicht geladen werden.':'');
-      const old=error?this.previous(query.method,query.args,query.scope):null;
-      this.remember(query.key,{...query,data:error?old?.data:data,at:error?old?.at:Date.now(),error,generation:query.generation-(!error&&data.stale?1:0),retryAt:error?Date.now()+5000:0});
+      const provisional=!error&&(this.offline||data.stale||data.pending||data.syncing);
+      const old=error||provisional?this.previous(query.method,query.args,query.scope):null;
+      if(provisional&&old?.data){
+        const keep=part=>({...part,stale:true,dataAt:part.dataAt??old.startedAt??old.at});
+        if(query.method.startsWith('energy')){
+          for(const key of flowParts)if(storedHistory(old.data[key])&&!storedHistory(data[key]))
+            data={...data,[key]:keep(old.data[key]),stale:true};
+        }else if(storedHistory(old.data)&&!storedHistory(data))data=keep(old.data);
+      }
+      this.remember(query.key,{...query,data:error?old?.data:data,at:error?old?.at:Date.now(),error,generation:query.generation-(!this.offline&&!error&&data.stale?1:0),retryAt:error?Date.now()+5000:0});
       if(!error&&!data.pending&&!data.syncing)this.persist();
     }
     initialPending(){return [this.inflight,...this.queue.values()].some(query=>query&&!this.previous(query.method,query.args,query.scope)?.data);}

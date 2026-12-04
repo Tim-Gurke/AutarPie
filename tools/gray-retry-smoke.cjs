@@ -9,10 +9,10 @@ const fixture=require('./autarpie-fixture.cjs'),C=require('../app/src/main/asset
  live.layouts.compact={x:0,y:0,w:6,h:6};chart.layouts.compact={x:6,y:0,w:6,h:6};
  await page.clock.setFixedTime(new Date(start));
  await page.addInitScript(fixture);await page.addInitScript(board=>{
-  apFixture.board=board;apFixture.requests=[];apFixture.refreshes=0;apFixture.hold=false;apFixture.waiting=null;
+  apFixture.board=board;apFixture.requests=[];apFixture.refreshes=0;apFixture.hold=false;apFixture.waiting=null;apFixture.connected=true;
   const original=WattPit.snapshot;WattPit.appVersion=()=>'3.1.1';WattPit.isLanViewer=()=>true;
-  WattPit.lanState=()=>JSON.stringify({role:'viewer',id:'abcdefghijklmnopqrstuv',sourceEpoch:'retry-fixture',connected:true});
-  WattPit.snapshot=()=>{const value=JSON.parse(original());value.historyRevision=1;value.lan=JSON.parse(WattPit.lanState());return JSON.stringify(value);};
+  WattPit.lanState=()=>JSON.stringify({role:'viewer',id:'abcdefghijklmnopqrstuv',sourceEpoch:'retry-fixture',connected:apFixture.connected});
+  WattPit.snapshot=()=>{const value=JSON.parse(original());value.historyRevision=1;value.lan=JSON.parse(WattPit.lanState());if(!apFixture.connected){value.running=false;value.readings=apFixture.lastReadings;}else apFixture.lastReadings=value.readings;return JSON.stringify(value);};
   WattPit.refreshLan=()=>apFixture.refreshes++;
   WattPit.dashboardHistory=()=>{throw Error('This scenario must use the asynchronous history bridge.');};
   apFixture.reply=(request,pending)=>{const [from,to]=request.args;window.onHistoryResult({id:request.id,data:{points:[{t:from,v:20},{t:to,v:148}],summary:{last:148,min:20,max:148},...(pending?{pending:true}:{})}});};
@@ -36,6 +36,18 @@ const fixture=require('./autarpie-fixture.cjs'),C=require('../app/src/main/asset
   const refreshed=await page.evaluate(()=>apFixture.refreshes);await page.evaluate(()=>window.onDisplayActive({active:false}));await page.clock.setFixedTime(new Date(start+600000));await poll();assert.equal(await page.evaluate(()=>apFixture.refreshes),refreshed);
   await page.evaluate(()=>window.onDisplayActive({active:true}));assert.equal(await page.evaluate(()=>apFixture.refreshes),refreshed);assert.deepEqual(errors,[]);
   await page.screenshot({path:path.join(out,'autarpie-3.1.1-retry.png'),animations:'disabled'});
+  const savedValue=await current.locator('.tile-number').textContent();
+  await page.evaluate(()=>{apFixture.connected=false;apFixture.waiting=null;AutarPieApp.poll();});
+  await wait(page,()=>!!apFixture.waiting);
+  await page.evaluate(()=>{window.onHistoryResult({id:apFixture.waiting.id,data:{points:[],summary:{}}});AutarPieApp.poll();});
+  assert.equal(await current.locator('.tile-number').textContent(),savedValue);
+  assert.equal(await card.locator('.tile-number').textContent(),'148');
+  assert.equal(await card.locator('.tile-sparkline').count(),1);
+  assert.equal(await page.locator('#liveStatus span').textContent(),'Zentrale offline');
+  assert.match(await filter(current),/grayscale\(1\)/);
+  assert.match(await filter(card),/grayscale\(1\)/);
+  assert.deepEqual(errors,[]);
+  await page.screenshot({path:path.join(out,'autarpie-3.3.2-offline.png'),animations:'disabled'});
   console.log('PASS gray dashboard fields retry after 45 seconds, keep honest colors, bound duplicate requests and preserve layout during a fresh open display.');
  }catch(error){await page.screenshot({path:path.join(out,'gray-retry-failure.png'),fullPage:true}).catch(()=>{});console.error(errors);throw error;}finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});

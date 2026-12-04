@@ -18,6 +18,13 @@ Zieltag selbst ist das möglichst die erste gültige Ausgabe vor Sonnenaufgang.
 In den Soll-Mittelwert gehen nur verfügbare Originalprognosen ein. Fehlt die
 Prognose vom Zieltag, behalten die übrigen Ausgaben ihre Gewichte.
 
+## Letzte Dashboardwerte ohne Verbindung
+
+Am 04.12.2026 auf dem Anzeigehandy beobachtet. „Letzter Stand“ zeigte mehrere
+leere Victron-Kacheln und Solarkurven. Die Anzeige behält im Quellcode jetzt
+zuordenbare letzte Messwerte und vorhandene Kurven mit Zeitstempel bei einem
+Verbindungsabbruch. Die Kacheln bleiben als veraltet gekennzeichnet.
+
 ## 03.12.2026 · AutarPie 3.3.1 veröffentlicht
 
 Das Akutupdate priorisiert bestätigte Schaltwünsche des Fahrhandys vor der

@@ -143,17 +143,19 @@
       }
       const primary=this.series[0],m=C.CATALOG[this.tile.metric];
       if(this.period.mode==='sunrise'&&(this.tile.metric==='solar'||m.flow==='solar')){const full=this.view.from===this.base.from&&this.view.to===this.base.to;this.base=C.solarPlotWindow(this.base,primary.data.points||[],m.flow==='solar'?primary.data.summary:null);if(full)this.view={from:this.base.from,to:this.base.to};}
-      const shunt=this.a.reading('shunt'),chargeEstimate=this.tile.metric==='chargeTime'?this.d.updateChargeEstimate(shunt,snapshot):null;
+      const shunt=this.a.reading('shunt'),solar=this.a.reading('solar'),chargeEstimate=this.tile.metric==='chargeTime'?this.d.updateChargeEstimate(shunt,snapshot):null;
       if(this.tile.metric==='chargeTime')$('tileDetailTitle').textContent=C.tileLabel(this.tile,chargeEstimate);
-      let value=m.modelPower&&this.valueMode==='live'?C.displayValue({...this.tile,period:{...this.tile.period,mode:'live'},valueMode:'live'},primary.data.summary,shunt,this.a.reading('solar'),snapshot):this.valueMode==='live'?C.signedValue(this.tile,C.liveValue(this.tile.metric,shunt,this.a.reading('solar'),snapshot,Date.now(),chargeEstimate)):C.signedValue(this.tile,C.historicalValue(this.tile.metric,primary.data.summary?.[this.valueMode],snapshot.settings.capacity||100));
-      value=C.convert(value,this.tile.unit,this.tile.metric,snapshot);
-      const status=C.dataStatus({...this.tile,type:'chart',valueMode:this.valueMode},primary.data,snapshot,shunt,this.a.reading('solar'),Date.now(),globalThis.AutarPieMetricUI?.describe(this.tile,snapshot,shunt,this.a.reading('solar'),Date.now()));
+      const displayTile={...this.tile,type:'chart',valueMode:this.valueMode,period:{...this.tile.period,aggregate:this.valueMode}};
+      const shown=C.tileDisplayValue(displayTile,primary.data,shunt,solar,snapshot,chargeEstimate);
+      const value=C.convert(shown.value,this.tile.unit,this.tile.metric,snapshot);
+      const status=C.dataStatus(displayTile,primary.data,snapshot,shunt,solar,Date.now(),globalThis.AutarPieMetricUI?.describe(this.tile,snapshot,shunt,solar,Date.now()));
+      if(shown.at){status.at=shown.at;status.stale=true;}
       this.root.querySelector('.detail-main').classList.toggle('data-outdated',status.stale||this.series.some(s=>s.data.stale||s.data.pending||s.data.refreshError));
       const color=this.d.paint(this.tile.color,this.tile,true),reading=$('detailReading');reading.style.setProperty('--tile-color',color);reading.style.setProperty('--number-size','42px');
       const number=`<strong class="detail-number">${esc(C.format(value,this.tile))}</strong><span>${esc(m.status?'':this.tile.unit)}${m.modelPower||m.estimated||primary.data.summary?.modelledMillis>0?' · geschätzt':''}</span>`;
       this.value=value;reading.innerHTML=this.tile.type==='gauge'?this.gauge():`<div class="detail-number-row">${number}</div>`;
       if(this.d.supplyUnitHint(this.tile))reading.insertAdjacentHTML('beforeend',`<p class="detail-container-size">${esc(this.d.supplyUnitHint(this.tile))}</p>`);
-      reading.insertAdjacentHTML('beforeend',`<p>${esc(this.tile.metric==='chargeTime'?C.chargeHint(chargeEstimate):{live:'Aktuell',last:'Letzter Wert',avg:'Durchschnitt',min:'Minimum',max:'Maximum'}[this.valueMode])}</p>${m.liveOnly&&m.hint?`<p class="detail-live-note">${esc(m.hint)}</p>`:''}`);
+      reading.insertAdjacentHTML('beforeend',`<p>${esc(shown.at?'Letzter Messwert':this.tile.metric==='chargeTime'?C.chargeHint(chargeEstimate):{live:'Aktuell',last:'Letzter Wert',avg:'Durchschnitt',min:'Minimum',max:'Maximum'}[this.valueMode])}</p>${m.liveOnly&&m.hint?`<p class="detail-live-note">${esc(m.hint)}</p>`:''}`);
       $('detailCompareCount').textContent=this.selected.size>1?'('+String(this.selected.size-1)+')':'';
       $('detailLegend').innerHTML=this.series.map((s,i)=>`<span><i style="background:${this.color(s,i)}"></i>${esc(label(s.tile))} · ${esc(s.tile.unit)}</span>`).join('');
       const notes=[this.base.note||'',m.hint||''];

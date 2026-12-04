@@ -277,8 +277,8 @@
         let data=query?this.data(t,query,dailyFlow?Math.max(query.from,sun.solarFrom??query.from):query.from,dailyFlow?sun.solarTo??query.to:query.to):null;
         if(window&&t.period.mode==='sunrise'&&(t.metric==='solar'||m.flow==='solar'))window=C.solarPlotWindow(window,data?.points||[],m.flow==='solar'?data?.summary:null);
         if(window?.solarFrom!=null&&t.metric==='solar'&&!m.flow&&data){const points=(data.points||[]).filter(p=>p.t>=window.from&&p.t<=window.to);data={...data,points,summary:this.summary(points)};}
-        let value=C.displayValue(t,data?.summary,shunt,solar,snapshot,this.chargeEstimate);
-        value=C.convert(value,t.unit,t.metric,snapshot);
+        const shown=C.tileDisplayValue(t,data,shunt,solar,snapshot,this.chargeEstimate);
+        const value=C.convert(shown.value,t.unit,t.metric,snapshot);
         const info=globalThis.AutarPieMetricUI?.describe(t,snapshot,shunt,solar,m.resourceCategory==='scooter'?Date.now():now);const estimated=m.modelPower||m.estimated||info?.estimated||data?.summary?.modelledMillis>0;
         const reading=`<strong class="tile-number">${esc(C.format(value,t))}</strong><span class="tile-unit">${!m.status?esc(t.unit):''}${estimated?'<small class="tile-estimate-tag"> · geschätzt</small>':''}</span>`;
         const visual=el.querySelector('.tile-visual');
@@ -296,7 +296,7 @@
         if(m.energy&&!data?.error)hint=t.period.mode==='sunrise'?`${this.periodLabel(t,window)} · ${Math.floor((data?.summary?.coverage||0)*100)} %`:`Berechnet · ${this.periodLabel(t,window)} · ${Math.floor((data?.summary?.coverage||0)*100)} % erfasst`;
         if(m.energy&&data?.summary?.interpolatedMillis>0)hint=this.periodLabel(t,window)+' · '+Math.floor((data.summary.measuredCoverage??data.summary.coverage??0)*100)+' % gemessen · kurz interpoliert';
         if(data?.summary?.modelledMillis>0)hint=this.periodLabel(t,window)+' · '+Math.floor((data.summary.coverage||0)*100)+' % abgedeckt · mit mobilem Modellanteil';
-        if(t.type==='chart'&&C.usesLiveValue(t))hint=`${C.finite(value)?'Aktuell':'Kein Livewert'} · ${data?.error?'Verlauf nicht verfügbar':(t.period.mode==='sunrise'?'':'Verlauf: ')+this.periodLabel(t,window)}`;
+        if(t.type==='chart'&&C.usesLiveValue(t))hint=`${shown.at?'Letzter Messwert':C.finite(value)?'Aktuell':'Kein Livewert'} · ${data?.error?'Verlauf nicht verfügbar':(t.period.mode==='sunrise'?'':'Verlauf: ')+this.periodLabel(t,window)}`;
         else if(data?.error)hint='Zeitraum nicht verfügbar';
         if(data?.pending)hint=data.stale?'Letzter Stand · neue Daten werden geladen …':'Daten werden im Hintergrund geladen …';
         else if(data?.refreshError)hint='Letzter Stand · Aktualisierung fehlgeschlagen';
@@ -314,6 +314,7 @@
         const cachedRoller=C.usesLiveValue(t)&&(m.kind==='roller'||info?.stale)&&!snapshot.roller?.fresh&&snapshot.roller?.lastKnown?.at;el.classList.toggle('cached-reading',!!cachedRoller);
         if(!C.usesLiveValue(t)){delete el.dataset.bmsAt;delete el.dataset.readingState;}
         const status=C.dataStatus(t,data,snapshot,shunt,solar,Date.now(),info);
+        if(shown.at){status.at=shown.at;status.stale=true;}
         if(status.stale&&!cachedRoller){if(!/Letzter Stand|geladen|verfügbar/.test(hint))hint='Letzter Stand · '+hint;if(status.at)hint+=' · Stand '+new Date(status.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
         if(cachedRoller)hint='Letzter Stand – keine aktuellen BMS-Daten · '+new Date(snapshot.roller.lastKnown.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · Roller nicht erreichbar';
         if(C.usesLiveValue(t)&&(m.kind==='roller'||t.metric==='rollerRange')){const at=snapshot.roller?.fresh?snapshot.roller?.live?.at:snapshot.roller?.lastKnown?.at;globalThis.WattRoller.markTile(el,at,!!cachedRoller,hint);el.setAttribute('aria-label',(t.title||m.label)+(cachedRoller?' · '+hint:'')+' anpassen');}
