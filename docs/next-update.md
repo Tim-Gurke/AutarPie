@@ -25,6 +25,25 @@ leere Victron-Kacheln und Solarkurven. Die Anzeige behält im Quellcode jetzt
 zuordenbare letzte Messwerte und vorhandene Kurven mit Zeitstempel bei einem
 Verbindungsabbruch. Die Kacheln bleiben als veraltet gekennzeichnet.
 
+## Bedarfsgesteuerte BMS-Suche der Aushilfe
+
+Am 04.12.2026 wurde auf einem Anzeigehandy wiederholte BMS-Suche im Abstand
+der konfigurierten Suchpause beobachtet. Im Fahr-Cockpit startet derzeit jede
+aktive Bereitschaft ihre eigene BLE-Suche. Die Freigabe der Zentrale wird erst
+beim Verbindungsversuch geprüft. Benachrichtigungsrechte beeinflussen die
+Anzeige des Suchstatus.
+
+Gewünschtes Verhalten für ein späteres Update. Die Zentrale sucht und liest
+im Normalbetrieb. Bei fehlendem BMS-Empfang erhält höchstens eine freigegebene
+Aushilfe ein befristetes Suchfenster. Ohne Treffer folgt eine Pause. Erst
+danach darf die Zentrale erneut eine Aushilfe auswählen. Außerhalb des
+Anlagenverbunds bleibt eine reine Aushilfe inaktiv. Eine ausdrücklich aktive
+Fahrbereitschaft behält ihren Vorrang und ihren direkten Betrieb unterwegs.
+
+Prüffälle: Zentrale liest zuverlässig, Zentrale verliert den Roller, zwei
+freigegebene Anzeigen sind gleichzeitig erreichbar, Roller abwesend,
+WLAN-Wechsel sowie bestätigter Schaltwunsch vom Fahrhandy während einer Aushilfe.
+
 ## 03.12.2026 · AutarPie 3.3.1 veröffentlicht
 
 Das Akutupdate priorisiert bestätigte Schaltwünsche des Fahrhandys vor der
