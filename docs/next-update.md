@@ -1,5 +1,27 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## Vorgemerkt · Tageswert-Kacheln werden bei laufender Verbindung grau
+
+Am 05.12.2026 unter AutarPie 3.3.2 auf dem S20 beobachtet. Der Anlagenverbund
+zeigte einen aktuellen Datenstand. Mehrere Tageswerte mitsamt Kurven wurden
+trotzdem wiederholt grau dargestellt. Die Dauer und die Ursache jedes
+einzelnen Auftretens am Gerät sind offen.
+
+Mit dem veröffentlichten Quellstand nachgestellt. Bei einer normalen
+Hintergrundaktualisierung kann der lokal gespeicherte Zwischenstand ein
+noch aktuelles, fertig berechnetes Ergebnis verdrängen. Solarertrag,
+Geräteverbrauch, Akkubilanz und mobiler Solarertrag werden dann grau,
+obwohl die Verbindung besteht und kein neuer Fehler gemeldet wurde.
+
+Gewünschtes Verhalten. Ein aktueller Wert bleibt beim Nachladen farbig.
+Ist noch kein aktueller Stand verfügbar, bleiben gespeicherte Werte und
+Kurven mit Kennzeichnung sichtbar. Ein tatsächlicher Verbindungsabbruch,
+ein Abruffehler oder veraltete Daten werden weiterhin angezeigt.
+
+Eine mögliche Korrektur wurde im JavaScript geprüft. Der nachgestellte Fall
+und die 38 bestehenden Prüfungen der Abruflogik waren erfolgreich.
+Die Korrektur steht noch aus. Eine Geräteprüfung ist weiterhin offen.
+
 ## Vorgemerkt · Überlappende Meldungen bei fehlender Bestätigung
 
 Am 05.12.2026 auf einem Anzeigehandy mit AutarPie 3.3.2 beobachtet.
