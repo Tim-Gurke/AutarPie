@@ -1,5 +1,17 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## Vorgemerkt · Überlappende Meldungen bei fehlender Bestätigung
+
+Am 05.12.2026 auf einem Anzeigehandy mit AutarPie 3.3.2 beobachtet.
+Die Meldung „Keine Bestätigung vom Hauptgerät“ erscheint unten als
+Statusleiste und erneut als Kurzmeldung. Die beiden Hinweise überdecken sich.
+
+Der Befehlsstatus zeigt den Fehler bereits an. Der Aufrufer kann denselben
+Fehler zusätzlich als Kurzmeldung ausgeben. Das Ergebnis eines Steuerauftrags
+soll einmal lesbar angezeigt werden. Die Rückmeldung muss bei einer fehlenden
+Bestätigung weiterhin erkennbar sein. Prüfen bei Zeitüberschreitung und
+abgelehntem Auftrag sowie mit geöffneter Eingabemaske.
+
 ## Vorgemerkt · Bedarfsgesteuerte BMS-Suche der Aushilfe
 
 Am 04.12.2026 wurde auf einem Anzeigehandy wiederholte BMS-Suche im Abstand
