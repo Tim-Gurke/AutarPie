@@ -1,5 +1,27 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## Vorgemerkt · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
+
+Am 05.12.2026 blieb auf dem Fahrhandy beim Betrieb mit gesperrtem Display
+die erwartete Energiespar-Umschaltung aus. Die Ursache der fehlenden
+Aufzeichnung am Gerät ist offen.
+
+In AutarPie 3.3.2 öffnet das Benachrichtigungsmenü des Fahr-Cockpits noch
+die ScootPit-Kanal-IDs `monitor` und `ride_events`. Der Fahrdienst sendet
+auf `fahr-cockpit-monitor` und `fahr-cockpit-events`. Das Menü kann
+dadurch gleichnamige Kanäle anlegen, die der Fahrdienst nicht verwendet.
+
+Menü und Fahrdienst sollen dieselben Kanal-IDs verwenden. Die Wechselanleitung
+soll die separaten Android-Freigaben für AutarPie und die Umstellung des
+App-Absenders in vorhandenen Samsung-Routinen erklären. Nutzerdefinierte
+Titel und Texte der Routine-Nachrichten bleiben beim Profilimport erhalten,
+soweit sie im Export enthalten sind.
+
+Prüfen auf dem Fahrhandy mit gesperrtem Display. Fahrtbeginn und Fahrtende
+senden über den im Menü geöffneten Kanal. Ausgeblendete Dauerbenachrichtigung
+und aktivierte Routine-Signale sind unabhängig. Fahrtenbucheintrag und
+Energiespar-Umschaltung jeweils prüfen.
+
 ## Vorgemerkt · Tageswert-Kacheln werden bei laufender Verbindung grau
 
 Am 05.12.2026 unter AutarPie 3.3.2 auf dem S20 beobachtet. Der Anlagenverbund
