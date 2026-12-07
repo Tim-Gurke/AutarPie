@@ -1,5 +1,28 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## Vorgemerkt · Zu optimistische Solarprognose bei bedecktem Winterwetter
+
+Am 07.12.2026 unter AutarPie 3.3.2 beobachtet. Die Solarvorschau zeigte auch
+nach beobachteter Aktualisierung mehrere Sonnenstunden, während ein anderer
+Wetterdienst für denselben Ort keine Sonnenstunden erwartete. Am Vortag lag
+der angezeigte feste Ist-Ertrag unter einem Zehntel des gewichteten Solls.
+Messabdeckung, mögliche Ladebegrenzung und exakte Wetter-Ausgabezeit am
+Gerät sind zur Einordnung separat zu prüfen.
+
+Der Wetterabruf über das Anzeigehandy fragt Open-Meteos Standardvorhersage ab.
+Er liefert die Einstrahlung je Modulgeometrie ohne getrennte Wettermodelle.
+Die Berechnung kann vorhandene Modellreihen vergleichen, erhält sie auf
+diesem Abrufweg aber nicht. Die Wetterkachel zeigt Ertrag und Akkustand als
+Einzelwerte. Die berechnete Spanne steht in der Tagesdetailansicht.
+
+Zuerst die stündliche Einstrahlung und Bewölkung der Standardvorhersage mit
+einem für den Standort geeigneten regionalen Modell vergleichen. Den Wechsel
+zwischen Tagespotenzial und verbleibendem Ertrag, den Zeitpunkt des Abrufs
+und eine fehlgeschlagene Aktualisierung nachvollziehbar anzeigen. Bei deutlich
+abweichenden Modellwerten oder schwacher Datengrundlage eine vorsichtige
+Akkureserve für die Tagesplanung sichtbar machen. Historisches Soll und
+gemessenen Ist-Ertrag mit Abdeckung und Ladebegrenzung getrennt prüfen.
+
 ## Vorgemerkt · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
 
 Am 05.12.2026 blieb auf dem Fahrhandy beim Betrieb mit gesperrtem Display
