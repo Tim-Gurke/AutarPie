@@ -9,19 +9,20 @@ der angezeigte feste Ist-Ertrag unter einem Zehntel des gewichteten Solls.
 Messabdeckung, mögliche Ladebegrenzung und exakte Wetter-Ausgabezeit am
 Gerät sind zur Einordnung separat zu prüfen.
 
-Der Wetterabruf über das Anzeigehandy fragt Open-Meteos Standardvorhersage ab.
-Er liefert die Einstrahlung je Modulgeometrie ohne getrennte Wettermodelle.
-Die Berechnung kann vorhandene Modellreihen vergleichen, erhält sie auf
-diesem Abrufweg aber nicht. Die Wetterkachel zeigt Ertrag und Akkustand als
-Einzelwerte. Die berechnete Spanne steht in der Tagesdetailansicht.
+Seit 3.2.0 ergänzt der direkte Internetabruf die Standardvorhersage um
+DWD ICON, ECMWF IFS und NOAA GFS. Beim Weiterleiten vom Anzeigehandy an die
+Zentrale fehlt diese Ergänzung seit Einführung dieses Abrufwegs in 3.3.0
+und auch in 3.3.2. Der Abruf über das S20 liefert nur Open-Meteos
+Standardvorhersage. Die 61 Prüfungen der Solarberechnung, darunter die
+Berechnung je Modell mit anschließender Mittelung, sind erfolgreich.
+Der Abrufweg zum G5 wurde am Gerät noch nicht geprüft.
 
-Zuerst die stündliche Einstrahlung und Bewölkung der Standardvorhersage mit
-einem für den Standort geeigneten regionalen Modell vergleichen. Den Wechsel
-zwischen Tagespotenzial und verbleibendem Ertrag, den Zeitpunkt des Abrufs
-und eine fehlgeschlagene Aktualisierung nachvollziehbar anzeigen. Bei deutlich
-abweichenden Modellwerten oder schwacher Datengrundlage eine vorsichtige
-Akkureserve für die Tagesplanung sichtbar machen. Historisches Soll und
-gemessenen Ist-Ertrag mit Abdeckung und Ladebegrenzung getrennt prüfen.
+Die vorhandene Modellabfrage auch beim Wetterabruf des Anzeigehandys
+verwenden. Den Basisabruf zügig bereitstellen und verfügbare Modellwerte
+nachreichen. Den Wetterstand und die tatsächlich verwendeten Modelle
+anzeigen. Bei deutlich abweichenden Modellen eine vorsichtige Akkureserve
+für die Tagesplanung sichtbar machen. Historisches Soll und gemessenen
+Ist-Ertrag mit Abdeckung und Ladebegrenzung getrennt prüfen.
 
 ## Vorgemerkt · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
 
