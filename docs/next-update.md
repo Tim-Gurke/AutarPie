@@ -8,9 +8,19 @@ den AutarPie-Kacheln sollen Ladestand, Ladestrom und Ladeleistung ebenfalls
 sichtbar sein, auch wenn das G5 gerade nicht erreichbar ist.
 
 In 3.3.2 ergänzt der Anlagenverbund auf diesem Anzeigehandy aus dem
-Fahr-Cockpit nur den letzten Akkustand. Die laufende Anzeige soll frische
-Messwerte desselben Rollers aus der vorhandenen BMS-Verbindung des S20
-verwenden. Bei einer Empfangslücke gilt der letzte Wert mit Zeitstempel.
+Fahr-Cockpit nur den letzten Akkustand. Tim hat am 18.12.2026 präzisiert,
+dass die vorhandenen Roller-Kacheln auf dem S20 ihre Werte automatisch
+wechseln sollen. Ist das G5 nicht erreichbar, verwenden Kacheln und
+E-Scooter-Bereich frische Messwerte desselben Rollers aus der vorhandenen
+BMS-Verbindung des Fahr-Cockpits. Die Kachelanordnung bleibt erhalten.
+
+Sobald das G5 wieder frische Rollerwerte liefert, übernimmt es die Anzeige
+wieder. Solange nur das Fahr-Cockpit frische Daten liefert, bleiben seine
+Werte sichtbar. Liefern beide Quellen keine frischen Messwerte, erscheint
+der letzte bekannte Stand mit Zeitstempel und Kennzeichnung als veraltet.
+Der Wechsel betrifft ausschließlich die Rolleranzeige. Die Erreichbarkeit
+des G5 dient als Eingang für die Quellenwahl und ändert den Anlagenstandort
+auch dann nicht, wenn das G5 vor Ort ausgeschaltet ist.
 
 Die Energiezuordnung zum Wohnwagen setzt seinen bestätigten Ladeweg voraus.
 Eine ausdrücklich als extern zugeordnete Ladung bleibt bei der
