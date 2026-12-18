@@ -2,6 +2,12 @@
 
 ## Vorgemerkt · Externe Rollerladung in AutarPie anzeigen
 
+**Priorität von Tim am 18.12.2026:** Die Ladeanzeige unterwegs zuerst
+bearbeiten. Bei einer externen Ladung mit unerreichbarem G5 und frischen
+BMS-Daten im Fahr-Cockpit sollen die vorhandenen Roller-Kacheln auf dem S20
+Ladestand, Ladestrom und Ladeleistung laufend anzeigen. Diesen Ablauf
+unabhängig von der Übernahme in Reichweite der Zentrale prüfen.
+
 Am 18.12.2026 lädt Tim den Roller unterwegs am 230-V-Netz. Das Fahr-Cockpit
 auf dem S20 empfängt die BMS-Werte. Im normalen E-Scooter-Bereich und auf
 den AutarPie-Kacheln sollen Ladestand, Ladestrom und Ladeleistung ebenfalls
@@ -205,6 +211,13 @@ das Fahr-Cockpit „Roller-Verbindung wird übernommen“. Nach 20 Sekunden
 folgt „Übernahme abgelaufen“. Das S10 liegt als Aushilfe im Wohnwagen und
 zeigt Suchläufe. Daraus lässt sich keine aktive BMS-Verbindung des S10
 ableiten. Der konkrete Netzwerk- und Besitzstatus beim Fehlschlag ist offen.
+
+**Weitere Praxismeldung am 18.12.2026:** Tim berichtet, dass die
+BMS-Übernahme auf dem S20 erst klappt, wenn er außer Reichweite geht.
+Welche Verbindung dabei abreißt und weshalb die Übernahme vorher scheitert,
+ist bisher ungeklärt. Fehler bei erreichbarer Zentrale und erfolgreiche
+Übernahme nach dem Reichweitenwechsel als zwei Zustände prüfen. Die
+Liveanzeige externer Ladungen auf dem S20 hat derzeit Vorrang.
 
 Im veröffentlichten Quellstand verfällt der Einschaltwunsch nach 20 Sekunden.
 Nach Verlust der Netzwerkverbindung zur Zentrale kann die direkte Verbindung
