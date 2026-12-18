@@ -1,5 +1,22 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## Vorgemerkt · Externe Rollerladung in AutarPie anzeigen
+
+Am 18.12.2026 lädt Tim den Roller unterwegs am 230-V-Netz. Das Fahr-Cockpit
+auf dem S20 empfängt die BMS-Werte. Im normalen E-Scooter-Bereich und auf
+den AutarPie-Kacheln sollen Ladestand, Ladestrom und Ladeleistung ebenfalls
+sichtbar sein, auch wenn das G5 gerade nicht erreichbar ist.
+
+In 3.3.2 ergänzt der Anlagenverbund auf diesem Anzeigehandy aus dem
+Fahr-Cockpit nur den letzten Akkustand. Die laufende Anzeige soll frische
+Messwerte desselben Rollers aus der vorhandenen BMS-Verbindung des S20
+verwenden. Bei einer Empfangslücke gilt der letzte Wert mit Zeitstempel.
+
+Die Energiezuordnung zum Wohnwagen setzt seinen bestätigten Ladeweg voraus.
+Eine ausdrücklich als extern zugeordnete Ladung bleibt bei der
+Wohnwagenbilanz und beim Lernen des Wohnwagenbedarfs außen vor. Die
+Ladeleistung im Roller ergibt sich aus BMS-Spannung und positivem Ladestrom.
+
 ## Vorgemerkt · Zu optimistische Solarprognose bei bedecktem Winterwetter
 
 Am 07.12.2026 unter AutarPie 3.3.2 beobachtet. Die Solarvorschau zeigte auch
