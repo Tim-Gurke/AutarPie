@@ -171,6 +171,40 @@
   }
   return [...rows.values()];
  }
+ if($('solarComparison'))$('solarComparison').onclick=()=>{
+  const H=window.WattWeatherHistory,today=window.WattSolarCore.stamp(Date.now(),app.snapshot.weather?.timezone)?.day;
+  if(!today||!app.native?.requestSolarComparison)return app.toast('Solarvergleich auf dem Auswertungshandy mit gültigem Wetterort öffnen.');
+  app.openModal('Solarvergleich exportieren',field('Von',`<input type="date" id="compareFrom" value="${H.shiftDay(today,-14)}">`)+
+   field('Bis einschließlich',`<input type="date" id="compareTo" value="${H.shiftDay(today,-1)}">`)+
+   '<p>Bis zu 31 abgeschlossene Tage aus dem lokalen Datenbestand. Die JSON-Datei enthält Prognosen, Anlagenparameter, Lernintervalle und Erträge. Fehlende Werte bleiben offen.</p><button id="compareSave" class="primary">JSON erstellen</button>');
+  $('compareSave').onclick=()=>{
+   const first=$('compareFrom').value,last=$('compareTo').value;
+   if(!first||!last||last<first||last>=today||last>H.shiftDay(first,30))return app.toast('Bitte 1 bis 31 abgeschlossene Tage auswählen.');
+   const windows={};
+   for(const d of app.snapshot.weather?.days||[])if(d.day>=first&&d.day<=last&&C.finite(d.sunrise)&&C.finite(d.sunset))windows[d.day]=[d.sunrise,d.sunset];
+   $('compareSave').disabled=true;
+   app.native.requestSolarComparison(first,last,JSON.stringify(windows));
+  };
+ };
+ window.onSolarComparison=result=>{
+  if(!$('compareSave'))return;
+  $('compareSave').disabled=false;
+  if(!result.days)return app.toast('Solarvergleich konnte nicht geladen werden.');
+  const H=window.WattWeatherHistory,rows=[...result.originals,...reviewRows()],audit=[];
+  window.WattSolarCore.calibration(result.observed,result.predicted,'','',Date.now(),audit);
+  const regulator=app.snapshot.devices?.find(d=>d.kind==='solar')?.mac,measured=new Map();
+  for(const d of app.snapshot.solarDaily||[])if(C.finite(d['Yield(Wh)'])&&d['Yield(Wh)']>=0&&(!d.device||d.device===regulator)&&(d.device||!measured.has(d.day)))measured.set(d.day,d['Yield(Wh)']);
+  const days=result.days.map(d=>{
+   const data=H.comparison(rows,d.day),fixedWh=d.fixedWh??measured.get(d.day)??null;
+   const originals=new Map();
+   for(const row of rows)if(row.day===d.day)originals.set(JSON.stringify([forecastId(row),row.issued]),{...row,inputs:row.inputs??null});
+   return {...d,...data,fixedWh,mobileEstimateWh:d.mobileWh??null,limits:d.limits??null,originals:[...originals.values()],
+     fixedCoverage:d.fixedPeriodMillis>0?d.fixedCoveredMillis/d.fixedPeriodMillis:null,
+     mobileCoverage:d.mobilePeriodMillis>0?d.mobileCoveredMillis/d.mobilePeriodMillis:null};
+  });
+  app.native.saveSolarComparison(JSON.stringify({version:result.version,zone:result.zone,from:result.first,to:result.last,
+    exportedAt:Date.now(),scope:'local',days,learningIntervals:audit,dayCount:days.length,completeExport:true}));
+ };
  function publishWeather(now){
   if(!app.native?.publishWeatherArchive||pendingPublication&&now-pendingPublication.at<90000||now<archivePublishAfter)return;
   const saved=new Map(archivedForecasts.map(row=>[forecastId(row),row.issued]));

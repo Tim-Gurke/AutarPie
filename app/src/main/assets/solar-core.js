@@ -56,20 +56,26 @@
   function weightedMedian(rows){const a=[...rows].sort((x,y)=>x.value-y.value),total=a.reduce((n,x)=>n+x.weight,0);let sum=0;for(let i=0;i<a.length;i++){sum+=a[i].weight;if(sum>=total/2)return Math.abs(sum-total/2)<1e-10&&i+1<a.length?(a[i].value+a[i+1].value)/2:a[i].value;}return null;}
   const emptyCalibration=()=>PARTS.map(()=>({factor:1,days:0,spread:.3,basis:'model',mobileFactor:1,mobileDays:0}));
   const unknownUsage=()=>({wh:null,parts:[null,null,null],days:0,manual:false,provisional:true,extrapolated:true,pendingSlots:[0,1,2],slotStats:[],usedHours:0,usedEstimatedHours:0});
-  function calibration(observations=[],forecasts=[],key='',hardware='',now=Date.now()){
-    const output=emptyCalibration();if(!key)return output;
+  function calibration(observations=[],forecasts=[],key='',hardware='',now=Date.now(),audit=null){
+    const output=emptyCalibration();if(!key&&!audit)return output;
     const predictions=new Map();
     for(const f of forecasts){if(!finite(f.wh)||f.wh<20||!finite(f.issued)||f.issued>f.from-12*HOUR||f.issued<f.from-3*DAY)continue;const id=f.key+':'+f.from+':'+f.to,old=predictions.get(id);if(!old||f.issued<old.issued)predictions.set(id,f);}
     for(let slot=0;slot<3;slot++){
       const local=[],weightedLocal=[],portable=[],reference=[],days=new Set(),portableDays=new Set(),referenceDays=new Set();
       for(const o of observations){
-        if(o.rebuildPending)continue;
+        if(o.slot!==slot)continue;
+        if(o.rebuildPending){audit?.push({from:o.from,to:o.to,slot,reason:'rebuild'});continue;}
         const actualKey=o.solarKey||o.key,f=predictions.get(actualKey+':'+o.from+':'+o.to);let eligible=o.learningVersion===2?o.solarEligible&&finite(o.solarCoverage)&&o.solarCoverage>=.98:o.mobileFree&&[o.coverage,o.solarCoverage,o.bulkCoverage].every(x=>finite(x)&&x>=.98),actual=o.solar,expected=f?.wh;
         if(!eligible&&f&&Array.isArray(f.intervals)){
           let covered=0,measured=0,predicted=0;for(const p of o.yieldParts||[]){if(p.key!==actualKey||!finite(p.solar)||p.solar<0||!finite(p.from)||!finite(p.to)||p.from<o.from||p.to>o.to||p.to<=p.from)continue;let span=0,potential=0;for(const h of f.intervals){if(!finite(h.wh)||h.wh<0||!finite(h.from)||!finite(h.to)||h.to<=h.from)continue;const overlap=Math.max(0,Math.min(p.to,h.to)-Math.max(p.from,h.from));span+=overlap;potential+=h.wh*overlap/(h.to-h.from);}if(span===p.to-p.from){covered+=span;measured+=p.solar;predicted+=potential;}}
           if(covered>=HOUR/2&&predicted>=20){eligible=true;actual=measured;expected=predicted;}
         }
-        if(o.slot!==slot||!f||!eligible||!finite(actual)||actual<0||finite(o.to)&&(o.to<learningSince(now)||o.to>now))continue;const ratio=actual/expected;if(ratio<.15||ratio>3)continue;
+        const ratio=actual/expected;
+        const reason=!f?'missingEligibleForecast':!eligible?'coverageOrLimit':!finite(actual)||actual<0?'missingMeasurement':
+          finite(o.to)&&(o.to<learningSince(now)||o.to>now)?'outsideWindow':ratio<.15||ratio>3?'outlier':null;
+        audit?.push({day:o.day,from:o.from,to:o.to,slot,context:actualKey,coverage:o.solarCoverage??null,
+          measuredWh:actual??null,expectedWh:expected??null,issued:f?.issued??null,eligible:!reason,reason});
+        if(reason)continue;
         if(actualKey===key){local.push(ratio);weightedLocal.push({value:ratio,weight:Math.exp(-Math.max(0,now-(o.to??now))/DAY/240)});days.add(o.day);if(o.portableEligible){reference.push(ratio);referenceDays.add(o.day);}}
         if(hardware&&o.systemKey===hardware&&f.systemKey===hardware&&o.portableEligible&&finite(o.to)&&o.to<=now&&now-o.to<=180*DAY){portable.push(ratio);portableDays.add(o.day);}
       }

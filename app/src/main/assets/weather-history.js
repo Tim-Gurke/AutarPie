@@ -73,6 +73,19 @@
     const forecasts=[...chosen.values()],weight=forecasts.reduce((sum,row)=>sum+row.weight,0);
     return {wh:weight?forecasts.reduce((sum,row)=>sum+row.weight*row.wh,0)/weight:null,forecasts};
   }
+  // Test the candidate against the same immutable originals as the dashboard.
+  function comparison(rows,day){
+    const original=weightedForecast(rows,day);
+    let sum=0,total=0;
+    const forecasts=original.forecasts.map(row=>{
+      const testWeight=[20,15,10,8,6,4,2][row.lead]??1;
+      sum+=row.wh*testWeight;total+=testWeight;
+      return {...row,inputs:row.inputs??null,testWeight};
+    });
+    const forecastsByLead=new Set(forecasts.map(f=>f.lead));
+    return {day,displayWh:original.wh,testWh:total?sum/total:null,forecasts,
+      missingLeads:Array.from({length:15},(_,i)=>i).filter(i=>!forecastsByLead.has(i))};
+  }
   const shiftDay=(day,count)=>new Date(dayTime(day)+count*DAY).toISOString().slice(0,10);
   function weekEstimate(values){
     const available=values.filter(finite);
@@ -137,5 +150,5 @@
     });
     return {days,weeks:allWeeks.filter(week=>week.from<first),allWeeks};
   }
-  return {coverage,retainForecasts,weightedForecast,retrospective,shiftDay,weekEstimate,forecastWeightVersion};
+  return {comparison,coverage,retainForecasts,weightedForecast,retrospective,shiftDay,weekEstimate,forecastWeightVersion};
 });

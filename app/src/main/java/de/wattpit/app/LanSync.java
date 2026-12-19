@@ -302,6 +302,12 @@ final class LanSync {
         return epoch+"|"+device;
     }
 
+    JSONObject comparisonLimits(long from,long to)throws Exception{
+        return analysis().planning.forecastLimits(from,to);
+    }
+    JSONObject comparison(String first,String last)throws Exception{
+        return analysis().planning.comparison(sharedWeatherOwner(),first,last);
+    }
     JSONObject localWeatherResults()throws Exception{
         SolarPlanning local=analysis().planning;
         return weatherResults(local.getReadableDatabase(),sharedWeatherOwner());

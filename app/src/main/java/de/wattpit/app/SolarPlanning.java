@@ -361,6 +361,36 @@ final class SolarPlanning extends SQLiteOpenHelper {
         if(given.length()>0)WeatherClient.storePlace(repository,edit,WeatherClient.checkedPlace(given));
         if(!edit.commit())throw new java.io.IOException();SuppliesStore.recordSite(repository);WeatherClient.refresh(repository,false);
     }
+    JSONObject comparison(String owner,String first,String last)throws Exception{
+        java.time.LocalDate start=java.time.LocalDate.parse(first),end=java.time.LocalDate.parse(last);
+        java.time.ZoneId zone=weatherZone();
+        if(end.isBefore(start)||end.isAfter(start.plusDays(30))||!end.isBefore(java.time.LocalDate.now(zone)))
+            throw new IllegalArgumentException("Bitte bis zu 31 abgeschlossene Tage wählen.");
+        SQLiteDatabase db=getReadableDatabase();
+        JSONObject result=new JSONObject().put("first",first).put("last",last).put("zone",zone.getId());
+        JSONArray days=new JSONArray(),originals=new JSONArray(),observed=new JSONArray(),predicted=new JSONArray();
+        for(java.time.LocalDate date=start;!date.isAfter(end);date=date.plusDays(1)){
+            JSONObject row=SharedWeatherArchive.get(db,owner,"day",date.toString());
+            days.put(row!=null?row:new JSONObject().put("day",date.toString()));
+        }
+        try(Cursor c=db.rawQuery("SELECT payload FROM shared_weather_results WHERE owner=? AND kind='forecast' AND id>=? AND id<? ORDER BY id",
+                new String[]{owner,first+"/",end.plusDays(1)+"/"})){
+            while(c.moveToNext())originals.put(new JSONObject(c.getString(0)));
+        }
+        String from=""+start.atStartOfDay(zone).toInstant().toEpochMilli(),to=""+end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        try(Cursor c=db.rawQuery("SELECT payload FROM observations WHERE source=? AND start>=? AND start<? ORDER BY start",new String[]{source(devices()),from,to})){
+            while(c.moveToNext()){
+                JSONObject sample=new JSONObject(c.getString(0)),clean=new JSONObject();
+                for(String k:new String[]{"day","slot","key","solarKey","from","to","solar","yieldParts","learningVersion","solarEligible","solarCoverage","mobileFree","coverage","bulkCoverage","rebuildPending"})
+                    if(sample.has(k))clean.put(k,sample.get(k));
+                observed.put(clean);
+            }
+        }
+        try(Cursor c=db.rawQuery("SELECT payload,MIN(issued) FROM forecasts WHERE start>=? AND start<? AND issued<=start-43200000 AND issued>=start-259200000 GROUP BY key,start,end",new String[]{from,to})){
+            while(c.moveToNext())predicted.put(new JSONObject(c.getString(0)));
+        }
+        return result.put("days",days).put("originals",originals).put("observed",observed).put("predicted",predicted);
+    }
     JSONObject forecastLimits(long from,long to)throws Exception{
         if(from<0||to<=from||to-from>26L*3600000||to>System.currentTimeMillis())throw new java.io.IOException("Ungültiges Tageslichtfenster.");
         String[] devices=devices();

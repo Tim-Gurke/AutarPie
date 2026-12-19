@@ -45,6 +45,9 @@ public final class DisplayActivity extends Activity {
     private volatile boolean detailFocus;
     private CsvCodec.Table pendingImport;
     private volatile String pendingSettingsExport;
+    private static final int EXPORT_COMPARISON=28;
+    private volatile Object comparisonOwner;
+    private volatile String comparisonJson;
     private String pendingChargerMac="";
     private boolean pageReady;
     private JSONObject pendingSettingsPreview;
@@ -227,6 +230,23 @@ public final class DisplayActivity extends Activity {
         if (requestCode == BLUETOOTH) {
             if (resultCode == RESULT_OK) startAfterPermissions();
             else { pendingStart = false; pendingArchive=null; repository.message("Bluetooth wurde nicht eingeschaltet."); }
+            return;
+        }
+        if(requestCode==EXPORT_COMPARISON){
+            String report=comparisonJson;comparisonJson=null;
+            Object owner=comparisonOwner;
+            if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
+            Uri target=data.getData();
+            files.execute(()->{
+                try{
+                    if(report==null||owner!=lan.identity())throw new IOException("Bitte Solarvergleich erneut erstellen.");
+                    try(OutputStream output=getContentResolver().openOutputStream(target,"wt")){
+                        if(output==null)throw new IOException("Ziel nicht beschreibbar.");
+                        output.write(report.getBytes(StandardCharsets.UTF_8));
+                    }
+                    repository.message("Solarvergleich gespeichert.");
+                }catch(Exception e){error(e);}
+            });
             return;
         }
         if(requestCode==EXPORT_CHARGER_JOURNAL&&resultCode!=RESULT_OK)new File(getCacheDir(),"608pd-journal-export.json").delete();
@@ -748,6 +768,36 @@ public final class DisplayActivity extends Activity {
             if(lan.viewer())return;
             runOnUiThread(() -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("text/csv").putExtra(Intent.EXTRA_TITLE,"AutarPie-Verlauf.csv"),EXPORT));
+        }
+        @JavascriptInterface public void requestSolarComparison(String first,String last,String windows){
+            Object owner=lan.identity();boolean viewer=lan.viewer();
+            files.execute(()->{
+                try{
+                    JSONObject report=viewer?lan.comparison(first,last):solarPlanning.comparison(solarPlanning.mobileArchiveOwner(),first,last);
+                    JSONObject daylight=new JSONObject(windows);
+                    JSONArray days=report.getJSONArray("days");
+                    for(int i=0;i<days.length();i++){
+                        JSONObject day=days.getJSONObject(i);
+                        JSONArray span=daylight.optJSONArray(day.getString("day"));
+                        if(span!=null)try{
+                            long from=span.getLong(0),to=span.getLong(1);
+                            JSONObject limits=viewer?lan.comparisonLimits(from,to):solarPlanning.forecastLimits(from,to);
+                            day.put("limits",limits);
+                        }catch(Exception missing){day.put("limits",JSONObject.NULL);}
+                    }
+                    if(owner!=lan.identity()||viewer!=lan.viewer())throw new IOException("Anlage gewechselt.");
+                    comparisonOwner=owner;
+                    call("onSolarComparison",report.put("version",BuildConfig.VERSION_NAME));
+                }catch(Exception e){error(e);call("onSolarComparison",new JSONObject());}
+            });
+        }
+        @JavascriptInterface public void saveSolarComparison(String json){
+            if(comparisonOwner!=lan.identity()||json==null||json.length()>6000000){
+                repository.message("Bitte Solarvergleich für einen kürzeren Zeitraum erneut erstellen.");return;
+            }
+            comparisonJson=json;
+            runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE,"AutarPie-Solarvergleich.json"),EXPORT_COMPARISON));
         }
         @JavascriptInterface public void choosePlanningDiagnostics(){
             diagnosticOwner=lan.identity();diagnosticViewer=lan.viewer();

@@ -55,3 +55,20 @@ test('a genuinely issued regulator forecast survives unrelated missing mobile we
  assert.equal(H.weightedForecast(records,target).wh,400);
  assert.deepEqual(H.retainForecasts([], [{day:target,complete:false,measuredWh:null}],issueDay,issued,'setup'),[]);
 });
+test('comparison retains original issue and route, ignores missing leads and normalizes both weightings',()=>{
+ const day='2026-12-19',old=H.shiftDay(day,-7);
+ let rows=H.retainForecasts([],[{day,measuredWh:800}],old,100,'roof');
+ rows=H.retainForecasts(rows,[{day,measuredWh:170}],day,200,'roof',()=>({route:'display'}));
+ rows=H.retainForecasts(rows,[{day,measuredWh:999}],day,300,'roof');
+ const result=H.comparison(rows,day);
+ assert.equal(result.displayWh,(15*170+8*800)/23);
+ assert.equal(result.testWh,200);assert.equal(result.forecasts[0].inputs.route,'display');
+ assert.equal(result.forecasts[1].inputs,null);assert.equal(result.forecasts[1].testWeight,1);
+ assert.equal(result.missingLeads.length,13);assert.equal(H.comparison([],day).testWh,null);
+});
+test('diagnostic learning eligibility uses the production interval filters',()=>{
+ const S=require('../app/src/main/assets/solar-core.js'),audit=[],to=Date.now()-1,from=to-3600000;
+ const o={key:'roof',from,to,slot:0,solarCoverage:1,solarEligible:true,learningVersion:2};
+ S.calibration([{...o,solar:2},{...o,solar:90}],[{key:'roof',from,to,wh:100,issued:from-86400000}],'','',Date.now(),audit);
+ assert.equal(audit[0].reason,'outlier');assert.equal(audit[1].eligible,true);
+});
