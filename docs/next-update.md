@@ -20,13 +20,13 @@ wechseln sollen. Ist das G5 nicht erreichbar, verwenden Kacheln und
 E-Scooter-Bereich frische Messwerte desselben Rollers aus der vorhandenen
 BMS-Verbindung des Fahr-Cockpits. Die Kachelanordnung bleibt erhalten.
 
-Sobald das G5 wieder frische Rollerwerte liefert, übernimmt es die Anzeige
-wieder. Solange nur das Fahr-Cockpit frische Daten liefert, bleiben seine
-Werte sichtbar. Liefern beide Quellen keine frischen Messwerte, erscheint
-der letzte bekannte Stand mit Zeitstempel und Kennzeichnung als veraltet.
-Der Wechsel betrifft ausschließlich die Rolleranzeige. Die Erreichbarkeit
-des G5 dient als Eingang für die Quellenwahl und ändert den Anlagenstandort
-auch dann nicht, wenn das G5 vor Ort ausgeschaltet ist.
+Im Verbund zeigen die Kacheln frische Werte vom Gerät mit der bestätigten
+BMS-Verbindung. Kommt das G5 wieder in Reichweite, bleibt eine stabile
+Verbindung des S20 bestehen. Übernimmt das G5 tatsächlich und liefert
+frische Messwerte, verwenden die Kacheln dessen Werte. Ohne frische
+Messwerte erscheint der letzte bekannte Stand mit Zeitstempel und
+Kennzeichnung als veraltet. Die Erreichbarkeit des G5 und die Auswahl des
+BMS-Lesers ändern den Anlagenstandort nicht.
 
 Die Energiezuordnung zum Wohnwagen setzt seinen bestätigten Ladeweg voraus.
 Eine ausdrücklich als extern zugeordnete Ladung bleibt bei der
@@ -193,16 +193,27 @@ aktive Bereitschaft ihre eigene BLE-Suche. Die Freigabe der Zentrale wird erst
 beim Verbindungsversuch geprüft. Benachrichtigungsrechte beeinflussen die
 Anzeige des Suchstatus.
 
-Gewünschtes Verhalten für ein späteres Update. Die Zentrale sucht und liest
-im Normalbetrieb. Bei fehlendem BMS-Empfang erhält höchstens eine freigegebene
-Aushilfe ein befristetes Suchfenster. Ohne Treffer folgt eine Pause. Erst
-danach darf die Zentrale erneut eine Aushilfe auswählen. Außerhalb des
-Anlagenverbunds bleibt eine reine Aushilfe inaktiv. Eine ausdrücklich aktive
-Fahrbereitschaft behält ihren Vorrang und ihren direkten Betrieb unterwegs.
+**Präzisierung von Tim:** Eine stabile BMS-Verbindung darf beim S20 oder
+beim G5 bleiben, auch wenn der Roller am Wohnwagen steht und lädt. Ist
+noch kein Leser verbunden, darf die Zentrale zuerst suchen. Sobald ein
+Gerät zuverlässig frische Werte desselben Rollers liefert, nutzt der
+Verbund dessen Daten. Das andere Gerät versucht in dieser Zeit keine
+Übernahme. Eine Rückkehr in Reichweite oder kurzfristig schwankende
+Signalstärke lösen keinen Wechsel aus.
 
-Prüffälle: Zentrale liest zuverlässig, Zentrale verliert den Roller, zwei
-freigegebene Anzeigen sind gleichzeitig erreichbar, Roller abwesend,
-WLAN-Wechsel sowie bestätigter Schaltwunsch vom Fahrhandy während einer Aushilfe.
+Bricht die Verbindung ab oder bleiben frische Messwerte anhaltend aus,
+stimmen die Geräte die Übergabe ab. Höchstens ein freigegebenes Gerät
+erhält ein befristetes Suchfenster. Die Freigabe des bisherigen Lesers
+beziehungsweise das Ablaufen seiner Berechtigung vor der neuen Verbindung
+berücksichtigen. Ohne Treffer folgt eine Pause. Außerhalb des
+Anlagenverbunds bleibt eine reine Aushilfe inaktiv. Das Fahr-Cockpit arbeitet
+unterwegs direkt weiter. Der bestehende Vorrang eines ausdrücklich
+bestätigten Schaltwunsches bleibt wirksam.
+
+Prüffälle: stabile Verbindung auf G5 und S20 beim Laden, Rückkehr des
+jeweils anderen Geräts, kurze Funklücke und anhaltender Ausfall, Übergabe
+in beide Richtungen, zwei erreichbare Anzeigen, Roller abwesend,
+WLAN-Wechsel und bestätigter Schaltwunsch während der Aushilfe.
 
 ## 04.12.2026 · AutarPie 3.3.2 veröffentlicht
 
