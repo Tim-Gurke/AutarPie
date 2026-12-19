@@ -362,7 +362,22 @@ final class LanSync {
         JSONObject cache=WeatherRelay.downloadForecast(state);
         if(plant!=identity())return false;
         boolean accepted=weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(cache)).optBoolean("accepted");
-        if(accepted)refresh();
+        if(accepted){
+            refresh();
+            WeatherClient.relayModels(()->{
+                try{
+                    if(plant!=identity())return;
+                    Set<String> geometries=new LinkedHashSet<>();
+                    JSONArray entries=cache.getJSONArray("solar");
+                    for(int i=0;i<entries.length();i++){
+                        String geometry=entries.getJSONObject(i).getString("geometry");
+                        if(geometry.matches("[0-9.]+:-?[0-9.]+"))geometries.add(geometry);
+                    }
+                    if(WeatherClient.addModels(cache,cache.getJSONObject("place"),geometries,()->plant==identity())
+                            && plant==identity() && weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(cache)).optBoolean("accepted"))refresh();
+                }catch(Exception unavailable){/* The base forecast remains usable. */}
+            });
+        }
         return accepted;
     }
 

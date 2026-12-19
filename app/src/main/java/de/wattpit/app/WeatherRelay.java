@@ -51,7 +51,7 @@ final class WeatherRelay {
             if(geometry!=null)geometries.add(geometry);
         }
         for(String geometry:geometries)try{series.put(irradiance(base,geometry).put("updated",now));}catch(Exception ignored){}
-        return cache.put("version",5).put("forecastDays",16).put("pastDays",14).put("updated",now).put("geometryAttempt",now)
+        return cache.put("route","display").put("version",5).put("forecastDays",16).put("pastDays",14).put("updated",now).put("geometryAttempt",now)
             .put("partial",series.length()<geometries.size()).put("signature",state.getString("signature")).put("place",place).put("solar",series);
     }
 
@@ -61,14 +61,19 @@ final class WeatherRelay {
         return WeatherClient.irradiance(geometry,WeatherClient.get(url+"&hourly=global_tilted_irradiance&tilt="+parts[0]+"&azimuth="+parts[1]));
     }
 
-    static JSONObject acceptForecast(Repository repo,SolarPlanning planning,JSONObject cache)throws Exception{
+    static synchronized JSONObject acceptForecast(Repository repo,SolarPlanning planning,JSONObject cache)throws Exception{
         JSONObject configured=state(repo);
         long now=System.currentTimeMillis(),updated=cache.getLong("updated");
         if(!sameLocation(configured.getJSONObject("place"),cache.optJSONObject("place"))||!configured.getString("signature").equals(cache.optString("signature"))
             ||updated>now+120000||updated<now-3600000||cache.optJSONArray("solar")==null||cache.getJSONArray("solar").length()>32
             ||cache.optJSONArray("days")==null||cache.getJSONArray("days").length()>40||cache.optJSONArray("hours")==null)return rejected();
         JSONObject old=new JSONObject(repo.prefs.getString("weatherCache","{}"));
-        if(old.optLong("updated")>=updated)return new JSONObject().put("accepted",true);
+        if(old.optLong("updated")>updated)return rejected();
+        if(old.optLong("updated")==updated){
+            // Only enrich the exact relay generation. Never resurrect an older forecast.
+            if(!"display".equals(old.optString("route")) || !"display".equals(cache.optString("route"))
+                    || cache.optLong("modelMixAt")<=old.optLong("modelMixAt"))return rejected();
+        }
         if(!repo.prefs.edit().putString("weatherCache",cache.toString()).remove("weatherError").commit())throw new IOException();
         planning.captureNative();
         return new JSONObject().put("accepted",true);

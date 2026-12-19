@@ -135,7 +135,17 @@
           const revision=JSON.stringify([window.WattWeatherHistory.forecastWeightVersion,issueDay,weather.updated,solarKey,this.days.map(day=>[day.day,day.measuredWh])]);
           this.reviewStore.update(revision,(cancelled,done)=>{
             if(cancelled())return;
-            const rows=window.WattWeatherHistory.retainForecasts(this.reviewStore.value?.rows,this.days,issueDay,now,solarKey);
+            const groups=eq.groups.filter(g=>plan.groups[g.id]?.active).map(g=>{
+              const setting=plan.groups[g.id];
+              return {geometry:C.geometry(g,setting),watts:g.watts,count:g.count,shade:setting.shade,measurement:g.measurement,placement:g.placement};
+            });
+            const available=[...new Set((weather.solar||[]).flatMap(s=>(s.models||[]).map(m=>m.name)))];
+            const rows=window.WattWeatherHistory.retainForecasts(this.reviewStore.value?.rows,this.days,issueDay,now,solarKey,d=>({
+              route:weather.route||null,weatherAt:weather.updated,mixAt:weather.modelMixAt||null,available,groups,
+              used:d.modelInputs||[{name:'Open-Meteo',wh:d.measuredWh,whM2:d.irradiation}],
+              factors:d.calibration.map(x=>+x.factor.toFixed(5)),cloud:d.cloud??null,sunHours:d.hours??null,
+              mobileWh:d.mobile??null,batteryV:shunt?.voltage??null
+            }));
             done({at:now,rows});
           });
         }

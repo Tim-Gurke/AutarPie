@@ -116,6 +116,7 @@ final class WeatherClient {
                 for(String geometry:byGeometry.keySet())if(!requested.contains(geometry)&&series.length()<32)series.put(byGeometry.get(geometry));
                 cache.put("signature",signature).put("place",p).put("solar",series).put("partial",partial).put("geometryAttempt",updated);
                 if(place.equals(repository.prefs.getString("weatherPlace",""))&&equipment.equals(repository.prefs.getString("equipment-v1","{\"version\":1,\"groups\":[]}"))&&setup.equals(repository.prefs.getString("solar-setup-v1","{}"))){
+                    if(!reuse)cache.put("route","direct");
                     String saved=cache.toString();
                     repository.prefs.edit().putString("weatherCache",saved).remove("weatherError").apply();
                     MODELS.execute(()->mixModels(repository,place,p,saved,requested));
@@ -131,6 +132,13 @@ final class WeatherClient {
         try{
             if(!currentMix(repo,place,original))return;
             JSONObject cache=new JSONObject(original);
+            boolean changed=addModels(cache,location,geometries,()->currentMix(repo,place,original));
+            if(changed&&currentMix(repo,place,original))repo.prefs.edit().putString("weatherCache",cache.toString()).apply();
+        }catch(Exception unavailable){/* Optional model spread never blocks ordinary weather. */}
+    }
+    static void relayModels(Runnable task){ MODELS.execute(task); }
+    static boolean addModels(JSONObject cache,JSONObject location,java.util.Set<String> geometries,
+                             java.util.function.BooleanSupplier current)throws Exception{
             String base="https://api.open-meteo.com/v1/forecast?latitude="+location.getDouble("latitude")+"&longitude="+location.getDouble("longitude")
                 +"&forecast_days=16&timeformat=unixtime&timezone=auto&models="+WeatherModelMix.QUERY;
             boolean changed=false;
@@ -142,15 +150,15 @@ final class WeatherClient {
             for(int i=0;i<solar.length();i++){
                 JSONObject series=solar.getJSONObject(i);String geometry=series.getString("geometry");
                 if(!geometries.contains(geometry)||series.has("models"))continue;
-                if(!currentMix(repo,place,original))return;
+                if(!current.getAsBoolean())return false;
                 try{
                     String[] angles=geometry.split(":");
                     JSONArray mix=WeatherModelMix.irradiance(get(base+"&hourly=global_tilted_irradiance&tilt="+angles[0]+"&azimuth="+angles[1]));
                     if(mix.length()>0){series.put("models",mix);changed=true;}
                 }catch(Exception unavailable){/* Keep regular irradiance for this geometry. */}
             }
-            if(changed&&currentMix(repo,place,original))repo.prefs.edit().putString("weatherCache",cache.toString()).apply();
-        }catch(Exception unavailable){/* Optional model spread never blocks ordinary weather. */}
+            if(changed)cache.put("modelMixAt",System.currentTimeMillis());
+            return changed;
     }
     private static boolean currentMix(Repository repo,String place,String cache){
         return place.equals(repo.prefs.getString("weatherPlace",""))&&cache.equals(repo.prefs.getString("weatherCache",""));

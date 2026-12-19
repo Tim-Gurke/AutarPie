@@ -46,7 +46,7 @@
   }
   const dayTime=day=>Date.parse(day+'T00:00:00Z');
   const forecastWeightVersion=1;
-  function retainForecasts(previous,days,issueDay,issued,key){
+  function retainForecasts(previous,days,issueDay,issued,key,basis){
     const from=dayTime(issueDay)-90*DAY,rows=new Map();
     const id=row=>JSON.stringify([row.day,row.issueDay,row.context]);
     for(const row of previous||[])if(dayTime(row.issueDay)>=from&&dayTime(row.issueDay)<=dayTime(issueDay))rows.set(id(row),row);
@@ -54,7 +54,13 @@
       const lead=(dayTime(day.day)-dayTime(issueDay))/DAY;
       if(!Number.isInteger(lead)||lead<0||!finite(day.measuredWh)||day.measuredWh<0)continue;
       const row={day:day.day,issueDay,issued,context:key,wh:day.measuredWh};
-      if(!rows.has(id(row)))rows.set(id(row),row);
+      if(!rows.has(id(row))){
+        if(basis){
+          const inputs=basis(day);
+          row.inputs=JSON.stringify(inputs).length<=1200?inputs:{omitted:'size'};
+        }
+        rows.set(id(row),row);
+      }
     }
     return [...rows.values()].slice(-1400);
   }

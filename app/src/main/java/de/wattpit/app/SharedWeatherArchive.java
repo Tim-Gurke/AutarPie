@@ -142,7 +142,8 @@ final class SharedWeatherArchive {
                 String id=day+"/"+issue+"/"+context;
                 JSONObject old=get(db,owner,"forecast",id);
                 if(old==null||old.optLong("issued")>issued)store(db,owner,"forecast",id,new JSONObject()
-                    .put("day",day.toString()).put("issueDay",issue.toString()).put("context",context).put("issued",issued).put("wh",wh));
+                    .put("day",day.toString()).put("issueDay",issue.toString()).put("context",context).put("issued",issued).put("wh",wh)
+                    .put("inputs",row.optJSONObject("inputs")!=null&&row.optJSONObject("inputs").toString().length()<=1200?row.optJSONObject("inputs"):null));
             }
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
