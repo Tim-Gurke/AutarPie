@@ -52,10 +52,40 @@ Der Abrufweg zum G5 wurde am Gerät noch nicht geprüft.
 
 Die vorhandene Modellabfrage auch beim Wetterabruf des Anzeigehandys
 verwenden. Den Basisabruf zügig bereitstellen und verfügbare Modellwerte
-nachreichen. Den Wetterstand und die tatsächlich verwendeten Modelle
-anzeigen. Bei deutlich abweichenden Modellen eine vorsichtige Akkureserve
-für die Tagesplanung sichtbar machen. Historisches Soll und gemessenen
-Ist-Ertrag mit Abdeckung und Ladebegrenzung getrennt prüfen.
+nachreichen.
+
+**Präzisierung von Tim am 19.12.2026:** Die vorhandene Wetter- und
+Solaransicht einschließlich Soll-/Ist-Balken beibehalten. Keine zusätzliche
+Morgenprognose, kein weiterer Balken und keine neue Aufteilung nach
+Tageszeit in der Anzeige. Ziel ist eine verlässlichere Schätzung der
+verfügbaren Solarenergie in Wh je Kalendertag mit der vorhandenen Anzeige.
+
+Den bestehenden Diagnoseexport um einen auswertbaren Solarvergleich für
+einen gewählten Zeitraum ergänzen. Je Zieltag ursprüngliche Prognosen mit
+Ausgabezeit, Wetterabrufweg, verfügbaren und verwendeten Wettermodellen,
+damals verwendeter Einstrahlung, Anlagenparametern und Korrekturfaktoren
+festhalten. Daneben erwartete Wh, angezeigtes gewichtetes Soll und
+tatsächliche Wh mit Messabdeckung und beobachteter Ladebegrenzung
+exportieren. Festen Ertrag und mobile Schätzung getrennt ausweisen.
+Bereits gespeicherte Originale übernehmen und fehlende historische
+Wettergrundlagen oder Modellherkunft ausdrücklich als fehlend kennzeichnen.
+
+Der Quellstand 3.3.2 lernt standortbezogene Ertragsfaktoren für drei
+Tagesabschnitte. Sehr große Abweichungen werden als Lernwerte gefiltert,
+unter anderem bei weniger als 15 Prozent des erwarteten Intervallertrags.
+Das ist keine Aussage darüber, welche Tage aus Tims Übersicht tatsächlich
+verworfen wurden. Im Export die verwendeten Lernfaktoren, geeigneten
+Messabschnitte und Ausschlussgründe nachvollziehbar machen.
+
+Mit dem Export zuerst Wetterfehler von Fehlern bei der Umrechnung in Wh
+unterscheiden. Dafür insbesondere starke Abweichungen vom 5.–18.12.2026
+prüfen, soweit ihre Originalgrundlagen noch vorhanden sind. Beim
+Vorhersageverfahren prüfen, ob getrennte Korrekturen für trübe und sonnige
+Wetterlagen den Tagesertrag verbessern. Solche Wetterlagen mit den vor
+der Ausgabe verfügbaren Wetterdaten einordnen und die Verbesserung an
+geeigneten Tagen prüfen, die nicht zum Ermitteln der Faktoren dienten.
+Messlücken und Ladebegrenzung berücksichtigen. Keine pauschale Absenkung
+aller Tagesprognosen und keine nachträgliche Änderung historischer Originale.
 
 ## Vorgemerkt · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
 
