@@ -1,10 +1,10 @@
-# AutarPie 3.3.2
+# AutarPie 3.3.3
 
 ![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.3.2 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.2/AutarPie-v3.3.2.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.2.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.3.3 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.3/AutarPie-v3.3.3.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.3.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -38,7 +38,18 @@ bleiben vorhandene Werte und Kurven mit letztem Datenstand sichtbar.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
+**Neu in 3.3.3** · Ein stabiler BMS-Leser bleibt verbunden. Auf dem Fahrhandy zeigen die bisherigen Roller-Kacheln bei getrennter Zentrale die lokalen Messwerte des passenden Rollers. Für die Wohnwagenladung steht beim 608PD „Roller → Step-down → Wohnwagenakku“ zur Wahl. Unter Einstellungen → Verbrauchslernen und Diagnose gibt es einen Solarvergleich als kleine JSON-Datei. Der Wetterabruf über Anzeigehandys ergänzt verfügbare Modellprognosen.
+
+[Android-Prüflauf 3.3.3](https://github.com/Tim-Gurke/AutarPie/actions/runs/50476778459) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/6a30d1db9c6b06d56ea495e25f8b63cc360f3ab4) · [Anleitung und Grenzen](docs/changes-3.3.3.md)
+
 ## Ansichten
+
+Beispieldaten in AutarPie 3.3.3. Links bleibt der Roller live, die Zentrale ist offline. Rechts ist der Ladeweg beim 608PD ausgewählt.
+
+<img src="docs/images/autarpie-3.3.3-dark.svg" alt="Frische Rollerwerte und ältere Wohnwagenwerte" width="310"> <img src="docs/images/autarpie-3.3.3-settings.svg" alt="Auswahl des Ladewegs vom Roller zum Wohnwagenakku" width="310">
+
+### Weitere Ansichten
+
 
 <img src="docs/images/autarpie-3.3.2-dark.svg" alt="Wetterrückschau in AutarPie 3.3.2 mit Ausgabezeit und Gewicht der Solarprognosen" width="310">
 
