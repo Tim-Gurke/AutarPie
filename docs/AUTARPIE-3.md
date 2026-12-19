@@ -1,5 +1,8 @@
 # AutarPie einrichten und benutzen
 
+**Ab 3.3.3** gilt die [Anleitung zu BMS-Übergabe, Samsung-Routinen, 608PD und Solarvergleich](changes-3.3.3.md). Ein stabiler Leser behält die Verbindung auch nach dem Abstellen. In Samsung-Routinen AutarPie als Absender einrichten und „Routine-Signale“ für Fahrtbeginn und Fahrtende erlauben. Die Dauerbenachrichtigung ist getrennt einstellbar.
+
+
 **Stand 3.0.11:** [Wetterfarben je Kachel und erhaltene Roller-Teilmengen](changes-3.0.11.md). Zuerst die Zentrale, danach alle Anzeigen auf 3.0.11 aktualisieren.
 
 ## Rollen und Wiederanlauf

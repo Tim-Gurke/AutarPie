@@ -1,5 +1,8 @@
 # Fahr-Cockpit in AutarPie
 
+**Ab 3.3.3** gilt die [Anleitung zu BMS-Übergabe, Samsung-Routinen, 608PD und Solarvergleich](changes-3.3.3.md). Ein stabiler Leser behält die Verbindung auch nach dem Abstellen. In Samsung-Routinen AutarPie als Absender einrichten und „Routine-Signale“ für Fahrtbeginn und Fahrtende erlauben. Die Dauerbenachrichtigung ist getrennt einstellbar.
+
+
 Die Android-Fahransicht beruht auf ScootPit BMS 1.6.14, Quellstand `c0b0515`
 (Tim-Gurke, Apache-2.0). Das eigenständige ScootPit bleibt separat installierbar.
 Import und Kachelbearbeitung behalten das bisherige Format.

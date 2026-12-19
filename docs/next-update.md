@@ -1,6 +1,12 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## Vorgemerkt · Externe Rollerladung in AutarPie anzeigen
+## 19.12.2026 · Sammelupdate 3.3.3
+
+Der folgende historische Anforderungstext beschreibt den Ausgangspunkt bis 3.3.2. Die Umsetzung und die Grenzen der fünf Themen sowie des 608PD-Ladewegs sind in [3.3.3](changes-3.3.3.md) dokumentiert. Freigabe für alle Geräte und die GitHub-Veröffentlichung am 19.12. erteilt. Der tatsächliche Veröffentlichungsstand richtet sich nach dem Release.
+
+Weiter offen bleiben die Auswertung der steileren Gewichte und wetterabhängige Lernkorrekturen. Dafür fehlen noch geeignete Originalserien und unabhängige Vergleichstage. Bestehende Wetteransicht erhalten. Die separate ScootPit-Erweiterung bleibt als Reserve zurückgestellt, weil der integrierte Fahrdienst die Daten liefert. F-Droid ist ein eigener Vertriebsweg außerhalb dieser GitHub-Freigabe. Praxisprüfung mit G5, S20, S10, 608PD und gesperrtem Display steht aus.
+
+## 3.3.3 · Externe Rollerladung in AutarPie anzeigen
 
 **Priorität von Tim am 18.12.2026:** Die Ladeanzeige unterwegs zuerst
 bearbeiten. Bei einer externen Ladung mit unerreichbarem G5 und frischen
@@ -33,7 +39,7 @@ Eine ausdrücklich als extern zugeordnete Ladung bleibt bei der
 Wohnwagenbilanz und beim Lernen des Wohnwagenbedarfs außen vor. Die
 Ladeleistung im Roller ergibt sich aus BMS-Spannung und positivem Ladestrom.
 
-## Vorgemerkt · Zu optimistische Solarprognose bei bedecktem Winterwetter
+## 3.3.3 · Zu optimistische Solarprognose bei bedecktem Winterwetter
 
 Am 07.12.2026 unter AutarPie 3.3.2 beobachtet. Die Solarvorschau zeigte auch
 nach beobachteter Aktualisierung mehrere Sonnenstunden, während ein anderer
@@ -129,7 +135,7 @@ auswerten, Messlücken und Ladebegrenzung beachten. Je Zieltag berücksichtigte
 Ausgaben und Gewichte im Diagnoseexport festhalten. Die Variante ist ein
 Vorschlag für die Auswertung. Die Wetteransicht erhält keine weiteren Balken.
 
-## Vorgemerkt · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
+## 3.3.3 · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
 
 Am 05.12.2026 blieb auf dem Fahrhandy beim Betrieb mit gesperrtem Display
 die erwartete Energiespar-Umschaltung aus. Die Ursache der fehlenden
@@ -151,7 +157,7 @@ senden über den im Menü geöffneten Kanal. Ausgeblendete Dauerbenachrichtigung
 und aktivierte Routine-Signale sind unabhängig. Fahrtenbucheintrag und
 Energiespar-Umschaltung jeweils prüfen.
 
-## Vorgemerkt · Tageswert-Kacheln werden bei laufender Verbindung grau
+## 3.3.3 · Tageswert-Kacheln werden bei laufender Verbindung grau
 
 Am 05.12.2026 unter AutarPie 3.3.2 auf dem S20 beobachtet. Der Anlagenverbund
 zeigte einen aktuellen Datenstand. Mehrere Tageswerte mitsamt Kurven wurden
@@ -173,7 +179,7 @@ Eine mögliche Korrektur wurde im JavaScript geprüft. Der nachgestellte Fall
 und die 38 bestehenden Prüfungen der Abruflogik waren erfolgreich.
 Die Korrektur steht noch aus. Eine Geräteprüfung ist weiterhin offen.
 
-## Vorgemerkt · Überlappende Meldungen bei fehlender Bestätigung
+## 3.3.3 · Überlappende Meldungen bei fehlender Bestätigung
 
 Am 05.12.2026 auf einem Anzeigehandy mit AutarPie 3.3.2 beobachtet.
 Die Meldung „Keine Bestätigung vom Hauptgerät“ erscheint unten als
@@ -185,7 +191,7 @@ soll einmal lesbar angezeigt werden. Die Rückmeldung muss bei einer fehlenden
 Bestätigung weiterhin erkennbar sein. Prüfen bei Zeitüberschreitung und
 abgelehntem Auftrag sowie mit geöffneter Eingabemaske.
 
-## Vorgemerkt · Bedarfsgesteuerte BMS-Suche der Aushilfe
+## 3.3.3 · Bedarfsgesteuerte BMS-Suche der Aushilfe
 
 Am 04.12.2026 wurde auf einem Anzeigehandy wiederholte BMS-Suche im Abstand
 der konfigurierten Suchpause beobachtet. Im Fahr-Cockpit startet derzeit jede
