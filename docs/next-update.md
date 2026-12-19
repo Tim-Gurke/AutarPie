@@ -107,6 +107,28 @@ Die exportierten Lernvergleiche decken den Beispielzeitraum nicht ab.
 Die Vergleichsrechnung ersetzt weder ursprüngliche Prognosen noch eine
 Validierung mit Wetterdaten, die bereits zur Vorhersage verfügbar waren.
 
+
+**Prüfvariante zur Gewichtung:** Tim berichtet von etwa zwei bis drei Tagen
+Abwesenheit. Umfang und Auswirkung etwaiger Abruflücken sind anhand der
+Originale zu prüfen. Den Wettermodellmix beim Abruf über das S20 ergänzen.
+Für jedes verfügbare Modell den Tagesertrag in Wh mit der Anlagenkonfiguration
+berechnen und die Tageserträge mitteln.
+
+Für die Rückschau zusätzlich eine steilere Vorlaufgewichtung prüfen. Gewichte
+für Zieltag und 1 bis 6 Tage Vorlauf: 20, 15, 10, 8, 6, 4, 2. Für 7 bis
+14 Tage Vorlauf jeweils 1. Ältere Originale im Archiv erhalten. Fehlende
+Ausgaben überspringen, verfügbare Gewichte je Zieltag normalisieren und die
+Gewichte den tatsächlichen Vorlauftagen zuordnen. Bei 15 Ausgaben steigt der
+Anteil der jüngsten drei von 35 auf rund 62 Prozent. Für 7 bis 14 Tage
+Vorlauf sinkt der Anteil von 30 auf rund 11 Prozent.
+
+Die Variante mit 3.3.2 an identischen ursprünglichen Prognosen vergleichen.
+Modellmix und Vorlaufgewichtung getrennt prüfen. Geeignete Tage nach
+Wetterlage und nach vorhandenen beziehungsweise fehlenden kurzen Vorläufen
+auswerten, Messlücken und Ladebegrenzung beachten. Je Zieltag berücksichtigte
+Ausgaben und Gewichte im Diagnoseexport festhalten. Die Variante ist ein
+Vorschlag für die Auswertung. Die Wetteransicht erhält keine weiteren Balken.
+
 ## Vorgemerkt · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
 
 Am 05.12.2026 blieb auf dem Fahrhandy beim Betrieb mit gesperrtem Display
