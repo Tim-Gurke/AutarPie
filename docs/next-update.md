@@ -810,6 +810,15 @@ und über einen Modellbaulader in die Wohnwagenbatterie lädt, soll dieser
 Vorgang automatisch aufgezeichnet und als Energiezufuhr verbucht werden.
 Das ist ausdrücklich Teil derselben automatischen 608PD-Anbindung.
 
+**Bestätigter Einsatz von Tim am 19.12.2026:** Außerhalb geladener
+Rollerakku → Step-down → 608PD → Wohnwagenakku. Im 608PD-Ladeprofil den
+Wohnwagenakku als Ziel zuordnen. Die vom 608PD erfassten Wh als externe
+Energiezufuhr für diesen Zeitraum verbuchen. Die Energie fließt nur, wenn
+der Roller dafür zur Verfügung steht. Der gemessene Nettofluss am
+SmartShunt enthält diesen Beitrag bereits. Die Quellzuordnung dient der
+Auswertung und darf weder dessen Akkubilanz erhöhen noch eine zukünftige
+Ladung allein aus dem Profil voraussetzen.
+
 Die Richtung richtet sich nach dem tatsächlich gewählten Energiepfad:
 
 | Energiepfad | Buchung |
