@@ -137,7 +137,7 @@ public class BmsMonitorService extends Service implements LocationListener {
                 stopScan();
                 handler.postDelayed(startScanRunnable,1000);
             }
-            if (plant != null && !plant.allowed() && !plant.shouldYield() && gatt != null && !controlPending) {
+            if (plant != null && !plant.allowed() && !plant.retainConnection() && !plant.shouldYield() && gatt != null && !controlPending) {
                 closeGatt();
                 scheduleScan(1000);
             }
@@ -524,7 +524,6 @@ public class BmsMonitorService extends Service implements LocationListener {
             long scanNow=android.os.SystemClock.elapsedRealtime();
             if(autoSelection&&recorder==null&&scanNow-tried.getOrDefault(mac,-30000L)<10000)return;
             int value = result.getRssi();
-            if (plant != null && value >= weakRssi) plant.candidate(mac, scanNow);
             if (!sawAdvertisement) {
                 sawAdvertisement = true;
                 trace("Bekanntes BMS erstmals empfangen: " + value + " dBm");

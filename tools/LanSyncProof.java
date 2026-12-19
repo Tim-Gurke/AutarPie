@@ -214,7 +214,7 @@ public final class LanSyncProof {
             check(!reply.getBoolean("granted")&&!handover.remoteOwns(),"even the former reader must allow the central to retry before assisting");
             handover.hostSample(BmsPacket.decode(frame));reply=viewer.rollerLink("inspect",link);
             check(reply.getBoolean("hostFresh")&&reply.getString("phase").equals("host")&&source.running,"only a fresh host BMS sample completes the return; solar recording remains active throughout");
-            reply=viewer.rollerLink("take",new JSONObject(link.toString()).put("coordinated",true));
+            reply=viewer.rollerLink("take",new JSONObject(link.toString()).put("coordinated",true).put("driveRequested",false));
             check(reply.optBoolean("hostFresh")&&!reply.optBoolean("granted")&&!handover.remoteOwns(),"a returning display cannot interrupt a fresh host BMS reader");
             other=false;try{viewer.rollerLink("take",new JSONObject(link.toString()).put("operation",1));}catch(IllegalArgumentException expected){other=true;}
             check(other&&handover.snapshot().getString("phase").equals("host"),"a late authenticated take cannot undo a newer completed return");

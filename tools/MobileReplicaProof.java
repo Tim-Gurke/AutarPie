@@ -38,7 +38,7 @@ public final class MobileReplicaProof {
         SolarPlanning plan=(SolarPlanning)planningField.get(host);
         JSONObject relay=one.weatherArchiveCommand("weatherRelayState",new JSONArray()),place=relay.getJSONObject("place");
         long changed=System.currentTimeMillis();
-        JSONObject packet=new JSONObject().put("version",5).put("updated",changed).put("place",place)
+        JSONObject packet=new JSONObject().put("route","display").put("version",5).put("updated",changed).put("place",place)
             .put("signature",relay.getString("signature")).put("days",new JSONArray()).put("hours",new JSONArray()).put("solar",new JSONArray());
         if(!one.weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(packet)).optBoolean("accepted"))
             throw new AssertionError("The collector must accept a weather packet for its own configuration");
@@ -48,6 +48,14 @@ public final class MobileReplicaProof {
         if(new JSONObject(two.snapshot()).getJSONObject("weather").optLong("updated")!=changed)
             throw new AssertionError("The offline display should see the relayed weather without a web request");
         System.out.println("PASS current weather packet gets committed by the collector and appears on the other display");
+        JSONObject mixed=new JSONObject(packet.toString()).put("modelMixAt",changed+1);
+        if(!one.weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(mixed)).optBoolean("accepted")
+                ||one.weatherArchiveCommand("weatherRelayForecast",new JSONArray().put(packet)).optBoolean("accepted"))
+            throw new AssertionError("Only newer model data may enrich a relay generation");
+        refresh.invoke(two);
+        if(new JSONObject(two.snapshot()).getJSONObject("weather").optLong("modelMixAt")!=changed+1)
+            throw new AssertionError("The second display must receive late model data");
+        System.out.println("PASS late model mix reaches a second viewer and cannot be replaced by the original packet");
         ZoneId zone=plan.weatherZone();
         LocalDate today=LocalDate.now(zone),day=today.minusDays(31);
         String date=day.toString();
@@ -64,7 +72,7 @@ public final class MobileReplicaProof {
         System.out.println("PASS encrypted TCP shares a first evaluation 31 days after recording with one writer and two readers");
         JSONObject forecast=new JSONObject().put("day",date).put("issueDay",day.minusDays(1).toString()).put("context","fixture")
             .put("issued",day.minusDays(1).atTime(12,0).atZone(zone).toInstant().toEpochMilli()).put("wh",100);
-        JSONObject sameDay=new JSONObject(forecast.toString()).put("issueDay",date)
+        JSONObject sameDay=new JSONObject(forecast.toString()).put("issueDay",date).put("inputs",new JSONObject().put("route","display"))
             .put("issued",day.atTime(7,0).atZone(zone).toInstant().toEpochMilli()).put("wh",120);
         JSONObject midday=new JSONObject(sameDay.toString())
             .put("issued",day.atTime(12,0).atZone(zone).toInstant().toEpochMilli()).put("wh",180);
@@ -76,6 +84,12 @@ public final class MobileReplicaProof {
         if(forecasts.length()!=2||!original.getString("issueDay").equals(date)||original.getDouble("wh")!=120
             ||forecasts.getJSONObject(1).getDouble("wh")!=100)
             throw new AssertionError("Both original forecasts must survive synchronization, including the earliest issue on the target day");
+        JSONObject comparison=two.comparison(date,date);
+        if(comparison.getJSONArray("originals").length()!=2
+                ||!"display".equals(original.getJSONObject("inputs").getString("route"))
+                ||comparison.getJSONArray("days").getJSONObject(0).getDouble("fixedWh")!=150)
+            throw new AssertionError("The solar comparison must include the first issued forecast and mirrored measurement");
+        System.out.println("PASS comparison export reads original forecasts with model provenance and measured Wh from the viewer mirror");
         long revision=original.getLong("_revision");
         String monday=day.minusDays(day.getDayOfWeek().getValue()-1L).toString();
         JSONObject weeklyValues=new JSONObject();

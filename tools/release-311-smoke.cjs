@@ -68,7 +68,11 @@ function weatherFixture(){
   await page.locator('#saveTile').click();
   await wait(page,()=>document.querySelector('[data-solar-day="0"] .solar-inline-temperatures'));
   assert.deepEqual(await page.locator('[data-solar-day="0"] .solar-bars b').allTextContents(),['Solar','Akku','Mobil']);
+  await wait(page,()=>JSON.parse(localStorage.getItem('weather-test-workspace'))?.pages
+    .find(p=>p.id==='overview')?.board.tiles.find(t=>t.metric==='weather')?.weatherStyle?.temperaturesInline);
   await page.reload();
+  await wait(page,()=>!!window.WattWeatherStyleUI&&document.querySelectorAll('[data-solar-day]').length>0);
+  await show('overview');
   await wait(page,()=>document.querySelector('[data-solar-day="0"] .solar-inline-temperatures'));
   assert.deepEqual((await style()).dayBars,['solar','battery','mobile']);
   await page.setViewportSize({width:412,height:915});await page.evaluate(()=>{WattDisplay.apply(100);document.getElementById('toast').hidden=true;});await page.locator('#weatherDays').evaluate(e=>e.scrollLeft=0);await page.screenshot({path:path.join(out,'autarpie-3.0.12-weather.png'),animations:'disabled'});
