@@ -52,3 +52,14 @@ test('a disk preview cannot supersede fresh energy totals while the real read is
  assert.equal(read().solar.wh,77);assert.equal(read().stale,false);
  b.result({id,data:{error:'offline'}});assert.equal(read().stale,true);b.setActive(false);
 });
+test('the offline plant status affects plant readings but not the live local scooter',()=>{
+ const C=require('../app/src/main/assets/dashboard-core.js'),now=60000;
+ const snapshot={lan:{role:'viewer',connected:false},devices:[],roller:R.displaySource(
+   {profile:{mac:'01'}},{mac:'01',at:now,soc:68,current:2.5,power:125,fresh:true},now)};
+ for(const id of ['rollerSoc','rollerCurrent','rollerPower','rollerVoltage']){
+   const tile=C.tile(id,id);
+   assert.equal(C.dataStatus(tile,null,snapshot,null,null,now).stale,false);
+   assert.equal(C.dataStatus(tile,null,snapshot,null,null,now+16000).stale,true);
+ }
+ assert.equal(C.dataStatus(C.tile('solar','solar'),null,snapshot,null,{t:now},now).stale,true);
+});

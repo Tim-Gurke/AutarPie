@@ -49,8 +49,8 @@
         }
       }
       $('rollerActionStatus').hidden=!this.feedback;$('rollerActionStatus').textContent=this.feedback||'';
-      $('rollerName').textContent=p.name;const h=s.handover||{};if($('rollerOwner'))$('rollerOwner').textContent=h.owner?`${h.owner} · ${h.fresh?(h.dischargeEnabled?'BMS-Fahrfreigabe an':'BMS-Fahrfreigabe gesperrt'):'Sperrzustand noch nicht aktuell bestätigt'}${h.at?' · '+new Date(h.at).toLocaleTimeString('de-DE'):''}`:'';
-      $('rollerState').textContent=this.a.isDemo()?'Demo · Rollerwerte werden nicht angezeigt':(session.active?(session.automatic?'Automatisch erkannt · Sondernutzung läuft · ':'Sondernutzung · Rollerladung läuft · '):'')+(shown.fresh?(shown.cockpitReading?'BMS-Werte · Fahr-Cockpit':'BMS-Werte'):l.at?'Letzter Datenstand · '+new Date(l.at).toLocaleString('de-DE')+' · Roller nicht erreichbar':s.status||'BMS nicht erreichbar');
+      $('rollerName').textContent=p.name;const h=s.handover||{};if($('rollerOwner'))$('rollerOwner').textContent=shown.cockpitReading?(shown.fresh?'Fahr-Cockpit · lokal':'Fahr-Cockpit · letzter Stand'):h.owner?`${h.owner} · ${h.fresh?(h.dischargeEnabled?'BMS-Fahrfreigabe an':'BMS-Fahrfreigabe gesperrt'):'Sperrzustand noch nicht aktuell bestätigt'}${h.at?' · '+new Date(h.at).toLocaleTimeString('de-DE'):''}`:'';
+      $('rollerState').textContent=this.a.isDemo()?'Demo · Rollerwerte werden nicht angezeigt':(session.active&&!shown.cockpitReading?(session.automatic?'Automatisch erkannt · Sondernutzung läuft · ':'Sondernutzung · Rollerladung läuft · '):'')+(shown.fresh?(shown.cockpitReading?'BMS-Werte · Fahr-Cockpit':'BMS-Werte'):l.at?'Letzter Datenstand · '+new Date(l.at).toLocaleString('de-DE')+' · Roller nicht erreichbar':s.status||'BMS nicht erreichbar');
       this.shownReadingAt=this.a.isDemo()?0:l.at||0;
       const cached=!shown.fresh&&l.at>0&&!this.a.isDemo(),notice=$('rollerDataNotice');notice.hidden=!cached;notice.querySelector('span').textContent=cached?'Messung vom '+new Date(l.at).toLocaleString('de-DE')+' · wird erst nach erneutem BMS-Empfang aktualisiert.':'';
       $('rollerState').classList.toggle('bms-outdated',!!cached);

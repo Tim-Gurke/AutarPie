@@ -508,7 +508,8 @@
         at=reading?.at||at;missing=!at||now<at||now-at>(m.kind==='isdt'?10000:45000);
       }else if(m.kind==='computed')missing=info?.value==null;
     }
-    const stale=!!(data?.stale||data?.pending||data?.refreshError||data?.error||info?.stale||missing||offline);
+    const localBms=live&&m.kind==='roller'&&snapshot.roller?.cockpitReading&&!missing;
+    const stale=!!(data?.stale||data?.pending||data?.refreshError||data?.error||info?.stale||missing||(offline&&!localBms));
     return {stale,pending:!!data?.pending,at:finite(at)&&at>0&&at<=now?at:0};
   }
   return {Metrics:M,seriesGap,CATALOG,PHASES,BLOCK_ORDER,finite,clamp,color,valueColors,metricColor,ChargeEstimator,BatteryTimeEstimator,chargeHint,tileLabel,readableColor,convert,unconvert,position,tile,defaults,normalize,windowFor,liveValue,historicalValue,usesLiveValue,signedValue,fixedRange,displayValue,tileDisplayValue,format,chartRange,axisLabel,miniWindow,solarQueryWindow,solarPlotWindow,weatherPlaceLabel,dataStatus};
