@@ -87,6 +87,26 @@ geeigneten Tagen prüfen, die nicht zum Ermitteln der Faktoren dienten.
 Messlücken und Ladebegrenzung berücksichtigen. Keine pauschale Absenkung
 aller Tagesprognosen und keine nachträgliche Änderung historischer Originale.
 
+
+**Diagnose des bestehenden Exports · 19.12.2026:** Die bereitgestellte ZIP
+endet in der chronologisch geschriebenen Verlaufs-CSV. Der JSON-Teil ist
+vollständig und prüfsummengültig. Er enthält Lernprognosen nach Intervallen,
+aber der Exportpfad übernimmt das gemeinsame Tagesprognosearchiv der
+Rückschau nicht. Für den gewählten Zeitraum deshalb die gemeinsamen
+Tagesprognosen und Tagesmesswerte gezielt exportieren und den Exportstatus
+prüfbar machen. Ein Zeitraumexport soll ohne vollständigen Rohdatenverlauf
+auskommen können.
+
+Eine Vergleichsrechnung mit der unveränderten Solarberechnung, der
+damaligen Aufstellung und später verfügbaren modellierten Einstrahlung
+lag an der Mehrzahl der Tage näher am sichtbaren Ist-Ertrag. Das stützt
+die Prüfung der Wettergrundlage sowie des Einflusses älterer Prognosestände.
+Der spätere Wettercache enthält mehrere Modelle für die Vorschau. Die
+Modellherkunft der ursprünglich ausgegebenen Prognosen bleibt ungeklärt.
+Die exportierten Lernvergleiche decken den Beispielzeitraum nicht ab.
+Die Vergleichsrechnung ersetzt weder ursprüngliche Prognosen noch eine
+Validierung mit Wetterdaten, die bereits zur Vorhersage verfügbar waren.
+
 ## Vorgemerkt · Fahr-Cockpit öffnet die falschen Benachrichtigungskanäle
 
 Am 05.12.2026 blieb auf dem Fahrhandy beim Betrieb mit gesperrtem Display
