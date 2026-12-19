@@ -13,7 +13,9 @@ public final class ChargerJournalProof {
     private static final String SOURCE="synthetic-plant",A="00:00:00:00:00:11",B="00:00:00:00:00:12",C="00:00:00:00:00:13";
     private static void check(boolean value,String text){if(!value)throw new AssertionError(text);checks++;System.out.println("PASS "+text);}
     private static JSONObject point(long at,int mode,long elapsed,long capacity)throws Exception{return new JSONObject().put("at",at).put("type","sample").put("mode",mode).put("elapsed",elapsed).put("capacity",capacity).put("voltage",12).put("current",2).put("cells",new JSONArray().put(4).put(4).put(4)).put("name","Neutraler Testlader").put("role","model");}
-    private static void sample(SQLiteDatabase db,String mac,long at,int mode,long elapsed,long capacity)throws Exception{ChargerJournal.record(db,SOURCE,mac,point(at,mode,elapsed,capacity));}
+    private static void sample(SQLiteDatabase db,String mac,long at,int mode,long elapsed,long capacity)throws Exception{JSONObject input=point(at,mode,elapsed,capacity);
+        if(C.equals(mac))input.put("role","house-source").put("scooterSource",true).put("batteryLabel","Testakku");
+        ChargerJournal.record(db,SOURCE,mac,input);}
     private static JSONObject session(JSONObject report,String mac,int index)throws Exception{int found=0;JSONArray sessions=report.getJSONArray("sessions");for(int i=0;i<sessions.length();i++){JSONObject s=sessions.getJSONObject(i);if(mac.equals(s.optString("device"))&&found++==index)return s;}throw new AssertionError("Missing session "+mac+" "+index);}
     private static void fixture(SQLiteDatabase db,long base)throws Exception{
         sample(db,A,base-5000,0,0,0);sample(db,A,base,1,0,0);sample(db,A,base+5000,1,5,1);sample(db,A,base+10000,1,10,2);sample(db,A,base+15000,0,0,0);
@@ -36,6 +38,7 @@ public final class ChargerJournalProof {
         check(b.getInt("mode")==3&&b.getBoolean("hasGap")&&b.getString("state").equals("incomplete"),"powerbank use is retained with its actual connection gap");
         check(b.getLong("observedMillis")==10000&&b.getLong("gapMillis")==15000,"the gap contributes no invented energy or observed duration");
         check(Math.abs(b.getDouble("batteryWh")-a.getDouble("batteryWh"))<1e-10,"longer unobserved operation cannot inflate the energy integral");
+        check(c.getBoolean("scooterSource")&&"Testakku".equals(c.getString("batteryLabel"))&&"house-source".equals(c.getString("role")),"scooter input and pack label survive archive and replication");
         check(c.getString("state").equals("unknown")&&!c.getBoolean("startObserved"),"an unresolved active sample remains an unknown end after silence");
         check(old.getString("reason").contains("zurückgesetzt")&&!old.getBoolean("endObserved"),"a counter reset preserves the earlier incomplete fragment");
         check(report.getString("energySide").equals("608PD-Akkuseite"),"the energy reference cannot be confused with a second house-side total");

@@ -38,10 +38,15 @@ final class ChargerProfiles {
         if(!mac.matches("(?:[0-9A-F]{2}:){5}[0-9A-F]{2}"))throw new IllegalArgumentException("Bitte einen gefundenen 608PD wählen oder seine Bluetooth-Adresse eingeben.");
         if(!Arrays.asList("model","house-source","other").contains(role))throw new IllegalArgumentException("Ungültiger Energiepfad.");
         JSONObject old=find(repo,mac);int index=-1;for(int i=0;i<list.length();i++)if(list.getJSONObject(i).optString("mac").equals(mac))index=i;
-        if(old.length()>0&&!role.equals(old.optString("role"))&&EnergyStore.chargerCharging(mac,System.currentTimeMillis()))
+        String label=in.optString("batteryLabel",old.optString("batteryLabel")).trim();
+        if(label.length()>60)throw new IllegalArgumentException("Akkubezeichnung zu lang.");
+        boolean scooter=role.equals("house-source")&&in.optBoolean("scooterSource",old.optBoolean("scooterSource"));
+        boolean changed=!role.equals(old.optString("role"))||scooter!=old.optBoolean("scooterSource")||!label.equals(old.optString("batteryLabel"));
+        if(old.length()>0&&changed&&EnergyStore.chargerCharging(mac,System.currentTimeMillis()))
             throw new IllegalArgumentException("Energiepfad erst nach Ende des laufenden Vorgangs umstellen.");
         if(index<0&&list.length()>=3)throw new IllegalArgumentException("Drei Lader sind bereits gespeichert. Zum Ersetzen zuerst das entsprechende Profil entfernen; sein Journal bleibt erhalten.");
         JSONObject clean=new JSONObject().put("mac",mac).put("name",name.isEmpty()?"608PD":name.substring(0,Math.min(60,name.length()))).put("role",role).put("enabled",in.optBoolean("enabled"));
+        clean.put("batteryLabel",label).put("scooterSource",scooter);
         for(String key:new String[]{"secret","confirmed","pairingPending"})if(old.has(key))clean.put(key,old.get(key));
         String auth=in.optString("auth");
         if(!auth.isEmpty()){

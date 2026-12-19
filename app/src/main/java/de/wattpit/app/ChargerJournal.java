@@ -22,6 +22,8 @@ final class ChargerJournal {
         long at=input.optLong("at"),bucket=at/60000*60000;if(at<=0||mac.isEmpty())return;
         String type=input.optString("type","sample");if(!Arrays.asList("sample","command","gap").contains(type))return;
         JSONObject point=new JSONObject().put("at",at).put("type",type).put("name",input.optString("name","608PD")).put("role",input.optString("role","model"));
+        point.put("scooterSource",point.optString("role").equals("house-source")&&input.optBoolean("scooterSource"))
+                .put("batteryLabel",input.optString("batteryLabel"));
         if(type.equals("sample")){
             if(!Arrays.asList(0,1,3).contains(input.optInt("mode",-1)))return;
             for(String field:new String[]{"mode","voltage","current","capacity","elapsed"}){double value=input.optDouble(field,Double.NaN);if(!Double.isFinite(value)||value<0)return;point.put(field,input.get(field));}
@@ -87,14 +89,16 @@ final class ChargerJournal {
             int mode=point.optInt("mode");long priorAt=previous==null?0:previous.optLong("at"),delta=at-priorAt;
             for(Iterator<JSONObject> iterator=pending.iterator();iterator.hasNext();){JSONObject request=iterator.next();long age=at-request.optLong("at");if(age<0)continue;if(age<=8000&&(request.optString("action").equals("stop")?mode==0:mode==1))request.put("confirmed",true).put("confirmedAt",at);if(age>8000||request.optBoolean("confirmed"))iterator.remove();}
             boolean reset=previous!=null&&previous.optInt("mode")==mode&&(point.optLong("elapsed")+2<previous.optLong("elapsed")||point.optLong("capacity")<previous.optLong("capacity"));
-            boolean roleChanged=current!=null&&!current.optString("role").equals(point.optString("role"));
+            boolean roleChanged=current!=null&&(!current.optString("role").equals(point.optString("role"))
+                    ||current.optBoolean("scooterSource")!=point.optBoolean("scooterSource")
+                    ||!current.optString("batteryLabel").equals(point.optString("batteryLabel")));
             if(current!=null&&(mode!=current.optInt("mode")||reset||roleChanged)){
                 boolean confirmed=!gap&&delta>0&&delta<=15000&&!reset&&!roleChanged;
                 current.put("endAt",confirmed?at:current.optLong("lastAt")).put("endObserved",confirmed);
                 if(reset)current.put("reason","Gerätezähler zurückgesetzt");if(roleChanged)current.put("reason","Energiepfad geändert");output.add(current);current=null;
             }
             if(mode==1||mode==3){
-                if(current==null)current=new JSONObject().put("id",mac+"@"+at).put("device",mac).put("name",point.optString("name","608PD")).put("role",point.optString("role","model")).put("mode",mode).put("startAt",at).put("lastAt",at).put("startObserved",previous!=null&&previous.optInt("mode")==0&&delta>0&&delta<=65000&&!gap&&point.optLong("elapsed")<=15).put("endObserved",false).put("hasGap",false).put("batteryWh",0).put("observedMillis",0).put("gapMillis",0);
+                if(current==null)current=new JSONObject().put("id",mac+"@"+at).put("device",mac).put("name",point.optString("name","608PD")).put("role",point.optString("role","model")).put("scooterSource",point.optBoolean("scooterSource")).put("batteryLabel",point.optString("batteryLabel")).put("mode",mode).put("startAt",at).put("lastAt",at).put("startObserved",previous!=null&&previous.optInt("mode")==0&&delta>0&&delta<=65000&&!gap&&point.optLong("elapsed")<=15).put("endObserved",false).put("hasGap",false).put("batteryWh",0).put("observedMillis",0).put("gapMillis",0);
                 else if(previous!=null&&previous.optInt("mode")==mode){
                     if(!gap&&delta>0&&delta<=15000){
                         double first=previous.optDouble("voltage",Double.NaN)*previous.optDouble("current",Double.NaN),last=point.optDouble("voltage",Double.NaN)*point.optDouble("current",Double.NaN);
