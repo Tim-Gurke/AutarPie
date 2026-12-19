@@ -21,9 +21,12 @@
     render(){
       try{if(this.a.native?.rollerSnapshot)this.state=JSON.parse(this.a.native.rollerSnapshot());else this.state.profile={...C.defaults,...JSON.parse(localStorage.getItem('wattpit-roller')||'{}')};}catch(_){}
       this.state=C.readingState(this.state);
-      const shown=C.displayState(this.state);
-      const s=this.state,p={...C.defaults,...s.profile},l=(s.fresh?s.live:s.lastKnown)||{},r=C.plan(p,s.fresh?l:{}),session=s.session||{};
-      if(s.calculationsOnDisplay&&session.started&&this.a.read&&this.a.native?.rollerEnergy){try{const end=session.active?Math.max(session.started+1,Math.floor(Date.now()/15000)*15000):session.ended;const summary=JSON.parse(this.a.read('rollerEnergy',[session.started,end],'roller-session'));if(!summary.error&&typeof summary.batteryWh==='number')Object.assign(session,summary);if(s.fresh&&typeof l.power==='number')s.estimatedInputWatts=C.input(Math.max(0,l.power),p);}catch(_){}}
+      let local={};
+      try{if(!this.a.isDemo()&&this.a.native?.rollerRideReading)local=JSON.parse(this.a.native.rollerRideReading());}catch(_){}
+      this.display=C.displaySource(this.state,local);
+      const shown=C.displayState(this.display);
+      const s=this.state,p={...C.defaults,...s.profile},l=(shown.fresh?shown.live:shown.lastKnown)||{},r=C.plan(p,s.fresh?s.live:{}),session=s.session||{};
+      if(s.calculationsOnDisplay&&session.started&&this.a.read&&this.a.native?.rollerEnergy){try{const end=session.active?Math.max(session.started+1,Math.floor(Date.now()/15000)*15000):session.ended;const summary=JSON.parse(this.a.read('rollerEnergy',[session.started,end],'roller-session'));if(!summary.error&&typeof summary.batteryWh==='number')Object.assign(session,summary);if(s.fresh&&typeof s.live?.power==='number')s.estimatedInputWatts=C.input(Math.max(0,s.live.power),p);}catch(_){}}
 
       const configured=!!p.mac||!!session.started,viewer=!!this.a.native?.isLanViewer?.();
       $('rollerPanel').hidden=this.a.isDemo()||!configured;$('rollerWelcome').hidden=configured&&!this.a.isDemo();$('rollerViewerNote').hidden=!viewer;$('rollerSetup').disabled=false;
@@ -47,7 +50,7 @@
       }
       $('rollerActionStatus').hidden=!this.feedback;$('rollerActionStatus').textContent=this.feedback||'';
       $('rollerName').textContent=p.name;const h=s.handover||{};if($('rollerOwner'))$('rollerOwner').textContent=h.owner?`${h.owner} · ${h.fresh?(h.dischargeEnabled?'BMS-Fahrfreigabe an':'BMS-Fahrfreigabe gesperrt'):'Sperrzustand noch nicht aktuell bestätigt'}${h.at?' · '+new Date(h.at).toLocaleTimeString('de-DE'):''}`:'';
-      $('rollerState').textContent=this.a.isDemo()?'Demo · Rollerwerte werden nicht angezeigt':(session.active?(session.automatic?'Automatisch erkannt · Sondernutzung läuft · ':'Sondernutzung · Rollerladung läuft · '):'')+(shown.fresh?'BMS-Werte':l.at?'Letzter Datenstand · '+new Date(l.at).toLocaleString('de-DE')+' · Roller nicht erreichbar':s.status||'BMS nicht erreichbar');
+      $('rollerState').textContent=this.a.isDemo()?'Demo · Rollerwerte werden nicht angezeigt':(session.active?(session.automatic?'Automatisch erkannt · Sondernutzung läuft · ':'Sondernutzung · Rollerladung läuft · '):'')+(shown.fresh?(shown.cockpitReading?'BMS-Werte · Fahr-Cockpit':'BMS-Werte'):l.at?'Letzter Datenstand · '+new Date(l.at).toLocaleString('de-DE')+' · Roller nicht erreichbar':s.status||'BMS nicht erreichbar');
       this.shownReadingAt=this.a.isDemo()?0:l.at||0;
       const cached=!shown.fresh&&l.at>0&&!this.a.isDemo(),notice=$('rollerDataNotice');notice.hidden=!cached;notice.querySelector('span').textContent=cached?'Messung vom '+new Date(l.at).toLocaleString('de-DE')+' · wird erst nach erneutem BMS-Empfang aktualisiert.':'';
       $('rollerState').classList.toggle('bms-outdated',!!cached);
@@ -55,7 +58,7 @@
       for(const cell of $('rollerValues').children){const slot=Number(cell.dataset.rollerSlot),key=this.values[slot],m=C.displayReading(key,p,live,session),text=(m.approximate&&m.value!==null?'≈ ':'')+num(m.value,m.digits??1)+' '+m.unit;
         const stale=cached&&!['charged','input'].includes(key);cell.classList.toggle('roller-value-stale',!!stale);cell.dataset.readingState=stale?'stale':'current';cell.dataset.rollerMetric=key;cell.querySelector('strong').textContent=text;cell.querySelector('span').textContent=m.label+(stale?' · letzter Stand':'');cell.title=stale?'Letzter Stand – keine aktuellen BMS-Daten · '+new Date(l.at).toLocaleString('de-DE'):m.title||'Antippen, um den Wert auszuwählen.';cell.setAttribute('aria-label',m.label+': '+text+(stale?'. '+cell.title:'')+'. Wert auswählen.');
       }
-      $('rollerLiveNote').textContent=live.at?(shown.fresh?`${num(live.voltage,2)} V · ${num(live.current,2)} A · Wohnwagenanteil ≈ ${num(s.estimatedInputWatts)} W`:'Gespeicherte BMS-Messung vom '+new Date(live.at).toLocaleString('de-DE')+' · keine aktuelle Ladung bestätigt'):'Noch kein gespeicherter BMS-Datenstand vorhanden.';
+      $('rollerLiveNote').textContent=live.at?(shown.fresh?`${num(live.voltage,2)} V · ${num(live.current,2)} A · ${shown.cockpitReading?`Am Rollerakku ${num(live.power)} W`:`Wohnwagenanteil ≈ ${num(s.estimatedInputWatts)} W`}`:'Gespeicherte BMS-Messung vom '+new Date(live.at).toLocaleString('de-DE')+' · keine aktuelle Ladung bestätigt'):'Noch kein gespeicherter BMS-Datenstand vorhanden.';
       $('rollerSession').textContent=session.active?'Sondernutzung beenden':'Ladung als Sondernutzung starten';$('rollerSession').disabled=!!this.pending||this.a.isDemo()||!this.a.native?.rollerSession&&!this.a.native?.requestRollerSession||!session.active&&!s.fresh||viewer&&s.status==='Hauptgerät nicht erreichbar';
       if(this.pending)$('rollerSession').textContent='Bestätigung wird erwartet …';
       if($('rollerConfirmSession')){$('rollerConfirmSession').disabled=!!this.pending;$('rollerConfirmSession').textContent=this.pending?'Bestätigung wird erwartet …':'Aufzeichnung starten';}
@@ -77,7 +80,7 @@
     }
     valuePicker(slot){
       if(!Number.isInteger(slot)||slot<0||slot>=6)return;
-      this.a.openModal('Wert auswählen · Feld '+(slot+1),`<div class="roller-value-picker"><label class="form-field">Anzeigewert<select id="rollerValueSelect">${C.displayOptions(this.state.live||{},this.values).map(([key,label])=>`<option value="${esc(key)}">${esc(label)}</option>`).join('')}</select></label><p class="muted">Die Auswahl wird auf diesem Handy gespeichert.</p><p id="rollerValueError" class="form-error" hidden></p><div class="form-actions roller-value-actions"><button id="rollerValueDefaults" class="quiet">Alle Standardwerte</button><button id="rollerValueApply" class="primary">Übernehmen</button></div></div>`);
+      this.a.openModal('Wert auswählen · Feld '+(slot+1),`<div class="roller-value-picker"><label class="form-field">Anzeigewert<select id="rollerValueSelect">${C.displayOptions(this.display?.lastKnown||{},this.values).map(([key,label])=>`<option value="${esc(key)}">${esc(label)}</option>`).join('')}</select></label><p class="muted">Die Auswahl wird auf diesem Handy gespeichert.</p><p id="rollerValueError" class="form-error" hidden></p><div class="form-actions roller-value-actions"><button id="rollerValueDefaults" class="quiet">Alle Standardwerte</button><button id="rollerValueApply" class="primary">Übernehmen</button></div></div>`);
       $('rollerValueSelect').value=this.values[slot];$('rollerValueApply').onclick=()=>{const next=[...this.values];next[slot]=$('rollerValueSelect').value;if(this.saveDisplay(next))this.a.closeModal();};$('rollerValueDefaults').onclick=()=>{if(this.saveDisplay(C.displayDefaults))this.a.closeModal();};
     }
     journal(){const rows=(this.state.journal||[]).map(s=>{if(s.calculationSource==='display'&&this.a.read){try{const summary=JSON.parse(this.a.read('rollerEnergy',[s.started,s.ended],'roller-journal-'+s.started));if(!summary.pending&&!summary.error)return {...s,...summary};}catch(_){}}return s;});this.a.openModal('Lokales Ladejournal',rows.length?rows.slice().reverse().map(s=>`<article class="card" style="padding:14px;margin:12px 0"><strong>${esc(s.profile?.name||'Roller')} · ${esc(new Date(s.started).toLocaleString('de-DE'))}</strong><p class="muted">Sondernutzung · Rollerladung</p><p>BMS: ${energy(s.batteryWh)} · Wohnwagenanteil geschätzt: ${energy(s.inputWh)}</p><p class="muted">${num(s.observedMillis/60000)} min erfasst · ${num(s.gapMillis/1000,0)} s ohne Messung</p></article>`).join(''):'<p>Noch keine abgeschlossene Ladeaufzeichnung.</p>');}

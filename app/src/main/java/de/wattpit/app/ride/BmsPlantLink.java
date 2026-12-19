@@ -22,7 +22,7 @@ final class BmsPlantLink implements AutoCloseable {
     private volatile String mac="",message="BMS-Zuständigkeit wird geprüft";
     private volatile boolean ready,available,granted,wanted,released,yielding,stopped,tripEnded=true,busy;
     private volatile long generation,lastHost,homeSince,candidateAt;
-    private volatile boolean hostSupportsFallback;
+    private volatile boolean hostSupportsFallback,searchReady;
     private volatile boolean driveRequested,directDrive,denied,driveYield,grantedAsFallback;
     private long nextSequence;
     private static final class Sample {final String mac;final byte[] frame;final long elapsed,sequence;Sample(String m,byte[] f,long at,long seq){mac=m;frame=f.clone();elapsed=at;sequence=seq;}}
@@ -35,7 +35,7 @@ final class BmsPlantLink implements AutoCloseable {
     private String readerToken(){return token;}
     void start(){worker.scheduleWithFixedDelay(this::exchange,0,2,TimeUnit.SECONDS);}
     void state(String address,boolean ended,boolean controlBusy){
-        if(!address.equals(mac)){mac=address;sample=null;nextSequence=0;candidateAt=0;hostSupportsFallback=false;generation++;ready=false;available=granted=released=yielding=directDrive=denied=driveYield=grantedAsFallback=false;homeSince=lastHost=0;}
+        if(!address.equals(mac)){mac=address;sample=null;nextSequence=0;candidateAt=0;searchReady=hostSupportsFallback=false;generation++;ready=false;available=granted=released=yielding=directDrive=denied=driveYield=grantedAsFallback=false;homeSince=lastHost=0;}
         tripEnded=ended;busy=controlBusy;
     }
     void sample(String address,byte[] bytes){sample=new Sample(address,bytes,SystemClock.elapsedRealtime(),++nextSequence);if(!fallback&&!available&&!wanted&&!released){wanted=true;prefs.edit().putBoolean("plant_reader_wanted",true).apply();}}
@@ -50,10 +50,14 @@ final class BmsPlantLink implements AutoCloseable {
     boolean allowed(){
         if (!ready || yielding) return false;
         if (released) return !fallback && !available && SystemClock.elapsedRealtime() - lastHost > 60000;
-        if (fallback || grantedAsFallback && available) return available && granted && SystemClock.elapsedRealtime()-lastHost<8000;
+        if (fallback || grantedAsFallback && available && !driveRequested) return available && granted && SystemClock.elapsedRealtime()-lastHost<8000;
         return available ? granted : directDrive || lastHost == 0 || SystemClock.elapsedRealtime()-lastHost > 60000;
     }
-    boolean keepConnected(){ return fallback() && allowed(); }
+    boolean keepConnected(){ return allowed() && (available || sample != null); }
+    boolean mayScan(){
+        if(mac.isEmpty())return !fallback;
+        return allowed();
+    }
     boolean assistOnly(){ return fallback; }
     boolean fallback(){ return fallback || !wanted && available && tripEnded && !busy; }
     boolean awaiting(){return ready&&available&&!allowed();}
@@ -71,7 +75,9 @@ final class BmsPlantLink implements AutoCloseable {
     private void lostNetwork(JSONObject cached){
         homeSince=0;
         if (!fallback && !denied && driveRequested) directDrive=true;
-        granted=!fallback && !grantedAsFallback && !denied && cached.optBoolean("granted");
+        granted=!fallback && !denied && cached.optBoolean("granted")
+                && SystemClock.elapsedRealtime()-lastHost < (grantedAsFallback?8000:40000);
+        if(!fallback && !denied && sample!=null && SystemClock.elapsedRealtime()-sample.elapsed<8000)directDrive=true;
         available=!directDrive && (granted || denied);
         message=directDrive?"Zentrale nicht erreichbar · Fahrhandy verbindet sich direkt":
                 granted?"Netzantwort fehlt · bestehende BMS-Verbindung bleibt erhalten":"Zentrale nicht erreichbar";
@@ -82,12 +88,13 @@ final class BmsPlantLink implements AutoCloseable {
             if(!trusted()){ready=true;available=false;granted=true;message="Direkte BMS-Verbindung · keine gekoppelte Zentrale";return;}
             long now=SystemClock.elapsedRealtime();Sample captured=sample;long age=captured==null?Long.MAX_VALUE:now-captured.elapsed;
             byte[] packet=captured==null||!captured.mac.equalsIgnoreCase(address)?null:captured.frame;BmsPacket decoded=packet==null?null:BmsPacket.decode(packet);
-            boolean offer=!fallback&&wanted&&!driveRequested&&!released&&decoded!=null&&age>=0&&age<=3000&&!decoded.dischargeEnabled&&tripEnded&&!busy&&homeSince>0&&now-homeSince>=8000;
-            boolean assist=fallback || !wanted && tripEnded && !busy && !released;
-            boolean fallbackTake = assist && hostSupportsFallback && (captured != null || candidateAt > 0 && now - candidateAt <= 15000);
-            String action=released?"released":offer?"offer":wanted||fallbackTake?"take":"inspect";
+            // Keep a working reader, including a parked, locked scooter. Only
+            // an explicit control request can override a healthy plant reader.
+            boolean assist=!driveRequested && (fallback || !wanted && tripEnded && !busy);
+            boolean fallbackTake = assist && hostSupportsFallback && (granted || searchReady);
+            String action=released?"released":wanted||fallbackTake?"take":"inspect";
             JSONObject input=new JSONObject().put("token",readerToken()).put("epoch",epoch).put("sequence",captured==null?-1:captured.sequence).put("age",age).put("tripEnded",tripEnded).put("fallback",assist)
-                    .put("driveRequested",!fallback&&driveRequested).put("supportsDrivePriority",true).put("releasedForDrive",driveYield);
+                    .put("driveRequested",!fallback&&driveRequested).put("coordinated",true).put("supportsDrivePriority",true).put("releasedForDrive",driveYield);
             if(packet!=null&&age>=0&&age<=8000)input.put("frame",Base64.getEncoder().encodeToString(packet));
             Bundle response=call(action,address,input);if(version!=generation||stopped)return;
             ready=true;
@@ -98,10 +105,16 @@ final class BmsPlantLink implements AutoCloseable {
             JSONObject result=new JSONObject(response.getString("response","{}"));
             if(result.has("available")&&!result.optBoolean("available")){available=false;granted=true;homeSince=0;message="Dieses BMS wird direkt vom Fahrhandy gelesen";return;}
             hostSupportsFallback=result.optBoolean("supportsFallback");
+            searchReady=result.optBoolean("fallbackReady") || result.optBoolean("reserved");
             available=true;if(now-lastHost>7000||homeSince==0)homeSince=now;lastHost=now;
             directDrive=false;denied=result.optBoolean("denied");
             granted=result.optBoolean("granted")&&!denied;
             if(granted)grantedAsFallback=assist;
+            if(!granted && !driveRequested && !busy && tripEnded && wanted
+                    && (result.optBoolean("hostFresh") || result.optBoolean("retryHost"))){
+                wanted=false;
+                prefs.edit().putBoolean("plant_reader_wanted",false).apply();
+            }
             message=result.optString("message",response.getString("error","Warte auf BMS-Freigabe der Zentrale"));
             if((result.optBoolean("returnRequested")||result.optBoolean("yieldToDriver"))&&!yielding&&!released){
                 driveYield=result.optBoolean("yieldToDriver");yielding=true;

@@ -133,6 +133,10 @@ public class BmsMonitorService extends Service implements LocationListener {
                 lockFollowUpUntil = 0;
                 if (recorder == null) stopLocationTracking();
             }
+            if (scanRunning && plant != null && !plant.mayScan()) {
+                stopScan();
+                handler.postDelayed(startScanRunnable,1000);
+            }
             if (plant != null && !plant.allowed() && !plant.shouldYield() && gatt != null && !controlPending) {
                 closeGatt();
                 scheduleScan(1000);
@@ -428,6 +432,12 @@ public class BmsMonitorService extends Service implements LocationListener {
     private final Runnable startScanRunnable = this::startScan;
 
     private void startScan() {
+        if (!running) return;
+        if (plant != null && !plant.mayScan()) {
+            setState(plant.message());
+            handler.postDelayed(startScanRunnable,1000);
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 31 && (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
                 || checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED)) {
             trace("Suche blockiert: Bluetooth-Berechtigung fehlt");scheduleScan(absentDelayMs);return;
@@ -564,7 +574,7 @@ public class BmsMonitorService extends Service implements LocationListener {
     private void connect(BluetoothDevice device) {
         if(!running||gatt!=null||!address.equalsIgnoreCase(device.getAddress()))return;
         if(plant!=null&&!plant.allowed()){
-            setState(plant.message());handler.postDelayed(()->{if(running&&gatt==null)connect(device);},750);return;
+            setState(plant.message());handler.removeCallbacks(startScanRunnable);handler.postDelayed(startScanRunnable,1000);return;
         }
         if(!LocalBms.mayConnect()){
             setState("Übernehme BMS-Verbindung von Watt’n’Pit");

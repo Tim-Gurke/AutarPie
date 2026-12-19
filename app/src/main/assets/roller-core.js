@@ -11,8 +11,16 @@
   }
   function displayState(state={},now=Date.now()){
     const strict=readingState(state,now),latest=strict.lastKnown||{},seconds=Number(state.profile?.displayFreshSeconds??15);
-    const fresh=typeof latest.at==='number'&&now>=latest.at&&now-latest.at<=Math.max(1,Math.min(300,Number.isFinite(seconds)?seconds:15))*1000;
+    const fresh=(!state.cockpitReading||strict.fresh)&&typeof latest.at==='number'&&now>=latest.at&&now-latest.at<=Math.max(1,Math.min(300,Number.isFinite(seconds)?seconds:15))*1000;
     return {...strict,fresh,live:fresh?latest:{},measurementFresh:strict.fresh};
+  }
+  function displaySource(state,local={},now=Date.now()){
+    const central=readingState(state,now),mac=central.profile?.mac;
+    if(central.fresh||!mac||typeof local.mac!=='string'||local.mac.toUpperCase()!==mac.toUpperCase()
+       ||!Number.isFinite(local.at)||local.at<=0||local.at>now)return central;
+    const fresh=local.fresh===true&&now-local.at<=8000;
+    if(!fresh&&local.at<(central.lastKnown?.at||0))return central;
+    return {...central,cockpitReading:true,fresh,live:fresh?local:{},lastKnown:local};
   }
   const displayMetrics={
     stored:{label:'Enthaltene Energie · geschätzt',unit:'Wh'},soc:{label:'Ladezustand · BMS',unit:'%'},power:{label:'Batterieleistung · BMS',unit:'W'},
@@ -52,5 +60,5 @@
     const end=now+r.hours*3600000;if(p.departure>0&&p.departure<end&&p.departure>now)return [];
     return [{from:now,to:end,watts:input(p.chargeWatts,p)}];
   }
-  return {defaults,input,storedEnergy,plan,loads,readingState,displayState,displayDefaults,displayMetrics,normalizeDisplay,displayOptions,displayReading};
+  return {defaults,input,storedEnergy,plan,loads,readingState,displayState,displaySource,displayDefaults,displayMetrics,normalizeDisplay,displayOptions,displayReading};
 });

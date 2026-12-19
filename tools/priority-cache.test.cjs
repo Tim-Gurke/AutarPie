@@ -30,3 +30,25 @@ test('display tolerance preserves BMS values without extending control or planni
 test('the default display tolerance is fifteen seconds while missing and future times stay unknown',()=>{
  const state={fresh:false,lastKnown:{at:100000,soc:40},profile:{}};assert.equal(R.displayState(state,114999).fresh,true);assert.equal(R.displayState(state,115001).fresh,false);assert.equal(R.displayState({profile:{}},100000).fresh,false);
 });
+test('a paired ride reading stays display-only and expires on disconnect',()=>{
+ const state={profile:{mac:'AA:01'},fresh:false,lastKnown:{at:2000,soc:45}};
+ const packet={mac:'aa:01',at:32000,current:2.5,power:125,soc:55,fresh:true};
+ assert.equal(R.displaySource(state,packet,33000).live.power,125);
+ assert.equal(state.fresh,false);
+ assert.equal(R.displaySource(state,{...packet,mac:'AA:02'},33000).lastKnown.soc,45);
+ assert.equal(R.displaySource({...state,fresh:true,live:{at:32500,soc:60}},packet,33000).live.soc,60);
+ const lost=R.displaySource(state,{...packet,fresh:false},34000);
+ assert.equal(R.displayState(lost,34000).fresh,false);
+ assert.equal(lost.lastKnown.soc,55);
+ assert.equal(R.displaySource(state,packet,42000).fresh,false);
+});
+test('a disk preview cannot supersede fresh energy totals while the real read is running',()=>{
+ const requests=[],b=new Bridge({requestHistory:q=>requests.push(JSON.parse(q))},()=>{});
+ const read=()=>JSON.parse(b.read('energyHistoryWindow',[1000,91000,'all',1000,91000],'today'));
+ read();b.result({id:requests[0].id,data:{solar:{wh:77},balance:{wh:1}}});
+ b.invalidate(false,true);for(const entry of b.cache.values())entry.at-=31000;
+ read();const id=requests[1].id;
+ b.result({id,interim:true,data:{stale:true,solar:{wh:42}}});
+ assert.equal(read().solar.wh,77);assert.equal(read().stale,false);
+ b.result({id,data:{error:'offline'}});assert.equal(read().stale,true);b.setActive(false);
+});

@@ -86,6 +86,8 @@ overviewLandscape.addListener(syncOverviewHeader);
 syncOverviewHeader();
 
 function toast(message) {
+  const status=$('plantActionStatus');
+  if(status&&!status.hidden&&status.textContent===message)return;
   if (!message || (message === previousToast && Date.now()-previousToastTime < 4000)) return;
   previousToast = message; previousToastTime = Date.now();
   $('toast').textContent = message; $('toast').hidden = false;

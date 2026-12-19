@@ -777,11 +777,11 @@ public class RideActivity extends Activity {
     }
     private void notificationSettings(){new AlertDialog.Builder(this).setTitle("Benachrichtigungen")
         .setMessage("Nur den Kanal Hintergrundbetrieb ausschalten, um die dauerhafte Anzeige auszublenden. Routine-Signale aktiviert lassen. Android kann die App weiterhin unter Aktive Apps zeigen.")
-        .setPositiveButton("Hintergrundbetrieb",(d,w)->openChannel("monitor"))
-        .setNeutralButton("Routine-Signale",(d,w)->openChannel("ride_events")).setNegativeButton("Zurück",null).show();}
+        .setPositiveButton("Hintergrundbetrieb",(d,w)->openChannel("fahr-cockpit-monitor"))
+        .setNeutralButton("Routine-Signale",(d,w)->openChannel("fahr-cockpit-events")).setNegativeButton("Zurück",null).show();}
     private void openChannel(String id){
         android.app.NotificationManager nm=getSystemService(android.app.NotificationManager.class);
-        nm.createNotificationChannel(new android.app.NotificationChannel(id,id.equals("monitor")?"Hintergrundbetrieb (separat ausblendbar)":"Routine-Signale: Fahrtbeginn und Fahrtende",id.equals("monitor")?android.app.NotificationManager.IMPORTANCE_LOW:android.app.NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new android.app.NotificationChannel(id,id.equals("fahr-cockpit-monitor")?"Hintergrundbetrieb (separat ausblendbar)":"Routine-Signale: Fahrtbeginn und Fahrtende",id.equals("fahr-cockpit-monitor")?android.app.NotificationManager.IMPORTANCE_LOW:android.app.NotificationManager.IMPORTANCE_DEFAULT));
         startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,id));
     }
     private void weatherSettings(){new AlertDialog.Builder(this).setTitle("Außentemperatur")

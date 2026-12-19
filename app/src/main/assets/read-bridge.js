@@ -167,6 +167,9 @@
       const query=this.inflight;if(!query||query.id!==response.id)return;
       if(!response.interim){clearTimeout(this.timer);this.inflight=null;}
       const data=response.data||{error:response.error||'Zeitraum konnte nicht geladen werden.'};
+      // A disk preview must not displace a still-current live calculation.
+      if(response.interim&&!this.offline&&!data.error&&!data.refreshError&&
+         this.recent(this.previous(query.method,query.args,query.scope),query))return;
       const completed=data&&typeof data==='object'&&!data.error&&!data.pending&&!data.syncing;
       // A complete first result from this same plant is useful while recording
       // continues. Keep its original revision so it is visibly stale and a new
