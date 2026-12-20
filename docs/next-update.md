@@ -1,5 +1,24 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 20.12.2026 · PV-Eingangsspannung unter Solaranlage
+
+**Praxisbefund zu 3.3.3 geklärt.** Nach Aktivieren von „PV-Spannung und
+Lastausgang aktiv auslesen“ erschien der Livewert wieder. Die Ursache des
+fehlenden Werts ist damit für diesen Fall geklärt. Keine weitere Fehlersuche
+und keine Änderung der bisherigen Frist für die Graudarstellung vorgesehen.
+
+**Für das nächste Sammelupdate vorgemerkt.** Den gemeinsamen Schalter unter
+Einstellungen → Solaranlage direkt zugänglich machen. Den bestehenden
+Standard „ein“ und ausdrücklich gespeicherte Entscheidungen beibehalten.
+Im bisherigen Dialog kann ein Verweis zur Solaranlage stehen. Es soll nur
+eine gemeinsame Einstellung geben. Kurz erklären, dass sie das Auslesen
+beider Werte betrifft. Das Ändern darf weder den Lastausgang schalten noch
+eine Ladeautomatik freigeben.
+
+Prüfen, dass sich der Abruf im Solarmenü aus- und wieder einschalten lässt,
+die Auswahl nach einem Neustart erhalten bleibt und die Anzeigen nach
+Bestätigung durch die Zentrale denselben Stand zeigen.
+
 ## 19.12.2026 · Sammelupdate 3.3.3
 
 Der folgende historische Anforderungstext beschreibt den Ausgangspunkt bis 3.3.2. Die Umsetzung und die Grenzen der fünf Themen sowie des 608PD-Ladewegs sind in [3.3.3](changes-3.3.3.md) dokumentiert. Freigabe für alle Geräte und die GitHub-Veröffentlichung am 19.12. erteilt. Der tatsächliche Veröffentlichungsstand richtet sich nach dem Release.
