@@ -18,6 +18,16 @@ Offen für das nächste Sammelupdate. Beim manuellen 608PD-Test wurde laut Rück
 - **Wohnwagen → Roller über direkten Step-Up.** Geladene Wh aus den BMS-Messwerten für Spannung und Strom berechnen. Energiebedarf am Wohnwagen als Schätzung ausweisen. Für zugeordnete Abschnitte die geladenen Wh durch den Wirkungsgrad dieses Ladewegs teilen. Separat erfasste Leerlaufleistung mal aktive Stunden nur hinzurechnen, wenn der verwendete Wirkungsgrad sie noch nicht enthält. Den bereits im SmartShunt enthaltenen Verbrauch einmal als Sonderverbrauch zuordnen. Eine externe Rollerladung ohne Wohnwagenbezug bleibt außen vor.
 - Wirkungsgrade je Richtung getrennt halten. Messabdeckung und Schätzungen kennzeichnen. Bestehende Berechnung in RollerEnergy und RollerLedger für die Hinladung berücksichtigen. 14 bestehende RollerEnergy-Tests unter 3.4.0 bestanden. Zusätzliche Prüffälle für gleichzeitige Lasten, Teilmessungen, falsche Quellenzuordnung und getrennte Wirkungsgrade vorsehen.
 
+### Frei wählbare Kacheln für externe Ladung · 21.12.2026
+
+Als Ergänzung zur Quellentrennung im gemeinsamen Kacheleditor vormerken. Arbeitstitel aus Sicht des Wohnwagens:
+
+- **Externe Ladeleistung (W)** zeigt die aktuelle Leistung aus zugeordneten externen Ladewegen in den Wohnwagen, etwa vom Roller über den 608PD. Die vorhandene gerätespezifische Kachel „608PD · Akkuleistung“ bleibt erhalten.
+- **Extern geladen (Wh)** summiert die über diese Wege zugeführte Energie im gewählten Zeitraum, zum Beispiel heute. Quelle und Messabdeckung kenntlich machen. Festes und mobiles Solar sowie ungeklärte Zuflüsse bleiben getrennt.
+- **Ladebilanz Roller (Wh)** als zusätzliche Option für beide Richtungen. Aus dem Roller an den Wohnwagen gelieferte Energie abzüglich der aus dem Wohnwagen für die Rollerladung entnommenen Energie im selben Zeitraum. Positiv bedeutet einen Gewinn für den Wohnwagen. Bei geschätzter Entnahme auch die Bilanz als Schätzung kennzeichnen. Keine fremden Ladevorgänge einbeziehen.
+
+Auswahl, Position, Größe und Darstellung wie bei den bisherigen Kacheln individuell speichern. Keine automatische Änderung bestehender Dashboards. Fehlende Messwerte offenlassen und Teilsummen kennzeichnen. Die Kacheln werten bestehende Energieflüsse aus, ohne sie erneut auf die Akkubilanz zu buchen.
+
 ## 21.12.2026 · Vorgemerkt · Reihenfolge im Roller-Dashboard
 
 In 3.4.0 fügt AutarPie „Ladegrenzen“ fest vor „Zusatzspeicher“ ein. Beide Bereiche lassen sich im Kacheleditor derzeit nicht umsortieren.
