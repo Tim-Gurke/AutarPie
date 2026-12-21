@@ -1,5 +1,7 @@
 # AutarPie einrichten und benutzen
 
+**Ab 3.4.0** kann die Zentrale ein bevorzugtes Fahrhandy auswählen. Die [Anleitung zu BMS-Vorrang, Alarmen und 608PD](changes-3.4.0.md) beschreibt die Einrichtung und Rückgabe. Ohne Auswahl bleibt die bisherige Rollenverteilung erhalten.
+
 **Ab 3.3.3** gilt die [Anleitung zu BMS-Übergabe, Samsung-Routinen, 608PD und Solarvergleich](changes-3.3.3.md). Ein stabiler Leser behält die Verbindung auch nach dem Abstellen. In Samsung-Routinen AutarPie als Absender einrichten und „Routine-Signale“ für Fahrtbeginn und Fahrtende erlauben. Die Dauerbenachrichtigung ist getrennt einstellbar.
 
 

@@ -8,6 +8,11 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### [3.4.0 · Ladegrenzen und bevorzugtes Fahrhandy](docs/changes-3.4.0.md)
+
+608PD bedienen und Einstellungen zurücklesen, Alarm und Stopp je Richtung, gemeinsame Grenzen im Roller- und Ladegerätebereich, BMS-Priorität mit Rückgabe, aussagekräftige Ladeleistung und direkter PV-Abrufschalter.
+
+
 ### [3.3.3 · Roller, externe Ladung und Solarvergleich](docs/changes-3.3.3.md)
 
 Roller-Kacheln mit lokalem BMS, koordinierte Suche, passende Routine-Kanäle, 608PD-Quellenangabe und Akkubezeichnung. Wettermodelle über Anzeigehandys, Vergleichsexport, stabilere Tageswerte und eindeutige Rückmeldungen.

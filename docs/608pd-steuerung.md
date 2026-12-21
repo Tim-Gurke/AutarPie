@@ -1,6 +1,6 @@
 # 608PD in AutarPie bedienen
 
-Vorbereitet am 21.12.2026 auf `vorbereiten/608pd-steuerung-20261221`. Geprüfter Funktionsstand [67815c5](https://github.com/Tim-Gurke/AutarPie/commit/67815c56d1cd2f43458ecb88433df50acf9f9e1c) auf Basis von 3.3.3 und main `d91aba0`. Diese Funktionen sind noch nicht in der veröffentlichten APK enthalten.
+Vorbereitet am 21.12.2026 auf `vorbereiten/608pd-steuerung-20261221`. Geprüfter Funktionsstand [67815c5](https://github.com/Tim-Gurke/AutarPie/commit/67815c56d1cd2f43458ecb88433df50acf9f9e1c) auf Basis von 3.3.3 und main `d91aba0`. Die Integration der Ladegrenzen folgt in Version 3.4.0.
 
 ## Bedienung nach dem Update
 
@@ -31,7 +31,7 @@ Im Journal stehen `start`, `change` und `stop` für Aufträge. `mv` bezeichnet d
 
 Neue Bedienaufträge sind an die konkrete Verbindung, das Gerät und einen aktuellen Messzeitpunkt gebunden. Beim Wechsel der Verbindung werden die Einstellungen des vorigen Geräts verworfen. Der Lader erhält keine automatische Wiederholung. Eine nachträgliche Stromänderung braucht die hier bestätigte laufende Ladung. Auch nach einem Neuverbinden bleibt bei frischen Daten ein Stopp möglich.
 
-Die benutzerdefinierte Aufgabe bei 3,55 V je Zelle und die Speicherung beider Spannungsstufen sind durch den Protokollvergleich belegt. Ein aktiver Start bei 3,50 V, sämtliche Zwischenstufen des Stroms und die Gegenrichtung des Tonschalters sind aus dem Datenformat abgeleitet. Am unteren Rand wichen Auftrag und Messwert voneinander ab. Deshalb ist 0,1 A in der neuen Steuerung gesperrt. Die [ISDT-Anleitung](https://www.isdt.co/down/pdf/608PD.pdf) nennt 0,5 bis 10,0 A als Ladestrom des Geräts. Oberhalb von 4 A ist die Übertragung aus dem Format abgeleitet und nur in Software geprüft. AutarPie zeigt dazu einen Hinweis und den gewählten Akkustrom auf der Bestätigungstaste. Der zulässige Strom des gesamten Aufbaus ist damit nicht bestimmt. Andere Speicherplätze zum Schreiben und beliebige Zellchemien sind nicht freigeschaltet. Eine automatische Steuerung anhand von Roller-BMS oder Temperatur ist ein eigener Entwicklungsschritt.
+Die benutzerdefinierte Aufgabe bei 3,55 V je Zelle und die Speicherung beider Spannungsstufen sind durch den Protokollvergleich belegt. Ein aktiver Start bei 3,50 V, sämtliche Zwischenstufen des Stroms und die Gegenrichtung des Tonschalters sind aus dem Datenformat abgeleitet. Am unteren Rand wichen Auftrag und Messwert voneinander ab. Deshalb ist 0,1 A in der neuen Steuerung gesperrt. Die [ISDT-Anleitung](https://www.isdt.co/down/pdf/608PD.pdf) nennt 0,5 bis 10,0 A als Ladestrom des Geräts. Oberhalb von 4 A ist die Übertragung aus dem Format abgeleitet und nur in Software geprüft. AutarPie zeigt dazu einen Hinweis und den gewählten Akkustrom auf der Bestätigungstaste. Der zulässige Strom des gesamten Aufbaus ist damit nicht bestimmt. Andere Speicherplätze zum Schreiben und beliebige Zellchemien sind nicht freigeschaltet. Automatischer Prozentstopp und Auswertung des BMS-Schutzstatus gelten im Roller-Ladeweg gemäß [Anleitung 3.4.0](changes-3.4.0.md).
 
 ## Prüfstand
 

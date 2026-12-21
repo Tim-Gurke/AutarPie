@@ -1,6 +1,12 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 21.12.2026 · Umfang zur Freigabe
+## 21.12.2026 · 3.4.0 freigegeben für Bau und Veröffentlichung
+
+Tim hat das vollständige Sammelupdate einschließlich 10 A freigegeben und um Vorrang des Fahrhandys ergänzt. Die Zentrale kann ein bevorzugtes Gerät wählen, bei Ausfall übernehmen und wieder abgeben. Die anderen Anzeigen bleiben im Verbund reine Empfänger des Rollerzustands. Umgesetzt auf dem Vorbereitungsbranch bis `f53759e`. Details und Prüfgrenzen in [3.4.0](changes-3.4.0.md). Über die Veröffentlichung entscheidet der tatsächliche Release-Lauf.
+
+Die früheren Vormerkungen unten dokumentieren den Auftragsverlauf. Offen bleiben die reale Übergabe, der Abgleich der niedrigen Prozentwerte, der Alarm unter Android und die physische Ladeprüfung. Die steilere Solargewichtung und Lernkorrektur warten auf Vergleichsdaten. BMS-Schalteingriffe, neue automatische Starts, ScootPit und F-Droid bleiben aus den unten genannten Gründen zurückgestellt.
+
+## 21.12.2026 · Ursprünglicher Umfang zur Freigabe
 
 Vorschlag für das Sammelupdate nach 3.3.3. Stand von main `d91aba0`,
 Vorbereitung bis `67815c5`. Bau und Veröffentlichung sind noch offen.
