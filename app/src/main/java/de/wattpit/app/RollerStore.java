@@ -132,6 +132,9 @@ final class RollerStore {
         if(cellsAt>0&&Math.abs(cellsAt-live.optLong("at"))<=30000){JSONArray values=new JSONArray();for(double v:cells)values.put(v);lastKnown.put("cells",values).put("cellsAt",cellsAt);}
         long now=System.currentTimeMillis();if(force||now-lastReadingSaved>=60000){prefs.edit().putString("lastReading",lastKnown.toString()).apply();lastReadingSaved=now;}
     }catch(JSONException ignored){}}
+    synchronized JSONObject chargeReading(long now)throws JSONException{
+        return fresh(now)?new JSONObject(live.toString()):new JSONObject();
+    }
     synchronized JSONObject snapshot()throws JSONException{
         long now=System.currentTimeMillis();boolean fresh=fresh(now);double watts=fresh?Math.max(0,live.optDouble("power")):0;
         if(fresh&&cellsAt>0&&now>=cellsAt&&now-cellsAt<=30000){JSONArray values=new JSONArray();for(double v:cells)values.put(v);live.put("cells",values).put("cellsAt",cellsAt);}else{live.remove("cells");live.remove("cellsAt");}

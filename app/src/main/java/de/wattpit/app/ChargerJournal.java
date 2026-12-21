@@ -29,7 +29,7 @@ final class ChargerJournal {
             for(String field:new String[]{"mode","voltage","current","capacity","elapsed"}){double value=input.optDouble(field,Double.NaN);if(!Double.isFinite(value)||value<0)return;point.put(field,input.get(field));}
             JSONArray cells=new JSONArray(),in=input.optJSONArray("cells");if(in!=null)for(int i=0;i<Math.min(6,in.length());i++){double v=in.optDouble(i,Double.NaN);if(Double.isFinite(v)&&v>=0&&v<=5.5)cells.put(v);}point.put("cells",cells);
         }else if(type.equals("command")){String action=input.optString("action");if(!action.equals("start")&&!action.equals("stop")&&!action.equals("change"))return;
-            point.put("action",action);
+            point.put("action",action).put("reason",input.optString("reason"));
             if(input.has("ma"))point.put("ma",input.getInt("ma")).put("mv",input.getInt("mv"));}
         JSONArray rows=new JSONArray();try(Cursor c=db.rawQuery("SELECT payload FROM charger_raw WHERE source=? AND start=? AND mac=?",new String[]{source,""+bucket,mac})){if(c.moveToFirst())rows=new JSONArray(c.getString(0));}
         JSONObject last=null;
@@ -86,12 +86,12 @@ final class ChargerJournal {
         void accept(JSONObject point)throws JSONException{
             String type=point.optString("type");long at=point.optLong("at");
             if(type.equals("gap")){pending.clear();gap=true;if(current!=null)current.put("hasGap",true);return;}
-            if(type.equals("command")){JSONObject request=new JSONObject().put("device",mac).put("at",at).put("action",point.optString("action")).put("confirmed",false);if(point.has("ma"))request.put("ma",point.getInt("ma")).put("mv",point.getInt("mv"));
+            if(type.equals("command")){JSONObject request=new JSONObject().put("device",mac).put("at",at).put("action",point.optString("action")).put("confirmed",false).put("reason",point.optString("reason"));if(point.has("ma"))request.put("ma",point.getInt("ma")).put("mv",point.getInt("mv"));
                 commands.add(request);pending.clear();pending.add(request);return;}
             if(!type.equals("sample")||previous!=null&&at<=previous.optLong("at"))return;
             int mode=point.optInt("mode");long priorAt=previous==null?0:previous.optLong("at"),delta=at-priorAt;
             for(Iterator<JSONObject> iterator=pending.iterator();iterator.hasNext();){JSONObject request=iterator.next();long age=at-request.optLong("at");if(age<0)continue;String action=request.optString("action");
-                boolean observed=action.equals("stop")?mode==0:mode==1;
+                boolean observed=action.equals("stop")?mode==0&&point.optDouble("current")==0:mode==1;
                 if(action.equals("change"))observed=observed&&request.has("ma")
                         &&Math.abs(point.optDouble("current")*1000-request.optInt("ma"))<=100;
                 if(age<=8000&&observed)request.put("confirmed",true).put("confirmedAt",at);

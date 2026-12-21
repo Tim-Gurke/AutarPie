@@ -11,13 +11,21 @@ const wait=require('./browser-wait.cjs');
     apFixture.board=p.dashboard;apFixture.workspace=p.workspace;apFixture.appearance=p.appearance;
     window.testPD={calls:[],mode:0,age:0,token:'00000000-0000-0000-0000-000000000001',viewer:false};
     const c={name:'Lader Test',mac:'00:00:00:00:00:04',role:'house-source',scooterSource:true,enabled:true,hasAuth:true};
+    testPD.limits={reserve:35,reserveAlarm:40,target:85,targetAlarm:80,scooterAlarm:35,scooterReserve:30,houseAlarm:75,houseGoal:80,forwardAlarm:true,reverseAlarm:true,reverseStop:true,reminder:true};
+    WattPit.appVersion=()=>'3.4.0';
+    WattPit.saveLoadConfiguration=json=>{
+     const edit=JSON.parse(json);if(edit.edit==='limits')testPD.limits=edit;
+     else if(edit.edit==='pv')testPD.monitor=edit.enabled;
+     return '';
+    };
     WattPit.isLanViewer=()=>testPD.viewer;
     WattPit.chargerCommandFor=(mac,action)=>{testPD.calls.push(['direct',mac,action]);return '';};
     WattPit.requestPlantCommand=s=>{
-     const r=JSON.parse(s);testPD.calls.push([r.action,...r.args]);
+     const r=JSON.parse(s);if(r.action==='saveLoadConfiguration')WattPit.saveLoadConfiguration(...r.args);else testPD.calls.push([r.action,...r.args]);
      queueMicrotask(()=>onPlantResult({id:r.id,ok:true,revision:0}));
     };
-    WattPit.energySnapshot=()=>JSON.stringify({config:{rules:{enabled:false}},chargerConfig:c,
+    WattPit.energySnapshot=()=>JSON.stringify({config:{monitor:testPD.monitor!==false,rules:{enabled:false}},chargerConfig:c,
+     watch:{limits:testPD.limits,sampledAt:Date.now(),scooter:62,house:54},
      charger:{at:Date.now()-testPD.age,device:c.mac,mode:testPD.mode,chemistry:3,inputVoltage:24,inputWatts:16,
       current:testPD.mode?1:0,voltage:13.25,capacity:1,elapsed:12,cells:[],pd:{token:testPD.token,
        tone:false,ma:testPD.mode?1000:0,mv:testPD.mode?3550:0,slots:Array(5).fill({kind:1,chemistry:3,cells:4,mv:3550,ma:500})}}});
@@ -29,6 +37,22 @@ const wait=require('./browser-wait.cjs');
    const update=value=>page.evaluate(v=>{Object.assign(testPD,v);AutarPieApp.poll();AutarPieEnergy.poll();},value);
    await update({});
    const click=id=>page.locator('#'+id).click();
+   const card=page.locator('#watch-model');
+   assert.ok(await card.isVisible());
+   await card.locator('[data-setting="scooterReserve"]').fill('28');
+   await update({});
+   assert.equal(await card.locator('[data-setting="scooterReserve"]').inputValue(),'28');
+   await card.locator('[data-watch="save"]').click();
+   await update({});
+   await page.evaluate(()=>AutarPieApp.showPage('storage'));
+   await page.locator('#watch-storage [data-watch="reverse"]').click();
+   assert.equal(await page.inputValue('#watch-storage [data-setting="scooterReserve"]'),'28');
+   assert.ok(await page.locator('#watch-storage').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await page.evaluate(()=>AutarPieApp.showPage('model'));
+   if(process.env.PD_SHOTS&&!viewer){
+    await card.screenshot({path:process.env.PD_SHOTS+'/limits.png'});
+    await page.locator('#apChargerPanel').screenshot({path:process.env.PD_SHOTS+'/pd.png'});
+   }
    await click('apLife');
    assert.equal(await page.inputValue('#apPdMa'),'500');
    assert.equal(await page.locator('#apPdMa option').count(),96);

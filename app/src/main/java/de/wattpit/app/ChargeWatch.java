@@ -9,7 +9,7 @@ import java.util.Map;
 final class ChargeWatch {
     private static final String CHANNEL="autarpie-charge-alerts", PD="watchPD", DIRECT="watchDirect", OUT="watchOutput";
     private static final int NOTICE=608;
-    private static String lastAlert="", lastWarning="", lastFailure="";
+    private static String lastAlert="", lastWarning="";
     private static long lastAttempt;
     private ChargeWatch(){}
 
@@ -43,8 +43,8 @@ final class ChargeWatch {
                 throw new IllegalArgumentException("Aufzeichnung starten und anderen Ladeweg beenden.");
             if(enable&&!settings(c).getBoolean("forwardAlarm"))throw new IllegalArgumentException("Zuerst den Roller-Ladealarm aktivieren.");
             if(!repo.prefs.edit().putBoolean(DIRECT,enable).commit())throw new java.io.IOException();
-            lastWarning="";lastFailure="";
-            if(!enable)clear(repo);
+            lastWarning="";lastAlert="";
+            if(!enable){clear(repo);report(repo,"Direkte Überwachung beendet",false);}
             return;
         }
         if(!type.equals("limits"))throw new IllegalArgumentException("Unbekannte Einstellung.");
@@ -72,6 +72,11 @@ final class ChargeWatch {
         JSONObject status=new JSONObject().put("limits",settings(c)).put("direct",direct(r)).put("output",output(r))
             .put("pd",r.prefs.getString(PD,"")).put("message",r.prefs.getString("watchMessage",""))
             .put("at",r.prefs.getLong("watchAt",0)).put("pending",r.prefs.getString("watchStop",""));
+        long now=System.currentTimeMillis();
+        double house=r.liveHouseSoc(now);
+        JSONObject live=RollerStore.get(r.applicationContext()).chargeReading(now);
+        status.put("sampledAt",now).put("house",Double.isFinite(house)?house:JSONObject.NULL)
+              .put("scooter",live.opt("soc"));
         try{
             NotificationManager m=r.applicationContext().getSystemService(NotificationManager.class);
             NotificationChannel ch=m.getNotificationChannel(CHANNEL);
@@ -84,10 +89,10 @@ final class ChargeWatch {
         final boolean valid,protectedBattery;
         Reading(Repository r,long now)throws JSONException{
             house=r.liveHouseSoc(now);
-            JSONObject b=RollerStore.get(r.applicationContext()).snapshot(),l=b.getJSONObject("live");
+            JSONObject l=RollerStore.get(r.applicationContext()).chargeReading(now);
             scooter=l.optDouble("soc",Double.NaN);
             double full=l.optDouble("fullAh"),left=l.optDouble("remainingAh");
-            valid=b.optBoolean("fresh")&&house>=0&&house<=100&&scooter>=0&&scooter<=100&&
+            valid=l.has("at")&&house>=0&&house<=100&&scooter>=0&&scooter<=100&&
                   l.optDouble("voltage")>0&&!(full>0&&(left>full*1.05||Math.abs(100*left/full-scooter)>10));
             protectedBattery=l.optInt("protection")!=0;
         }
@@ -118,7 +123,7 @@ final class ChargeWatch {
     static void bind(Repository r,String mac,long now){
         if(!reverse(r)){
             r.prefs.edit().putString(PD,mac).putLong("watchSince",now).apply();
-            lastWarning=lastFailure="";lastAttempt=0;
+            lastWarning=lastAlert="";lastAttempt=0;
         }
     }
     static void report(Repository r,String text,boolean alert){
@@ -131,6 +136,8 @@ final class ChargeWatch {
         if(!alert)return;
         try{
             NotificationManager manager=context.getSystemService(NotificationManager.class);
+            if(manager==null||!manager.areNotificationsEnabled())return;
+            if(android.os.Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
             manager.createNotificationChannel(new NotificationChannel(CHANNEL,"Ladegrenzen und Verbindungsfehler",NotificationManager.IMPORTANCE_HIGH));
             manager.notify(NOTICE,new Notification.Builder(context,CHANNEL).setSmallIcon(R.drawable.ic_bolt)
                 .setContentTitle("AutarPie · Ladegrenze").setContentText(text)
@@ -139,7 +146,7 @@ final class ChargeWatch {
         }catch(RuntimeException ignored){}
     }
     private static void clear(Repository r){
-        lastAlert=lastFailure=lastWarning="";
+        lastAlert=lastWarning="";
         try{r.applicationContext().getSystemService(NotificationManager.class).cancel(NOTICE);}catch(RuntimeException ignored){}
     }
     static void alarm(Repository r,String reason,boolean manual){
@@ -154,7 +161,7 @@ final class ChargeWatch {
                 bind(r,s.optString("device"),now);break;
             }
         }
-        if(!reverse(r)&&!direct(r)&&!output(r)){lastWarning=lastFailure="";return;}
+        if(!reverse(r)&&!direct(r)&&!output(r)){lastWarning=lastAlert="";return;}
         JSONObject limits=settings(c);
         Reading reading=new Reading(r,now);
         if(!reverse(r)){

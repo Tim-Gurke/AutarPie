@@ -146,6 +146,8 @@ final class ChargerBle {
                         JSONObject event=new JSONObject().put("at",now).put("type","command")
                                 .put("action",request.op.equals("begin")?"start":request.op);
                         if(request.charging())event.put("mv",request.mv).put("ma",request.ma);
+                        if(request.op.equals("stop")&&mac.equals(repo.prefs.getString("watchPD","")))
+                            event.put("reason",repo.prefs.getString("watchStop",""));
                         record(event);
                     }
                 }catch(IllegalArgumentException|JSONException e){

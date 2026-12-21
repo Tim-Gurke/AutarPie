@@ -273,6 +273,31 @@ public final class LanSyncProof {
             expiry.setLong(handover,android.os.SystemClock.elapsedRealtime()-1);handover.remoteOwns();Thread.sleep(1600);
             check(!handover.remoteOwns(),"central resumes after preferred reader loss");
             readers.save(true,java.util.Collections.emptySet());
+            JSONObject limits=ChargeWatch.settings(EnergyStore.config(source));
+            check(!ChargeWatch.threshold(limits,false,false,35,20).isEmpty()&&!ChargeWatch.threshold(limits,false,false,60,85).isEmpty(),"forward reserve and target are inclusive");
+            check(!ChargeWatch.threshold(limits,true,false,80,40).isEmpty()&&!ChargeWatch.threshold(limits,true,false,50,30).isEmpty(),"reverse reserve and target are inclusive");
+            check(ChargeWatch.threshold(limits,true,false,76,34).isEmpty()&&!ChargeWatch.threshold(limits,true,true,76,34).isEmpty(),"alarm can precede a stop");
+            EnergyStore.configure(source,limits.put("edit","limits").put("scooterReserve",25).toString());
+            check(EnergyStore.snapshot(source).getJSONObject("watch").getJSONObject("limits").getInt("scooterReserve")==25,"saved watch settings returned in plant snapshot");
+            boolean badLimit=false;
+            try{EnergyStore.configure(source,limits.put("scooterReserve",42).toString());}catch(IllegalArgumentException ex){badLimit=true;}
+            check(badLimit&&ChargeWatch.settings(EnergyStore.config(source)).getInt("scooterReserve")==25,"invalid alarm ordering cannot replace confirmed limits");
+            EnergyStore.configure(source,"{\"edit\":\"pv\",\"enabled\":false}");
+            check(!EnergyStore.config(source).getBoolean("monitor")&&!EnergyStore.commandPending(),"PV read switch has no output command");
+            EnergyStore.configure(source,"{\"edit\":\"pv\",\"enabled\":true}");
+            String synthetic="00:00:00:00:00:42";
+            ChargeWatch.bind(source,synthetic,now-30000);
+            JSONObject sample=new JSONObject().put("at",now).put("mode",0).put("current",1);
+            ChargeWatch.tick(source,EnergyStore.config(source),Collections.singletonMap(synthetic,sample),now);
+            check(ChargeWatch.reverse(source)&&!source.prefs.getString("watchStop","").isEmpty(),"idle with nonzero current leaves a pending stop");
+            sample.put("current",0).put("at",now+1);
+            ChargeWatch.tick(source,EnergyStore.config(source),Collections.singletonMap(synthetic,sample),now+1);
+            check(!ChargeWatch.reverse(source)&&source.prefs.getString("watchStop","").isEmpty(),"zero and fresh idle clear pending stop");
+            EnergyStore.configure(source,"{\"edit\":\"direct\",\"enabled\":true}");
+            badLimit=false;
+            try{ChargeWatch.requireStart(source,true,synthetic);}catch(IllegalArgumentException ex){badLimit=true;}
+            check(badLimit,"direct supervision blocks opposite charger start");
+            EnergyStore.configure(source,"{\"edit\":\"direct\",\"enabled\":false}");
             TestContext rejectedContext=new TestContext(root.resolve("wrong-key"));repository(rejectedContext);wrong=sync(rejectedContext);JSONObject wrongCode=new JSONObject(invitation.toString()).put("key",LanWire.random(32));
             rejected=false;try{wrong.join("WNP1."+Base64.getUrlEncoder().withoutPadding().encodeToString(wrongCode.toString().getBytes(StandardCharsets.UTF_8)));}catch(IOException expected){rejected=true;}
             check(rejected&&!wrong.viewer(),"an invalid key cannot pair or replace the independent local data source");

@@ -30,6 +30,99 @@
    }
    $('apChargerSetup').onclick=()=>this.openCharger();$('apChargerStop').onclick=()=>this.chargerCommand('stop');$('apChargerStart').onclick=()=>{app.openModal('Ladeprofil prüfen','<p>Lader: <strong>'+esc(mc.name||'608PD')+'</strong></p><p><strong>3S LiPo · 4,21 V pro Zelle · 0,50 A</strong></p><p>Dieses Profil wurde in der Aufzeichnung beobachtet. Nur starten, wenn es zum angeschlossenen Akku passt. Andere Profile am Lader einstellen und starten.</p><div class="form-actions"><button id="apChargeCancel" class="quiet">Abbrechen</button><button id="apChargeConfirm" class="primary">Dieses Profil starten</button></div>');$('apChargeCancel').onclick=app.closeModal;$('apChargeConfirm').onclick=()=>this.chargerCommand('start',mc.mac);};
    this.renderChargerControls(p,mc,m,mf);
+   this.renderLimits(mc,m,mf);
+  }
+  async editEnergy(input){
+   if(!app.native?.saveLoadConfiguration||!this.state.watch)throw Error('Zuerst die Zentrale aktualisieren.');
+   const error=await app.native.saveLoadConfiguration(JSON.stringify(input));
+   if(error)throw Error(error);
+   app.poll();
+  }
+  renderLimits(c,m,fresh){
+   const w=this.state.watch,source=c.role==='house-source'&&c.scooterSource;
+   const pv=$('apPvRead');
+   if(pv&&!pv.dataset.saving){
+    pv.disabled=!w||!app.native?.saveLoadConfiguration;
+    pv.checked=this.state.config?.monitor!==false;
+    pv.onchange=async()=>{
+     pv.disabled=true;pv.dataset.saving='1';
+     try{await this.editEnergy({edit:'pv',enabled:pv.checked});app.toast('Abruf gespeichert.');}
+     catch(e){pv.checked=!pv.checked;app.toast(e.message);}
+     finally{delete pv.dataset.saving;pv.disabled=false;}
+    };
+   }
+   for(const name of ['storage','model']){
+    let card=$('watch-'+name);
+    if(!card){
+     card=document.createElement('article');card.id='watch-'+name;card.className='card charge-watch';
+     if(name==='storage')$('rollerPanel').before(card);else $('apChargerPanel').after(card);
+    }
+    const model=name==='model';
+    card.hidden=!w?.limits||(model&&!source);
+    if(card.hidden)continue;
+    const find=key=>card.querySelector('[data-watch="'+key+'"]');
+    const reverse=model||(this.reverseTab??!!w.pd);
+    const assigned=this.state.config?.assignment==='scooter';
+    const stop=reverse||assigned&&!w.direct;
+    const keys=reverse?['scooterAlarm','scooterReserve','houseAlarm','houseGoal']:['reserveAlarm','reserve','targetAlarm','target'];
+    const alarm=reverse?'reverseAlarm':'forwardAlarm';
+    const l=w.limits,key=JSON.stringify([reverse,stop,l,!!source]);
+    if(card.dataset.key!==key){
+     card.dataset.key=key;
+     const check=(id,title)=>`<label class="check-field"><input data-setting="${id}" type="checkbox" ${l[id]?'checked':''}>${title}</label>`;
+     const entry=(id,label)=>`<input type="number" inputmode="numeric" min="0" max="100" step="1" required data-setting="${id}" aria-label="${label} in Prozent" value="${Number(l[id])}">`;
+     const row=(title,side,i)=>`<span>${title}<strong data-watch="${side}"></strong></span>${entry(keys[i],title+' Alarm')}${stop?entry(keys[i+1],title+' Stopp'):'<span>Manuell</span>'}`;
+     card.innerHTML=`<p class="eyebrow">LADEGRENZEN · %</p>
+      ${model?'<h2>Roller → Wohnwagen</h2>':`<div class="watch-tabs"><button data-watch="forward" class="${reverse?'quiet':'secondary'}">Wohnwagen → Roller</button><button data-watch="reverse" class="${reverse?'secondary':'quiet'}">Roller → Wohnwagen</button></div>`}
+      <div class="watch-grid"><span>Akku · aktuell</span><span>Alarm</span><span>Stopp</span>
+      ${row(reverse?'Rollerreserve':'Wohnwagenreserve',reverse?'scooter':'house',0)}
+      ${row(reverse?'Wohnwagenziel':'Rollerziel',reverse?'house':'scooter',2)}</div>
+      ${check(alarm,'Akustischer Alarm')}
+      ${reverse?check('reverseStop','608PD automatisch stoppen')+check('reminder','Nach Stopp ans Abstecken erinnern'):''}
+      <p data-watch="help" class="muted"></p><button class="secondary" data-watch="save" disabled>Grenzen speichern</button>
+      <p data-watch="live"></p><div class="form-actions"><button class="primary" data-watch="action"></button><button class="quiet" data-watch="stop">608PD stoppen</button></div>
+      <p class="muted" data-watch="status" role="status"></p><p data-watch="error" class="form-error"></p>`;
+     const field=id=>card.querySelector('[data-setting="'+id+'"]');
+     const toggle=()=>{
+      for(let i=0;i<4;i++)if(field(keys[i]))field(keys[i]).disabled=i%2?reverse&&!field('reverseStop').checked:!field(alarm).checked;
+     };
+     toggle();
+     card.oninput=()=>{toggle();find('save').disabled=false;};
+     if(!model)for(const dir of ['forward','reverse'])find(dir).onclick=()=>{
+      if(!find('save').disabled){find('error').textContent='Bitte zuerst die geänderten Grenzen speichern.';return;}
+      this.reverseTab=dir==='reverse';this.render();
+     };
+     find('save').onclick=async()=>{
+      const values={...l,edit:'limits'};
+      for(const input of card.querySelectorAll('[data-setting]')){
+       if(!input.checkValidity()||input.value===''){find('error').textContent='Ganze Prozentwerte von 0 bis 100 eingeben.';return;}
+       values[input.dataset.setting]=input.type==='checkbox'?input.checked:Number(input.value);
+      }
+      find('save').disabled=true;
+      try{await this.editEnergy(values);find('error').textContent='';app.toast('Ladegrenzen gespeichert.');}
+      catch(e){find('save').disabled=false;find('error').textContent=e.message;}
+     };
+    }
+    const current=Date.now()-w.sampledAt>=0&&Date.now()-w.sampledAt<10000;
+    for(const id of ['scooter','house'])find(id).textContent=current&&Number.isFinite(w[id])?num(w[id])+' %':'—';
+    find('help').textContent=reverse?'Die erste erreichte Grenze gilt. Bei Messausfall fordert die Zentrale einen Stopp an.':stop?'Stopp gilt am zugeordneten Reglerausgang. Beim direkt angeschlossenen Step-Up bitte manuell abstecken.':'Direkter Step-Up · bei Alarm selbst abstecken.';
+    find('status').textContent=[w.audible===false?'Ton oder Benachrichtigungen am Hauptgerät deaktiviert.':'',w.pending?'Stopp noch unbestätigt.':'',w.at?new Date(w.at).toLocaleTimeString('de-DE')+' · '+w.message:''].filter(Boolean).join(' ');
+    const action=find('action'),off=find('stop');
+    off.hidden=!(reverse&&!model&&source&&fresh&&m.mode===1);
+    off.onclick=()=>this.chargerCommand('stop',c.mac);
+    if(reverse){
+     find('live').textContent=!source?'Unter Ladegeräte den Pfad Roller → Step-down → Wohnwagenakku wählen.':!fresh?'Warte auf 608PD':c.name+' · '+(m.mode===1?num(m.current,2)+' A · '+num(m.voltage,2)+' V':m.mode===0?'Ruhemodus':'Anderer Betrieb');
+     action.hidden=model;
+     action.textContent=!source?'Ladegeräte öffnen':m.mode===1?'Ladestrom ändern':'LiFe 4S · Ladung einrichten';
+     action.disabled=source&&(!fresh||!$('apLife')||$('apLife').disabled||!!w.pending||w.direct||w.output);
+     action.onclick=()=>source?$('apLife')?.click():app.showPage('model');
+    }else{
+     action.hidden=false;action.disabled=!!w.pd||w.output;
+     action.textContent=w.direct?'Überwachung beenden':'Direkten Step-Up überwachen';
+     find('live').textContent=w.direct?'Alarmüberwachung aktiv · manuell abstecken':w.output?'Reglerausgang wird überwacht':'';
+     action.onclick=async()=>{action.disabled=true;try{await this.editEnergy({edit:'direct',enabled:!w.direct});find('error').textContent='';}catch(e){find('error').textContent=e.message;}finally{action.disabled=false;}};
+    }
+   }
   }
   renderChargerControls(panel,c,m,fresh){
    const pd=m.pd,house=c.role==='house-source',idle=m.mode===0;
@@ -187,7 +280,7 @@
     summary.textContent='Beobachtete Energie · Modellbauakku '+num(data.observedEnergy.model?.wh,2)+' Wh · externe Wohnwagenladung '+num(data.observedEnergy['house-source']?.wh,2)+' Wh. Die Shuntbilanz enthält diese Nutzung bereits.';
     rows.prepend(summary);
    }
-   const time=at=>new Date(at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});for(const session of sessions.slice(0,60)){const entry=document.createElement('article');entry.className='ap-journal-entry';const state=({complete:'Beobachteter Vorgang beendet',incomplete:'Unvollständig beobachtet',active:'Aktuell aktiv',unknown:'Ende unbekannt'})[session.state]||'Unbekannt';const destination=session.mode===3?'USB-Ausgang':session.role==='house-source'?'Wohnwagenakku':session.role==='model'?'Modellbauakku':'Ladeziel unbekannt';entry.innerHTML=`<h3>${esc(session.name||'608PD')} · ${session.mode===3?'Powerbank / Entladen':'Laden'}</h3><p>Ziel laut damaligem Laderprofil · ${esc(destination)}${session.scooterSource&&session.mode===1?' · Roller → Step-down → 608PD':''}${session.batteryLabel?' · '+esc(session.batteryLabel):''}</p><p>${esc(time(session.startAt))} – ${session.endAt?esc(time(session.endAt)):'letzter Messwert '+esc(time(session.lastAt))}</p><p><strong>${session.observedMillis>0?num(session.batteryWh,2)+' Wh':'— Wh'}</strong> · Akkuseite · ${num(session.observedMillis/60000,1)} min durch Messabschnitte belegt</p><p class="muted">${esc(state)}${!session.startObserved?' · Beginn nicht vollständig beobachtet':''}${session.endAt&&!session.endObserved?' · Ende nicht beobachtet':''}${session.hasGap?' · Messlücke':''}${session.reason?' · '+esc(session.reason):''}</p><p class="muted">Gerätezähler: ${num(session.counterMah,0)} mAh · ${num(session.deviceElapsed/60,1)} min · ${num(session.voltage,2)} V</p>`;rows.append(entry);}if(sessions.length>60){const note=document.createElement('p');note.className='muted';note.textContent='Die ersten 60 Vorgänge werden angezeigt. Der Export enthält alle Vorgänge dieses Ergebnisses.';rows.append(note);}if((data.commands||[]).length){const details=document.createElement('details');details.innerHTML='<summary>App-Aufträge und Bestätigungen</summary>'+data.commands.map(c=>'<p>'+esc(time(c.at))+' · '+esc(c.device)+' · '+(c.action==='start'?'Ladestart':'Beenden')+' angefordert · '+(c.confirmed?'durch Messwert bestätigt':'keine passende Bestätigung aufgezeichnet')+'</p>').join('');rows.append(details);}
+   const time=at=>new Date(at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});for(const session of sessions.slice(0,60)){const entry=document.createElement('article');entry.className='ap-journal-entry';const state=({complete:'Beobachteter Vorgang beendet',incomplete:'Unvollständig beobachtet',active:'Aktuell aktiv',unknown:'Ende unbekannt'})[session.state]||'Unbekannt';const destination=session.mode===3?'USB-Ausgang':session.role==='house-source'?'Wohnwagenakku':session.role==='model'?'Modellbauakku':'Ladeziel unbekannt';entry.innerHTML=`<h3>${esc(session.name||'608PD')} · ${session.mode===3?'Powerbank / Entladen':'Laden'}</h3><p>Ziel laut damaligem Laderprofil · ${esc(destination)}${session.scooterSource&&session.mode===1?' · Roller → Step-down → 608PD':''}${session.batteryLabel?' · '+esc(session.batteryLabel):''}</p><p>${esc(time(session.startAt))} – ${session.endAt?esc(time(session.endAt)):'letzter Messwert '+esc(time(session.lastAt))}</p><p><strong>${session.observedMillis>0?num(session.batteryWh,2)+' Wh':'— Wh'}</strong> · Akkuseite · ${num(session.observedMillis/60000,1)} min durch Messabschnitte belegt</p><p class="muted">${esc(state)}${!session.startObserved?' · Beginn nicht vollständig beobachtet':''}${session.endAt&&!session.endObserved?' · Ende nicht beobachtet':''}${session.hasGap?' · Messlücke':''}${session.reason?' · '+esc(session.reason):''}</p><p class="muted">Gerätezähler: ${num(session.counterMah,0)} mAh · ${num(session.deviceElapsed/60,1)} min · ${num(session.voltage,2)} V</p>`;rows.append(entry);}if(sessions.length>60){const note=document.createElement('p');note.className='muted';note.textContent='Die ersten 60 Vorgänge werden angezeigt. Der Export enthält alle Vorgänge dieses Ergebnisses.';rows.append(note);}if((data.commands||[]).length){const details=document.createElement('details');details.innerHTML='<summary>App-Aufträge und Bestätigungen</summary>'+data.commands.map(c=>'<p>'+esc(time(c.at))+' · '+esc(c.device)+' · '+(c.action==='start'?'Ladestart':c.action==='change'?'Stromänderung':'Beenden')+(c.ma?' · '+num(c.ma/1000,1)+' A':'')+' angefordert · '+(c.reason?esc(c.reason)+' · ':'')+(c.confirmed?'durch Messwert bestätigt':'keine passende Bestätigung aufgezeichnet')+'</p>').join('');rows.append(details);}
   }
   plan(){if(!window.wattDisplayActive||document.hidden||this.sending||Date.now()-this.lastPlanAt<20000||!app.native?.issueChargePlan)return;const s=this.state,c=s.config||{},r=A.chargeSettings(c.rules);if(!r.enabled)return;
    const now=Date.now(),sh=app.reading('shunt'),pv=app.reading('solar'),bms=app.roller?.state,o=s.output||{},charging=o.state===1&&(c.powerPath==='relay'?bms?.fresh&&bms.live?.current>.1:o.current>.1);

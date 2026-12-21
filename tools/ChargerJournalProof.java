@@ -12,7 +12,7 @@ public final class ChargerJournalProof {
     private static int checks;
     private static final String SOURCE="synthetic-plant",A="00:00:00:00:00:11",B="00:00:00:00:00:12",C="00:00:00:00:00:13";
     private static void check(boolean value,String text){if(!value)throw new AssertionError(text);checks++;System.out.println("PASS "+text);}
-    private static JSONObject point(long at,int mode,long elapsed,long capacity)throws Exception{return new JSONObject().put("at",at).put("type","sample").put("mode",mode).put("elapsed",elapsed).put("capacity",capacity).put("voltage",12).put("current",2).put("cells",new JSONArray().put(4).put(4).put(4)).put("name","Neutraler Testlader").put("role","model");}
+    private static JSONObject point(long at,int mode,long elapsed,long capacity)throws Exception{return new JSONObject().put("at",at).put("type","sample").put("mode",mode).put("elapsed",elapsed).put("capacity",capacity).put("voltage",12).put("current",mode==0?0:2).put("cells",new JSONArray().put(4).put(4).put(4)).put("name","Neutraler Testlader").put("role","model");}
     private static void sample(SQLiteDatabase db,String mac,long at,int mode,long elapsed,long capacity)throws Exception{JSONObject input=point(at,mode,elapsed,capacity);
         if(C.equals(mac))input.put("role","house-source").put("scooterSource",true).put("batteryLabel","Testakku");
         ChargerJournal.record(db,SOURCE,mac,input);}

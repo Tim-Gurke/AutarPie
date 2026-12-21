@@ -62,6 +62,12 @@
       $('rollerSession').textContent=session.active?'Sondernutzung beenden':'Ladung als Sondernutzung starten';$('rollerSession').disabled=!!this.pending||this.a.isDemo()||!this.a.native?.rollerSession&&!this.a.native?.requestRollerSession||!session.active&&!s.fresh||viewer&&s.status==='Hauptgerät nicht erreichbar';
       if(this.pending)$('rollerSession').textContent='Bestätigung wird erwartet …';
       if($('rollerConfirmSession')){$('rollerConfirmSession').disabled=!!this.pending;$('rollerConfirmSession').textContent=this.pending?'Bestätigung wird erwartet …':'Aufzeichnung starten';}
+      if(shown.fresh&&live.at){
+        const pct=Number.isFinite(live.soc)?num(live.soc)+' %':'—';
+        const ratio=Number.isFinite(live.remainingAh)&&live.fullAh>0?100*live.remainingAh/live.fullAh:null;
+        const mismatch=ratio!==null&&Number.isFinite(live.soc)&&Math.abs(ratio-live.soc)>10;
+        $('rollerLiveNote').textContent+=' · BMS '+pct+' · '+num(live.remainingAh,2)+' / '+num(live.fullAh,2)+' Ah · '+(live.source||'BMS')+' · '+new Date(live.at).toLocaleTimeString('de-DE')+(mismatch?' · Prozent und Kapazität widersprechen sich.':'');
+      }
       $('rollerGaps').textContent=session.started?`${num((session.observedMillis||0)/60000)} min erfasst · ${num((session.gapMillis||0)/1000,0)} s ohne Messung${session.active?' · Aufzeichnung läuft':''}`:(p.autoSpecialUse?(s.autoSuppressed?'Automatik pausiert bis zum erkannten Ladeende. Die nächste Ladung wird wieder automatisch zugeordnet.':'Automatische Sondernutzung aktiv: Eine Ladung am Wohnwagen wird anhand des BMS-Ladestroms erkannt.'):'Rollerladung als Sondernutzung starten: Der Roller-Ladeanteil bleibt vom üblichen Tagesbedarf getrennt.');
       let text=r.away?'Geplante Fahrt läuft: Roller als Zusatzspeicher nicht verfügbar.':r.impossible?'Die geplante Fahrt samt Reserve überschreitet die hinterlegte Akkukapazität.':r.missing===null?'Für die Ladeplanung aktuelle BMS-Werte empfangen.':`Bis zum Ladeziel fehlen ≈ ${energy(r.missing)} im Roller. Wohnwagenbedarf ≈ ${energy(r.draw)}, Ladedauer ≈ ${num(r.hours)} h.`;
       if(r.late)text+=' Bis zur geplanten Abfahrt reicht die angesetzte Ladeleistung voraussichtlich nicht.';

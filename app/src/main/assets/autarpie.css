@@ -37,3 +37,15 @@ body{background:var(--ap-app-background);background-attachment:fixed;letter-spac
 #apChargerPanel .form-actions {flex-wrap:wrap}
 #apChargerPanel .form-actions button {max-width:100%;white-space:normal}
 #apChargerPanel #apChargerStop:enabled {background:#ae3039;color:#fff}
+
+.charge-watch .watch-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:.7rem 0}
+.charge-watch .watch-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px 6px;font-size:.87rem;overflow-wrap:anywhere;margin:1rem 0}
+.charge-watch .watch-grid strong{display:block;font-size:1.04rem}
+.charge-watch .watch-grid input{min-width:0;width:100%;text-align:center;padding:10px 2px;font-size:1rem}
+.charge-watch .watch-grid span:not(:nth-child(3n+1)){text-align:center}
+.charge-watch .check-field{display:flex;align-items:center;gap:.65rem;min-height:44px}
+.charge-watch .check-field input,#apPvRead{width:22px;height:22px;flex:none}
+.charge-watch [hidden]{display:none!important}
+.charge-watch button{overflow-wrap:anywhere;min-width:0}
+.charge-watch p:empty{display:none}
+#apChargerPanel .ap-energy-values strong{color:inherit;border-left:3px solid var(--ap-model);padding-left:6px}
