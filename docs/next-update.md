@@ -45,6 +45,10 @@ Für die Rückschau auf dem Fahrhandy auch abseits des G5 beobachtete Ladeabschn
 
 ### Roller abgestellt · Akkuzuwachs während einer Funklücke schätzen · 21.12.2026
 
+**Hohe Priorität für das nächste Sammelupdate.** Den Ladestrom für jeden Vorgang neu aus stabilen BMS-Messwerten ermitteln. So funktioniert die Erfassung auch mit wechselnden Ladegeräten. 1,7 A ist ein Rechenbeispiel. Bei einem Wechsel während einer Funklücke bleibt der Zeitpunkt unbekannt.
+
+Gemessene Abschnitte im Ladeverlauf durchgezogen darstellen, plausible Schätzungen gestrichelt mit dem Hinweis „Geschätzt“. Bei unzureichenden Daten eine Lücke lassen. Für Wh im beobachteten Ladeverlauf die gemessene Spannung über die Zeit berücksichtigen. Bei Funklücken die Spannungsentwicklung nur bei plausiblen Randwerten schätzen. Den näherungsweisen Nettozuwachs im Akku und die zugeführte Energie auseinanderhalten. Prüffälle mit unterschiedlichen Ladeströmen, sinkendem Strom zum Ladeende und unterbrochener Ladung vorsehen.
+
 Das Fahrhandy erhält Rest- und Vollkapazität in Ah vom BMS. In 3.4.0 speichert RideExchange beim Abstellen nur den letzten Prozentstand mit Zeit und Zuordnung. Für das nächste Update vor einem Kontaktverlust den letzten gültigen Messpunkt dauerhaft sichern und mit dem ersten plausiblen Messpunkt desselben Akkus bei Rückkehr vergleichen.
 
 - Bei beobachtetem Ladestart mehrere frische Strom- und Spannungsmessungen nach dem Anlaufen auswerten. Einen stabilen Ladestrom vor der Funklücke festhalten. Bei Rückkehr prüfen, ob der Ladestrom noch ähnlich hoch, bereits geringer oder die Ladung beendet ist.
