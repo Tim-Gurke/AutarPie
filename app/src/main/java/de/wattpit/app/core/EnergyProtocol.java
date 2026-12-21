@@ -50,7 +50,7 @@ public final class EnergyProtocol {
         public final int kind,chemistry,cells,mv,ma;
         private Preset(byte[] b,int i){
             kind=b[i]&255;chemistry=b[i+1]&255;cells=b[i+2]&255;
-            mv=ArchiveCodec.u(b,i+3,2);ma=ArchiveCodec.u(b,i+5,2);
+            mv=(int)ArchiveCodec.u(b,i+3,2);ma=(int)ArchiveCodec.u(b,i+5,2);
         }
         public boolean matchesLife(int voltage,int current){
             return kind==1&&chemistry==3&&cells==4&&mv==voltage&&ma==current;
@@ -66,7 +66,7 @@ public final class EnergyProtocol {
         public final int mode,cells,chemistry,inputWatts;public final double inputVoltage;public final double current,voltage;public final long elapsed,capacity;public final double[] cellVoltages;
         private ChargerSample(byte[] b){
             inputVoltage=ArchiveCodec.u(b,2,2)/1000.0;
-            inputWatts=ArchiveCodec.u(b,4,2);chemistry=b[7]&255;
+            inputWatts=(int)ArchiveCodec.u(b,4,2);chemistry=b[7]&255;
             mode=b[6]&255;current=ArchiveCodec.u(b,8,2)/1000.0;voltage=ArchiveCodec.u(b,10,2)/1000.0;elapsed=ArchiveCodec.u(b,14,4);capacity=ArchiveCodec.u(b,18,4);cells=b[22]&255;cellVoltages=new double[cells];for(int i=0;i<cells;i++)cellVoltages[i]=ArchiveCodec.u(b,23+4*i,2)/1000.0;}
     }
     public static ChargerSample charger(byte[] b){

@@ -19,7 +19,7 @@ final class ChargerBle {
     private enum Phase { CONNECTING, MTU, SERVICES, AUTH, READY }
     private static UUID uuid(int value){return UUID.fromString(String.format(Locale.ROOT,"%08x-0000-1000-8000-00805f9b34fb",value));}
     private final Context context;private final Repository repo;private final Handler main=new Handler(Looper.getMainLooper());
-    private volatile BluetoothGatt gatt;private BluetoothGattCharacteristic data,auth;private volatile boolean enabled,ready,busy;private volatile long lastReceive,lastConnect,lastSampleAt;private volatile int lastMode=-1;private String expected="";private long expectedAt;
+    private volatile BluetoothGatt gatt;private BluetoothGattCharacteristic data,auth;private volatile boolean enabled,ready,busy;private volatile long lastReceive,lastConnect,lastSampleAt;private volatile int lastMode=-1;private volatile ChargerControl control=new ChargerControl();
     private final ArrayDeque<Runnable> operations=new ArrayDeque<>();private Phase phase;
     private final boolean owner;private volatile String profileMac;
     private final Map<String,ChargerBle> peers=new java.util.concurrent.ConcurrentHashMap<>();
@@ -77,7 +77,7 @@ final class ChargerBle {
             long now=System.currentTimeMillis();if(gatt==null&&now-lastConnect>=15000){lastConnect=now;BluetoothManager manager=context.getSystemService(BluetoothManager.class);BluetoothAdapter adapter=manager==null?null:manager.getAdapter();if(adapter==null||!adapter.isEnabled()){EnergyStore.chargerError(profileMac,"Bluetooth ist ausgeschaltet.");}else{phase=Phase.CONNECTING;gatt=adapter.getRemoteDevice(c.getString("mac")).connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE,BluetoothDevice.PHY_LE_1M_MASK,main);}}
             else if(gatt!=null&&!ready&&now-lastConnect>(phase==Phase.AUTH&&c.optBoolean("pairingPending")?45000:20000)){fail(phase==Phase.MTU?"Die Bluetooth-Paketgröße für den 608PD wurde nicht rechtzeitig bestätigt.":phase==Phase.SERVICES?"Die 608PD-Dienste wurden nicht rechtzeitig gelesen.":phase==Phase.CONNECTING?"Der Bluetooth-Verbindungsaufbau zum 608PD wurde nicht rechtzeitig bestätigt.":c.optBoolean("pairingPending")?"Neue Verbindung wurde am 608PD nicht rechtzeitig bestätigt. Erneut verbinden und am Lader bestätigen.":"608PD-Anmeldung wurde nicht rechtzeitig bestätigt.");}
             else if(ready){if(lastReceive>0&&now-lastReceive>10000){fail("608PD antwortet nicht mehr.");}else enqueue(()->write(data,EnergyProtocol.chargerPoll()));}
-            if(!expected.isEmpty()&&now-expectedAt>8000){EnergyStore.chargerError(profileMac,"Der Lader hat den angeforderten Betriebszustand noch nicht bestätigt.");expected="";}
+            control.expire(now);
         }catch(Exception e){fail("608PD-Verbindung nicht möglich. Einrichtung und Berechtigungen prüfen.");}
         main.postDelayed(poll,1000);
     }
@@ -89,26 +89,72 @@ final class ChargerBle {
     private void authenticate(){try{JSONObject c=profile();byte[] key=KeyVault.decrypt(c.getString("secret"));if(key.length!=16)throw new IllegalArgumentException();byte[] packet=new byte[19];packet[0]=0x18;System.arraycopy(key,0,packet,1,16);if(c.optBoolean("pairingPending"))packet[18]=1;write(auth,packet);Arrays.fill(key,(byte)0);}catch(Exception e){fail("Private 608PD-Verbindung erneut aus eigener Aufzeichnung übernehmen.");}}
     private void receive(UUID characteristic,byte[] value){try{
         if(AUTH.equals(characteristic)){if(value.length==2&&(value[0]&255)==0x19){if(value[1]!=0){if(value[1]==1&&profile().optBoolean("pairingPending")){EnergyStore.chargerError(profileMac,"Neue Verbindung jetzt mit einer Taste am 608PD bestätigen.");return;}fail("608PD hat die private Verbindung abgelehnt.");return;}enqueue(()->write(auth,new byte[]{(byte)0xe0}));}
-            else if(value.length>=2&&(value[0]&255)==0xe1){ready=true;phase=Phase.READY;lastReceive=System.currentTimeMillis();}return;}
-        if(!ready)return;EnergyProtocol.ChargerSample sample=EnergyProtocol.charger(value);if(sample==null)return;long now=System.currentTimeMillis();lastReceive=now;lastSampleAt=now;lastMode=sample.mode;JSONArray cells=new JSONArray();for(double v:sample.cellVoltages)cells.put(v);
+            else if(value.length>=2&&(value[0]&255)==0xe1){if(ready)return;
+                ready=true;phase=Phase.READY;lastReceive=System.currentTimeMillis();
+                enqueue(()->write(data,EnergyProtocol.readPresets()));
+                enqueue(()->write(data,EnergyProtocol.readPreferences()));}return;}
+        if(!ready||!DATA.equals(characteristic))return;
+        long now=System.currentTimeMillis();
+        EnergyProtocol.ChargerSample sample=EnergyProtocol.charger(value);
+        if(sample==null){
+            byte[] followup=control.response(value,now);
+            if(followup!=null)enqueue(()->write(data,followup));
+            return;
+        }
+        lastReceive=now;lastSampleAt=now;lastMode=sample.mode;
+        control.observe(sample,now);
+        JSONArray cells=new JSONArray();for(double v:sample.cellVoltages)cells.put(v);
         JSONObject config=profile(),point=new JSONObject().put("at",now).put("device",profileMac).put("name",config.optString("name","608PD")).put("role",config.optString("role","model")).put("scooterSource",config.optBoolean("scooterSource")).put("batteryLabel",config.optString("batteryLabel")).put("mode",sample.mode).put("current",sample.current).put("voltage",sample.voltage).put("elapsed",sample.elapsed).put("capacity",sample.capacity).put("cells",cells);
+        point.put("pd",control.state()).put("chemistry",sample.chemistry);
+        if(sample.inputVoltage>0&&sample.inputVoltage<=30.5)point.put("inputVoltage",sample.inputVoltage);
+        if(sample.inputWatts<=300&&sample.inputVoltage>0&&sample.inputVoltage<=30.5)point.put("inputWatts",sample.inputWatts);
         EnergyStore.charger(point);record(new JSONObject(point.toString()).put("type","sample"));
         if(config.optBoolean("pairingPending"))ChargerProfiles.confirmed(repo,profileMac);
-        if(expected.equals("stop")&&sample.mode==0||expected.equals("start")&&sample.mode==1)expected="";
     }catch(Exception e){EnergyStore.chargerError(profileMac,"608PD-Daten konnten nicht gelesen werden.");}}
     void command(String action)throws Exception{commandFor(context,ChargerProfiles.selected(repo).optString("mac"),action);}
     static void commandFor(Context context,String mac,String action)throws Exception{
         ChargerBle manager=get(context),target=mac.equals(manager.profileMac)?manager:manager.peers.get(mac);
-        if(target==null)throw new IllegalArgumentException("Den gewählten 608PD zuerst verbinden und aktuelle Werte abwarten.");target.commandHere(action);
+        if(target==null)throw new IllegalArgumentException("Den gewählten 608PD zuerst verbinden und aktuelle Werte abwarten.");target.commandHere(mac,action);
     }
-    private void commandHere(String action)throws Exception{
-        if(!action.equals("stop")&&!action.equals("start"))throw new IllegalArgumentException("Die Powerbank-Funktion bitte am 608PD starten.");
-        if(!repo.running||!ready||lastSampleAt==0||System.currentTimeMillis()<lastSampleAt||System.currentTimeMillis()-lastSampleAt>10000)throw new IllegalArgumentException("Zuerst den 608PD verbinden und aktuelle Werte abwarten.");
-        if(action.equals("start")){JSONObject c=profile();if(!c.optString("role").equals("model"))throw new IllegalArgumentException("Wohnwagenladung bitte am 608PD mit dem passenden Batterieprofil starten.");}
-        if(action.equals("start")&&lastMode!=0||action.equals("stop")&&lastMode==0)throw new IllegalArgumentException("Der Lader ist bereits in einem anderen Zustand. Aktuelle Werte prüfen.");
-        final BluetoothGatt commandGatt=gatt;final String commandMac=profileMac;
-        main.post(()->{try{record(new JSONObject().put("at",System.currentTimeMillis()).put("type","command").put("action",action));}catch(JSONException ignored){}enqueue(()->{long now=System.currentTimeMillis();if(gatt!=commandGatt||!profileMac.equals(commandMac)||!ready||lastSampleAt==0||now<lastSampleAt||now-lastSampleAt>10000||action.equals("start")&&lastMode!=0||action.equals("stop")&&lastMode==0){EnergyStore.chargerError(commandMac,"Laderverbindung oder Betriebszustand wurde geändert; Auftrag nicht gesendet.");advance();return;}expected=action;expectedAt=now;write(data,action.equals("stop")?EnergyProtocol.chargerStop():EnergyProtocol.chargerStart(3,4210,500));});});
+    private void commandHere(String mac,String action)throws Exception{
+        final ChargerControl.Request request=new ChargerControl.Request(action);
+        final BluetoothGatt connection=gatt;
+        final ChargerControl session=control;
+        final long submitted=System.currentTimeMillis();
+        if(!repo.running||connection==null||!ready||!mac.equals(profileMac)||lastSampleAt==0||
+                submitted<lastSampleAt||submitted-lastSampleAt>=10000)
+            throw new IllegalArgumentException("Zuerst den 608PD verbinden und aktuelle Werte abwarten.");
+        session.packet(request,profile(),submitted);
+        main.post(()->{
+            if(connection!=gatt||session!=control||!mac.equals(profileMac)){
+                EnergyStore.chargerError(mac,"Verbindung gewechselt. Auftrag verworfen.");return;
+            }
+            Runnable send=()->{
+                long now=System.currentTimeMillis();
+                try{
+                    if(connection!=gatt||session!=control||!mac.equals(profileMac)||!repo.running||!ready||
+                            now<submitted||now-submitted>=5000||now<lastSampleAt||now-lastSampleAt>=10000)
+                        throw new IllegalArgumentException("Auftrag abgelaufen. Lader prüfen.");
+                    byte[] packet=session.packet(request,profile(),now);
+                    session.sent(request,now);
+                    write(data,packet);
+                    if(connection!=gatt)return;
+                    if(request.op.equals("read"))enqueue(()->write(data,EnergyProtocol.readPreferences()));
+                    if(request.charging()||request.op.equals("start")||request.op.equals("stop")){
+                        JSONObject event=new JSONObject().put("at",now).put("type","command")
+                                .put("action",request.op.equals("begin")?"start":request.op);
+                        if(request.charging())event.put("mv",request.mv).put("ma",request.ma);
+                        record(event);
+                    }
+                }catch(IllegalArgumentException|JSONException e){
+                    EnergyStore.chargerError(mac,e.getMessage());advance();
+                }
+            };
+            if(request.op.equals("stop")){operations.addFirst(send);advance();}
+            else if(operations.size()>8)EnergyStore.chargerError(mac,"Lader belegt. Auftrag nicht eingereiht.");
+            else enqueue(send);
+        });
     }
     private void fail(String text){EnergyStore.chargerError(profileMac,text);try{ChargerProfiles.pairingFailed(repo,profileMac);}catch(Exception ignored){}close();}
-    private void close(){if(gatt!=null)try{record(new JSONObject().put("at",System.currentTimeMillis()).put("type","gap"));}catch(JSONException ignored){}main.removeCallbacks(poll);lastSampleAt=0;ready=false;busy=false;phase=null;operations.clear();BluetoothGatt old=gatt;gatt=null;data=null;auth=null;if(old!=null){try{old.disconnect();old.close();}catch(Exception ignored){}}if(enabled&&repo.running)main.postDelayed(poll,15000);}
+    private void close(){if(gatt!=null)try{record(new JSONObject().put("at",System.currentTimeMillis()).put("type","gap"));}catch(JSONException ignored){}main.removeCallbacks(poll);lastSampleAt=0;ready=false;control=new ChargerControl();busy=false;phase=null;operations.clear();BluetoothGatt old=gatt;gatt=null;data=null;auth=null;if(old!=null){try{old.disconnect();old.close();}catch(Exception ignored){}}if(enabled&&repo.running)main.postDelayed(poll,15000);}
 }

@@ -28,7 +28,9 @@ final class ChargerJournal {
             if(!Arrays.asList(0,1,3).contains(input.optInt("mode",-1)))return;
             for(String field:new String[]{"mode","voltage","current","capacity","elapsed"}){double value=input.optDouble(field,Double.NaN);if(!Double.isFinite(value)||value<0)return;point.put(field,input.get(field));}
             JSONArray cells=new JSONArray(),in=input.optJSONArray("cells");if(in!=null)for(int i=0;i<Math.min(6,in.length());i++){double v=in.optDouble(i,Double.NaN);if(Double.isFinite(v)&&v>=0&&v<=5.5)cells.put(v);}point.put("cells",cells);
-        }else if(type.equals("command")){String action=input.optString("action");if(!action.equals("start")&&!action.equals("stop"))return;point.put("action",action);}
+        }else if(type.equals("command")){String action=input.optString("action");if(!action.equals("start")&&!action.equals("stop")&&!action.equals("change"))return;
+            point.put("action",action);
+            if(input.has("ma"))point.put("ma",input.getInt("ma")).put("mv",input.getInt("mv"));}
         JSONArray rows=new JSONArray();try(Cursor c=db.rawQuery("SELECT payload FROM charger_raw WHERE source=? AND start=? AND mac=?",new String[]{source,""+bucket,mac})){if(c.moveToFirst())rows=new JSONArray(c.getString(0));}
         JSONObject last=null;
         for(int i=rows.length()-1;i>=0;i--){JSONObject p=rows.getJSONObject(i);if(p.optLong("at")==at&&p.optString("type").equals(type))return;if(last==null&&p.optString("type").equals("sample"))last=p;}
@@ -83,11 +85,17 @@ final class ChargerJournal {
         State(String mac,List<JSONObject> output,List<JSONObject> commands){this.mac=mac;this.output=output;this.commands=commands;}
         void accept(JSONObject point)throws JSONException{
             String type=point.optString("type");long at=point.optLong("at");
-            if(type.equals("gap")){gap=true;if(current!=null)current.put("hasGap",true);return;}
-            if(type.equals("command")){JSONObject request=new JSONObject().put("device",mac).put("at",at).put("action",point.optString("action")).put("confirmed",false);commands.add(request);pending.add(request);return;}
+            if(type.equals("gap")){pending.clear();gap=true;if(current!=null)current.put("hasGap",true);return;}
+            if(type.equals("command")){JSONObject request=new JSONObject().put("device",mac).put("at",at).put("action",point.optString("action")).put("confirmed",false);if(point.has("ma"))request.put("ma",point.getInt("ma")).put("mv",point.getInt("mv"));
+                commands.add(request);pending.clear();pending.add(request);return;}
             if(!type.equals("sample")||previous!=null&&at<=previous.optLong("at"))return;
             int mode=point.optInt("mode");long priorAt=previous==null?0:previous.optLong("at"),delta=at-priorAt;
-            for(Iterator<JSONObject> iterator=pending.iterator();iterator.hasNext();){JSONObject request=iterator.next();long age=at-request.optLong("at");if(age<0)continue;if(age<=8000&&(request.optString("action").equals("stop")?mode==0:mode==1))request.put("confirmed",true).put("confirmedAt",at);if(age>8000||request.optBoolean("confirmed"))iterator.remove();}
+            for(Iterator<JSONObject> iterator=pending.iterator();iterator.hasNext();){JSONObject request=iterator.next();long age=at-request.optLong("at");if(age<0)continue;String action=request.optString("action");
+                boolean observed=action.equals("stop")?mode==0:mode==1;
+                if(action.equals("change"))observed=observed&&request.has("ma")
+                        &&Math.abs(point.optDouble("current")*1000-request.optInt("ma"))<=100;
+                if(age<=8000&&observed)request.put("confirmed",true).put("confirmedAt",at);
+                if(age>8000||request.optBoolean("confirmed"))iterator.remove();}
             boolean reset=previous!=null&&previous.optInt("mode")==mode&&(point.optLong("elapsed")+2<previous.optLong("elapsed")||point.optLong("capacity")<previous.optLong("capacity"));
             boolean roleChanged=current!=null&&(!current.optString("role").equals(point.optString("role"))
                     ||current.optBoolean("scooterSource")!=point.optBoolean("scooterSource")

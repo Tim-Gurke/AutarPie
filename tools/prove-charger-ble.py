@@ -221,6 +221,62 @@ public final class ChargerBleProof {
  }
  static Object object(ChargerBle link,String name)throws Exception{Field f=ChargerBle.class.getDeclaredField(name);f.setAccessible(true);return f.get(link);}
  static void configure(String mac,String role)throws Exception{ChargerBle.configure(new Context(),new JSONObject().put("mac",mac).put("name","Lader "+mac.substring(15)).put("role",role).put("enabled",true).put("auth","000102030405060708090a0b0c0d0e0f").toString());Handler.drain();}
+ static void life(int api)throws Exception{
+  ChargerBle root=fresh(api);String mac="00:00:00:00:00:05";
+  configure(mac,"house-source");tick(root);
+  BluetoothGatt g=BluetoothGatt.last;
+  BluetoothGattCharacteristic data=(BluetoothGattCharacteristic)object(root,"data");
+  byte[] status=new byte[23];status[0]=49;status[1]=-27;status[2]=0x60;status[3]=0x6d;
+  status[10]=(byte)0x90;status[11]=0x33;
+  g.notifyValue(data,status);Handler.drain();
+  String begin=request("begin",3550,1000);
+  ChargerBle.commandFor(new Context(),mac,begin);Handler.drain();
+  check(Arrays.equals(g.lastWrite,new byte[]{18,-22,-1,0,3,4,-34,13,-24,3,1,0}),"LiFe specific wire format");
+  status[6]=1;status[7]=3;status[8]=-24;status[9]=3;
+  g.notifyValue(data,status);Handler.drain();
+  check(pd().getInt("ma")==0&&pd().getBoolean("pending"),"No confirmation from mode alone");
+  g.notifyValue(data,new byte[]{49,-21,0});g.notifyValue(data,status);Handler.drain();
+  check(pd().getInt("ma")==1000&&!pd().getBoolean("pending"),"Ack plus separate status");
+  reject(mac,begin);reject(mac,request("change",3500,2000));reject(mac,request("change",3550,5000));
+  ChargerBle.commandFor(new Context(),mac,request("change",3550,2000));Handler.drain();
+  check(g.lastWrite[8]==-48&&g.lastWrite[9]==7&&g.lastWrite[10]==1,"Reapply without stop");
+  g.notifyValue(data,new byte[]{49,-21,0});g.notifyValue(data,status);Handler.drain();
+  check(pd().getInt("ma")==2000&&EnergyStore.sample.getDouble("current")==1.0,"Separate requested and measured current");
+  ChargerBle.commandFor(new Context(),mac,"stop");Handler.drain();
+  check(Arrays.equals(g.lastWrite,new byte[]{18,-26}),"Stop goes to AF01");
+  g.notifyValue(data,new byte[]{49,-25,0});g.notifyValue(data,status);Handler.drain();
+  check(pd().getBoolean("pending"),"Stop ack alone is insufficient");
+  status[6]=0;status[8]=status[9]=0;g.notifyValue(data,status);Handler.drain();
+  check(!pd().getBoolean("pending")&&pd().getInt("ma")==0,"Stop waits for idle");
+  reject(mac,begin);reject(mac,request("change",3550,1000));reject(mac,request("toneOn",0,0));
+  byte[] list=new byte[38];list[0]=49;list[1]=-19;list[2]=5;
+  g.notifyValue(data,list);g.notifyValue(data,status);Handler.drain();
+  ChargerBle.commandFor(new Context(),mac,request("save5",3500,500));Handler.drain();
+  check(g.lastWrite[2]==4&&g.lastWrite[10]==0,"Preset 5 is not a start");
+  System.arraycopy(g.lastWrite,3,list,31,7);
+  g.notifyValue(data,list);g.notifyValue(data,new byte[]{49,-21,0});g.notifyValue(data,status);Handler.drain();
+  check(!pd().getBoolean("pending")&&pd().getJSONArray("slots").getJSONObject(4).getInt("mv")==3500,"Readback before ack");
+  g.notifyValue(data,new byte[]{49,-97,0,1,2,3,4,5});g.notifyValue(data,status);Handler.drain();
+  ChargerBle.commandFor(new Context(),mac,request("toneOn",0,0));Handler.drain();
+  check(Arrays.equals(g.lastWrite,new byte[]{18,-100,1,1,2,3,4,5}),"Only change tone");
+  g.notifyValue(data,new byte[]{49,-99,0});Handler.drain();
+  check(Arrays.equals(g.lastWrite,new byte[]{18,-98}),"Confirm tone by reading settings");
+  g.notifyValue(data,new byte[]{49,-97,1,1,2,3,4,5});g.notifyValue(data,status);Handler.drain();
+  check(pd().getBoolean("tone")&&!pd().getBoolean("pending"),"Tone confirmed");
+  ChargerBle.commandFor(new Context(),mac,request("begin",3550,500));Handler.drain();
+  g.notifyValue(data,new byte[]{49,-21,3});g.notifyValue(data,status);Handler.drain();
+  check(pd().getString("message").contains("abgelehnt")&&!pd().getBoolean("pending"),"Rejection survives next poll");
+  status[10]=0;status[11]=0;g.notifyValue(data,status);Handler.drain();
+  reject(mac,request("begin",3550,1000));
+ }
+ static JSONObject pd()throws Exception{return EnergyStore.sample.getJSONObject("pd");}
+ static String request(String op,int mv,int ma)throws Exception{
+  return "pd:"+op+":"+pd().getString("token")+":"+EnergyStore.sample.getLong("at")+":"+mv+":"+ma;
+ }
+ static void reject(String mac,String action)throws Exception{
+  try{ChargerBle.commandFor(new Context(),mac,action);throw new AssertionError("Invalid request accepted");}
+  catch(IllegalArgumentException expected){checks++;}
+ }
  static void profilesAndPairing()throws Exception{
   ChargerBle root=fresh(26);start();tick(root);String first="00:00:00:00:00:04",second="00:00:00:00:00:05",third="00:00:00:00:00:06";
   String old=ChargerProfiles.find(Repository.instance,first).getString("secret");
@@ -287,7 +343,7 @@ public final class ChargerBleProof {
   previous.callback.onMtuChanged(previous,23,133);previous.callback.onServicesDiscovered(previous,133);Handler.drain();
   check(!BluetoothGatt.last.closed,"Callbacks from a closed connection cannot fail its replacement");
   tick(ble);check(EnergyStore.samples==1,"A reconnected charger delivers fresh idle values");
-  profilesAndPairing();
+  profilesAndPairing();life(26);life(35);
   System.out.println("Charger BLE transport: "+checks+" checks passed");
  }
 }
@@ -301,7 +357,7 @@ for name, content in files.items():
     sources.append(str(path))
 production = root / 'app/src/main/java'
 source = args.source.resolve() if args.source else production / 'de/wattpit/app/ChargerBle.java'
-sources += [str(production / "de/wattpit/app/ChargerProfiles.java"), str(source), *[str(production / ('de/wattpit/app/core/' + name + '.java')) for name in ('EnergyProtocol', 'ArchiveCodec', 'ArchiveTimeReference', 'VictronSettings')]]
+sources += [str(production / "de/wattpit/app/ChargerControl.java"),str(production / "de/wattpit/app/ChargerProfiles.java"), str(source), *[str(production / ('de/wattpit/app/core/' + name + '.java')) for name in ('EnergyProtocol', 'ArchiveCodec', 'ArchiveTimeReference', 'VictronSettings')]]
 subprocess.run(['java', 'com.sun.tools.javac.Main', '-source', '17', '-target', '17', '-cp', str(args.android_jar.resolve()), '-d', str(classes), *sources], check=True)
 result = subprocess.run(['java', '-cp', str(classes) + ':' + str(args.android_jar.resolve()), 'de.wattpit.app.ChargerBleProof', *(['legacy'] if args.legacy else [])], text=True, capture_output=True)
 print(result.stdout, end='')
