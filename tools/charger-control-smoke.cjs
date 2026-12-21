@@ -1,0 +1,50 @@
+/* Exercise the shipped display, direct and LAN bridge. No radio or private data. */
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+const wait=require('./browser-wait.cjs');
+(async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.WATTPIT_CHROMIUM||undefined});
+ try{
+  for(const viewer of [false,true]){
+   const page=await browser.newPage({viewport:{width:viewer?360:412,height:800},locale:'de-DE'});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(5000);
+   await page.addInitScript({content:'('+require('./autarpie-fixture.cjs').toString()+')();('+function(p){
+    apFixture.board=p.dashboard;apFixture.workspace=p.workspace;apFixture.appearance=p.appearance;
+    window.testPD={calls:[],mode:0,age:0,token:'00000000-0000-0000-0000-000000000001',viewer:false};
+    const c={name:'Lader Test',mac:'00:00:00:00:00:04',role:'house-source',scooterSource:true,enabled:true,hasAuth:true};
+    WattPit.isLanViewer=()=>testPD.viewer;
+    WattPit.chargerCommandFor=(mac,action)=>{testPD.calls.push(['direct',mac,action]);return '';};
+    WattPit.requestPlantCommand=s=>{
+     const r=JSON.parse(s);testPD.calls.push([r.action,...r.args]);
+     queueMicrotask(()=>onPlantResult({id:r.id,ok:true,revision:0}));
+    };
+    WattPit.energySnapshot=()=>JSON.stringify({config:{rules:{enabled:false}},chargerConfig:c,
+     charger:{at:Date.now()-testPD.age,device:c.mac,mode:testPD.mode,chemistry:3,inputVoltage:24,inputWatts:16,
+      current:testPD.mode?1:0,voltage:13.25,capacity:1,elapsed:12,cells:[],pd:{token:testPD.token,
+       tone:false,ma:testPD.mode?1000:0,mv:testPD.mode?3550:0,slots:Array(5).fill({kind:1,chemistry:3,cells:4,mv:3550,ma:500})}}});
+    const snapshot=WattPit.snapshot;WattPit.snapshot=()=>JSON.stringify({...JSON.parse(snapshot()),controlRevision:0,energy:JSON.parse(WattPit.energySnapshot())});
+   }.toString()+')('+JSON.stringify(require('../app/src/main/assets/ui-preset.json'))+');'});
+   await page.goto('file://'+path.resolve(__dirname,'../app/src/main/assets/index.html'));
+   await wait(page,()=>!!window.AutarPieEnergy);
+   await page.evaluate(v=>{testPD.viewer=v;AutarPieApp.showPage('model');},viewer);
+   const update=value=>page.evaluate(v=>{Object.assign(testPD,v);AutarPieApp.poll();AutarPieEnergy.poll();},value);
+   await update({});
+   const click=id=>page.locator('#'+id).click();
+   await click('apLife');await page.selectOption('#apPdMa','2000');
+   await update({});assert.equal(await page.inputValue('#apPdMa'),'2000');
+   assert.equal(await page.evaluate(()=>document.querySelector('#modal .sheet').scrollWidth<=document.querySelector('#modal .sheet').clientWidth+1),true);
+   await click('apPdConfirm');await update({mode:1});
+   await click('apLife');assert.equal(await page.isDisabled('#apPdMv'),true);
+   await page.selectOption('#apPdMa','3000');await click('apPdConfirm');
+   await click('apChargerStop');await update({mode:0});
+   await click('apPdProfiles');await click('apPdEdit');await page.selectOption('#apPdMv','3500');
+   await click('apPdConfirm');await click('apPdSound');
+   await click('apLife');await update({token:'00000000-0000-0000-0000-000000000002'});await click('apPdConfirm');
+   await update({age:11000});assert.equal(await page.isDisabled('#apLife'),true);
+   const calls=await page.evaluate(()=>testPD.calls);
+   assert.deepEqual(calls.map(x=>x[2].replace(/:[a-f0-9-]{36}:\d+:/,':')),['pd:begin:3550:2000','pd:change:3550:3000','stop','pd:save5:3500:500','pd:toneOn:0:0']);
+   assert.ok(calls.every(x=>x[0]===(viewer?'chargerCommandFor':'direct')&&x[1]==='00:00:00:00:00:04'));
+   assert.deepEqual(errors,[]);await page.close();
+   console.log('PASS 608PD '+(viewer?'viewer':'standalone')+' · start/change/stop/preset/tone/stale/changed session');
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

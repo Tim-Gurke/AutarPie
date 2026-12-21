@@ -31,3 +31,9 @@ body{background:var(--ap-app-background);background-attachment:fixed;letter-spac
 
 /* Fresh weather remains visible while derived battery reserves are updated. */
 .solar-scale-row.data-outdated{filter:grayscale(1)}
+.ap-pd {border-top:1px solid var(--line);margin:10px 0}
+.ap-pd .ap-energy-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.ap-pd button {width:100%}
+#apChargerPanel .form-actions {flex-wrap:wrap}
+#apChargerPanel .form-actions button {max-width:100%;white-space:normal}
+#apChargerPanel #apChargerStop:enabled {background:#ae3039;color:#fff}

@@ -4,8 +4,8 @@
   const clone=x=>JSON.parse(JSON.stringify(x)),hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v.toLowerCase():f;
   const finite=v=>v!==null&&v!==''&&Number.isFinite(Number(v));
   const limit=(v,f,a,b)=>finite(v)?Math.max(a,Math.min(b,Number(v))):f;
-  const CATEGORIES={gas:{name:'Gas',color:'#d3aa32'},water:{name:'Wasser',color:'#529ddd'},solar:{name:'Solar',color:'#eea34d'},calculated:{name:'Berechnete Werte',color:'#64bd8d'},model:{name:'Modellbau',color:'#b080d8'},scooter:{name:'E-Scooter',color:'#56bdb5'},storage:{name:'Batterie / Speicher',color:'#949edb'},system:{name:'Geräte / System',color:'#99a9bb'}};
-  const PAGES=[['overview','Übersicht'],['storage','E-Scooter'],['solar','Solar & Speicher'],['weather','Wetter'],['supplies','Gas / Wasser'],['model','Modellbau'],['history','Verlauf'],['devices','Geräte'],['settings','Einstellungen']];
+  const CATEGORIES={gas:{name:'Gas',color:'#d3aa32'},water:{name:'Wasser',color:'#529ddd'},solar:{name:'Solar',color:'#eea34d'},calculated:{name:'Berechnete Werte',color:'#64bd8d'},model:{name:'Ladegeräte',color:'#b080d8'},scooter:{name:'E-Scooter',color:'#56bdb5'},storage:{name:'Batterie / Speicher',color:'#949edb'},system:{name:'Geräte / System',color:'#99a9bb'}};
+  const PAGES=[['overview','Übersicht'],['storage','E-Scooter'],['solar','Solar & Speicher'],['weather','Wetter'],['supplies','Gas / Wasser'],['model','Ladegeräte'],['history','Verlauf'],['devices','Geräte'],['settings','Einstellungen']];
   const key=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(id);
   function surface(x={},fallback={mode:'solid',first:'#142236',second:'#263a50',angle:135}){return {mode:x.mode==='gradient'?'gradient':x.mode==='solid'?'solid':fallback.mode,first:hex(x.first,fallback.first),second:hex(x.second,fallback.second),angle:limit(x.angle,fallback.angle,0,360)};}
   function surfaceCss(s){s=surface(s);return s.mode==='gradient'?`linear-gradient(${s.angle}deg,${s.first},${s.second})`:s.first;}

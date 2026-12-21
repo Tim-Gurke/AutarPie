@@ -49,6 +49,8 @@
     ['rollerStored','E-Scooter · Speicherinhalt','scooter','stored','Wh',0,1500,0],
     ['rollerTemperature','E-Scooter · Temperatur','scooter','temperature','°C',-10,70,1],
     ['isdtVoltage','608PD · Akkuspannung','model','voltage','V',0,30,2],
+    ['isdtInputVoltage','608PD · Eingangsspannung','model','inputVoltage','V',0,30,2],
+    ['isdtInputWatts','608PD · Eingangsleistung','model','inputWatts','W',0,240,0],
     ['isdtCurrent','608PD · Strom','model','current','A',0,20,2],
     ['isdtCapacity','608PD · Kapazität','model','capacity','mAh',0,10000,0],
     ['isdtPower','608PD · Akkuleistung','model','power','W',0,200,1],
@@ -57,7 +59,7 @@
     ['loadPower','Lastausgang · Leistung','system','power','W',0,300,1],
     ['loadState','Lastausgang · Zustand','system','state','',0,1,0]
   ];
-  for(const [id,label,resource,field,unit,min,max,digits]of external)CATALOG[id]={label,group:resource==='scooter'?'E-Scooter':resource==='model'?'Modellbau':'Lastausgang',kind:resource==='scooter'?'roller':resource==='model'?'isdt':'output',resourceCategory:resource,field,units:[unit],min,max,digits,color:resource==='model'?'#b080d8':resource==='scooter'?'#56bdb5':'#99a9bb',liveOnly:true,status:['isdtMode','loadState'].includes(id),hint:id==='rollerStored'?'Geschätzter Speicherinhalt aus BMS-Kapazität und Nennspannung.':'Aktuelle bestätigte Gerätewerte. Fehlender Empfang bleibt unbekannt.'};
+  for(const [id,label,resource,field,unit,min,max,digits]of external)CATALOG[id]={label,group:resource==='scooter'?'E-Scooter':resource==='model'?'Ladegeräte':'Lastausgang',kind:resource==='scooter'?'roller':resource==='model'?'isdt':'output',resourceCategory:resource,field,units:[unit],min,max,digits,color:resource==='model'?'#b080d8':resource==='scooter'?'#56bdb5':'#99a9bb',liveOnly:true,status:['isdtMode','loadState'].includes(id),hint:id==='rollerStored'?'Geschätzter Speicherinhalt aus BMS-Kapazität und Nennspannung.':'Aktuelle bestätigte Gerätewerte. Fehlender Empfang bleibt unbekannt.'};
   CATALOG.loadPower.liveOnly=false;CATALOG.loadPower.backend='loadPower';
   for(const [id,label] of Object.entries({
     weatherNow:'Wetter aktuell',weatherHours:'Wetter · Tagesverlauf',weatherTrend:'Wetter · Wochenvorschau',

@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   }.toString()})(${JSON.stringify(preset)});`});
   await page.goto('file://'+path.resolve(__dirname,'../app/src/main/assets/index.html'));await wait(page,()=>!!window.AutarPieMetricUI&&!!window.AutarPieOutbox);assert.deepEqual(errors,[]);
   assert.equal(await page.locator('[data-tile]').count(),21);assert.equal(await page.locator('.bottom-nav .nav-label').count(),0);
-  for(const name of ['E-Scooter','Modellbau'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),1);
+  for(const name of ['E-Scooter','Ladegeräte'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),1);
   await page.evaluate(()=>{apFixture.noVictron=true;AutarPieApp.poll();});assert.doesNotMatch(await page.locator('#liveStatus').textContent(),/Live/);
   await page.evaluate(()=>{apFixture.noVictron=false;apFixture.partial=true;AutarPieApp.poll();});assert.match(await page.locator('#liveStatus').textContent(),/Teilweise live/);
   await page.evaluate(()=>{apFixture.partial=false;AutarPieApp.poll();});assert.equal((await page.locator('#liveStatus').textContent()).trim(),'Victron · Live');
