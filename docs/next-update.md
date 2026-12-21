@@ -2,7 +2,9 @@
 
 ## 21.12.2026 · Vorgemerkt · G5 vom Anzeigehandy aus neu starten
 
-Gewünscht ist ein vollständiger Neustart des Zentralhandys. Auf dem gekoppelten Anzeigehandy soll „G5 neu starten“ nach ausdrücklicher Bestätigung einen einmaligen Auftrag an die erreichbare Zentrale senden. Den bereits als funktionierend gemeldeten Neustart mit anschließendem App-Start über Automate als möglichen Weg prüfen. Die Anbindung ist offen.
+Gewünscht ist ein vollständiger Neustart des Zentralhandys. Auf dem gekoppelten Anzeigehandy soll „G5 neu starten“ nach ausdrücklicher Bestätigung einen einmaligen Auftrag an die erreichbare Zentrale senden. Der Benutzer soll den Neustart direkt in AutarPie auslösen können. Als ersten Schritt prüfen, welche Berechtigung das G5 für einen vollständigen Geräteneustart bereitstellt. Eine normale App-Installation erhält die Android-Berechtigung REBOOT nicht. Die technische Umsetzung ist offen.
+
+Klarstellung vom 21.12.2026. AutarPie startet auf dem G5 nach einem manuellen Neustart bereits selbstständig. Die vorhandenen Automate-Routinen lösen separat einen Geräteneustart aus bzw. schalten WLAN bei Ausfall wieder ein. Beide bleiben unverändert. Für den Fernneustart ist keine Automate-Anbindung vorgegeben.
 
 Bei fehlender Verbindung keinen Auftrag für später speichern. Keine automatische Wiederholung. Eine laufende Ladeüberwachung vor Unterbrechung schützen. Den Auftrag, die erneute Erreichbarkeit und die wieder aktive Aufzeichnung getrennt anzeigen. Prüfen, ob das G5 tatsächlich neu gestartet wurde. Eine bloße WLAN-Rückkehr reicht als Beleg nicht aus.
 
