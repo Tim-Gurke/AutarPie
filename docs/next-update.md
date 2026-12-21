@@ -28,6 +28,15 @@ Als Ergänzung zur Quellentrennung im gemeinsamen Kacheleditor vormerken. Arbeit
 
 Auswahl, Position, Größe und Darstellung wie bei den bisherigen Kacheln individuell speichern. Keine automatische Änderung bestehender Dashboards. Fehlende Messwerte offenlassen und Teilsummen kennzeichnen. Die Kacheln werten bestehende Energieflüsse aus, ohne sie erneut auf die Akkubilanz zu buchen.
 
+### Rückschau und externe Rollerladungen · 21.12.2026
+
+In 3.4.0 trennt die Tages- und Wochenrückschau in weather-history.js den gemessenen festen Solarertrag von der mobilen Schätzung. Eine bereits fehlerhaft zugeordnete externe Ladung kann über mobileWh in die Rückschau gelangen.
+
+- Tagesrückschau und Kalenderwochen sollen Solar fest, Solar mobil, externe Wohnwagenladung, Akkubilanz und Ladebilanz Roller klar auseinanderhalten. Ein Akkuplus von 500 Wh belegt keinen Solarertrag. Ladebeiträge weder beim Solar-Soll-Ist-Vergleich noch beim Lernen als Solar zählen.
+- Unterwegs aus anderer Quelle geladene Energie im Rollerjournal und in der Rollerrückschau gesondert ausweisen. Die am BMS beobachtete Aufnahme zählt am Tag der Ladung. Den tatsächlichen Rollerladezustand berücksichtigen. Keine Entnahme beim Wohnwagen ansetzen. Bei unklarer Herkunft die Quelle offenlassen.
+- Für die Ladebilanz Roller aus Wohnwagensicht nur den tatsächlichen Austausch mit dem Wohnwagen im gewählten Zeitraum verrechnen, unabhängig davon, wo der Roller aufgeladen wurde. Prüffall über eine Wochengrenze mit 100 Wh Entnahme aus dem Wohnwagen, 500 Wh auswärts in den Roller geladen und 186 Wh später vom Roller an den Wohnwagen geliefert. Saldo über beide Wochen +86 Wh, auswärts geladen separat 500 Wh, Solar aus diesen Vorgängen 0 Wh. Die 186 Wh sind Teil der externen Wohnwagenladung und dürfen nicht erneut addiert werden. Bei gemischter Herkunft keine konkrete Aufteilung der Rücklieferung behaupten.
+- Bei nachgelieferten Zuordnungen betroffene Tage, gespeicherte Wochen und abgeleitete Werte gezielt neu berechnen. Originalprognosen und Messwerte bewahren. Fehlende Messabschnitte als Lücken kennzeichnen.
+
 ## 21.12.2026 · Vorgemerkt · Reihenfolge im Roller-Dashboard
 
 In 3.4.0 fügt AutarPie „Ladegrenzen“ fest vor „Zusatzspeicher“ ein. Beide Bereiche lassen sich im Kacheleditor derzeit nicht umsortieren.
