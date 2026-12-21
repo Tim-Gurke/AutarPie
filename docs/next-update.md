@@ -1,5 +1,24 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · 608PD auslesen und manuell steuern
+
+**Als Quellcode vorbereitet und lokal geprüft** auf
+[vorbereiten/608pd-steuerung-20261221](https://github.com/Tim-Gurke/AutarPie/tree/vorbereiten/608pd-steuerung-20261221),
+Prüfstand `c0e857d`. [Bedienung, Protokoll und Prüfgrenzen](608pd-steuerung.md).
+
+- „Modellbau“ heißt in der Navigation und den Einstellungen „Ladegeräte“.
+  Bestehende Layouts und Kopplungen behalten ihre Kennungen.
+- 608PD über die Zentrale oder im Einzelbetrieb auslesen und bedienen.
+  LiFe 4S manuell starten, Strom beim Laden übernehmen und stoppen.
+  Sollwert, tatsächliche Messwerte und Bestätigungen getrennt anzeigen.
+- Fünf Gerätevoreinstellungen lesen, Platz 5 im Ruhemodus speichern und
+  zurücklesen, Ton ändern. Zwei optionale Eingangskacheln und erweiterte
+  Journalprüfung für Stromwechsel.
+- Noch offen sind die reale AutarPie-Prüfung am Lader und die spätere
+  automatische Steuerung mit BMS-Grenzen. Kein APK-Bau und keine
+  Veröffentlichung für diesen neuen Umfang freigegeben. Die folgenden
+  Vormerkungen bleiben für die gemeinsame Umfangsentscheidung bestehen.
+
 ## 21.12.2026 · Roller im unteren Ladebereich prüfen
 
 **Praxisbericht zu 3.3.3, Ursache offen.** Die Prozentanzeige weicht im
