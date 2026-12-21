@@ -1,5 +1,17 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Vorgemerkt · Reihenfolge im Roller-Dashboard
+
+In 3.4.0 fügt AutarPie „Ladegrenzen“ fest vor „Zusatzspeicher“ ein. Beide Bereiche lassen sich im Kacheleditor derzeit nicht umsortieren.
+
+Gewünschte Reihenfolge im E-Scooter-Dashboard, auch beim Update bestehender Ansichten ohne eigene Blockreihenfolge:
+
+1. Eigene, einzeln konfigurierbare Kacheln in ihrer bisherigen Anordnung
+2. Zusatzspeicher
+3. Ladegrenzen
+
+Die drei Bereiche im bestehenden Editor verschiebbar machen und die Auswahl je Gerät und Ausrichtung erhalten. Kachelauswahl, Größen, Farben und Positionen innerhalb des Kachelbereichs unverändert lassen. Prüfen, dass die Reihenfolge nach erneutem Öffnen, Drehen und Aktualisieren der Messwerte erhalten bleibt. Die Ansicht unter „Ladegeräte“ bleibt unverändert.
+
 ## 21.12.2026 · Vorgemerkt · G5 vom Anzeigehandy aus neu starten
 
 Gewünscht ist ein vollständiger Neustart des Zentralhandys. Auf dem gekoppelten Anzeigehandy soll „G5 neu starten“ nach ausdrücklicher Bestätigung einen einmaligen Auftrag an die erreichbare Zentrale senden. Der Benutzer soll den Neustart direkt in AutarPie auslösen können. Als ersten Schritt prüfen, welche Berechtigung das G5 für einen vollständigen Geräteneustart bereitstellt. Eine normale App-Installation erhält die Android-Berechtigung REBOOT nicht. Die technische Umsetzung ist offen.
