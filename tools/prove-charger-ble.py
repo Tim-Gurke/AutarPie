@@ -266,7 +266,17 @@ public final class ChargerBleProof {
   ChargerBle.commandFor(new Context(),mac,request("begin",3550,500));Handler.drain();
   g.notifyValue(data,new byte[]{49,-21,3});g.notifyValue(data,status);Handler.drain();
   check(pd().getString("message").contains("abgelehnt")&&!pd().getBoolean("pending"),"Rejection survives next poll");
-  status[10]=0;status[11]=0;g.notifyValue(data,status);Handler.drain();
+  String beforeReconnect=request("begin",3550,1000);
+  root.stop();Handler.drain();field(root,"lastConnect",0);root.start();Handler.drain();
+  g=BluetoothGatt.last;data=(BluetoothGattCharacteristic)object(root,"data");
+  g.notifyValue(data,status);Handler.drain();reject(mac,beforeReconnect);
+  check(!pd().has("slots")&&!pd().has("tone"),"No settings leak across GATT sessions");
+  ChargerBle.commandFor(new Context(),mac,request("begin",3550,1000));Handler.drain();
+  ((ChargerControl)object(root,"control")).expire(System.currentTimeMillis()+9000);
+  g.notifyValue(data,new byte[]{49,-21,0});status[6]=1;g.notifyValue(data,status);Handler.drain();
+  check(pd().getInt("ma")==0&&!pd().getBoolean("pending"),"Late ack cannot revive an expired command");
+  reject(mac,request("change",3550,3000));
+  status[6]=0;status[10]=0;status[11]=0;g.notifyValue(data,status);Handler.drain();
   reject(mac,request("begin",3550,1000));
  }
  static JSONObject pd()throws Exception{return EnergyStore.sample.getJSONObject("pd");}

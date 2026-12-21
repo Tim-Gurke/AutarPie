@@ -17,6 +17,26 @@ public final class ChargerJournalProof {
         if(C.equals(mac))input.put("role","house-source").put("scooterSource",true).put("batteryLabel","Testakku");
         ChargerJournal.record(db,SOURCE,mac,input);}
     private static JSONObject session(JSONObject report,String mac,int index)throws Exception{int found=0;JSONArray sessions=report.getJSONArray("sessions");for(int i=0;i<sessions.length();i++){JSONObject s=sessions.getJSONObject(i);if(mac.equals(s.optString("device"))&&found++==index)return s;}throw new AssertionError("Missing session "+mac+" "+index);}
+    private static void changes(RollerLedger ledger,long base,boolean write)throws Exception{
+        String source="synthetic-current-changes";SQLiteDatabase db=ledger.getWritableDatabase();
+        if(write){
+            ChargerJournal.record(db,source,C,point(base,0,0,0));
+            ChargerJournal.record(db,source,C,point(base+1000,1,1,0));
+            for(int i=0;i<2;i++){
+                ChargerJournal.record(db,source,C,new JSONObject().put("type","command").put("action","change")
+                        .put("at",base+2000+5000*i).put("ma",3000+i*1000).put("mv",3550));
+                ChargerJournal.record(db,source,C,point(base+6000+5000*i,1,6+5*i,4+4*i).put("current",2.96));
+            }
+            ChargerJournal.record(db,source,C,point(base+16000,0,16,10));
+        }
+        JSONObject report=ChargerJournal.query(ledger,source,base-1000,base+30000,C,base+30000);
+        JSONArray commands=report.getJSONArray("commands");
+        check(report.getJSONArray("sessions").length()==1&&session(report,C,0).getLong("observedMillis")==10000,
+                "current changes preserve one continuous session");
+        check(commands.length()==2&&commands.getJSONObject(1).getInt("ma")==3000
+                &&commands.getJSONObject(1).getInt("mv")==3550&&commands.getJSONObject(1).getBoolean("confirmed")
+                &&!commands.getJSONObject(0).getBoolean("confirmed"),"unchanged charging mode alone cannot confirm a different requested current");
+    }
     private static void fixture(SQLiteDatabase db,long base)throws Exception{
         sample(db,A,base-5000,0,0,0);sample(db,A,base,1,0,0);sample(db,A,base+5000,1,5,1);sample(db,A,base+10000,1,10,2);sample(db,A,base+15000,0,0,0);
         sample(db,B,base-5000,0,0,0);sample(db,B,base,3,0,0);sample(db,B,base+5000,3,5,1);ChargerJournal.record(db,SOURCE,B,new JSONObject().put("at",base+7000).put("type","gap"));sample(db,B,base+20000,3,20,8);sample(db,B,base+25000,3,25,9);sample(db,B,base+30000,0,0,0);
@@ -75,6 +95,7 @@ public final class ChargerJournalProof {
         LanSyncProof.TestContext target=new LanSyncProof.TestContext(root.resolve("replica-"+args[1]));Repository replica=LanSyncProof.repository(target);RollerLedger replicaLedger=new RollerLedger(target,"journal-replica.db");replicaLedger.getWritableDatabase();
         AnalysisExchange.install("charger_raw",replica,null,replicaLedger,base-60000,base+120000,rows);AnalysisExchange.install("charger_raw",replica,null,replicaLedger,base-60000,base+120000,rows);
         JSONObject copied=ChargerJournal.query(replicaLedger,SOURCE,base-60000,base+120000,"",base+120000);check(copied.getJSONArray("sessions").toString().equals(result.getJSONArray("sessions").toString()),"repeated viewer replication cannot duplicate a session or its Wh");
+        changes(ledger,base,args[1].equals("write"));
         ledger.close();replicaLedger.close();repo.db.close();replica.db.close();System.out.println("RESULT "+checks+" charger journal "+args[1]+" checks");
     }
 }
