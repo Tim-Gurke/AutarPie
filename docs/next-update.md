@@ -37,6 +37,12 @@ In 3.4.0 trennt die Tages- und Wochenrückschau in weather-history.js den gemess
 - Für die Ladebilanz Roller aus Wohnwagensicht nur den tatsächlichen Austausch mit dem Wohnwagen im gewählten Zeitraum verrechnen, unabhängig davon, wo der Roller aufgeladen wurde. Prüffall über eine Wochengrenze mit 100 Wh Entnahme aus dem Wohnwagen, 500 Wh auswärts in den Roller geladen und 186 Wh später vom Roller an den Wohnwagen geliefert. Saldo über beide Wochen +86 Wh, auswärts geladen separat 500 Wh, Solar aus diesen Vorgängen 0 Wh. Die 186 Wh sind Teil der externen Wohnwagenladung und dürfen nicht erneut addiert werden. Bei gemischter Herkunft keine konkrete Aufteilung der Rücklieferung behaupten.
 - Bei nachgelieferten Zuordnungen betroffene Tage, gespeicherte Wochen und abgeleitete Werte gezielt neu berechnen. Originalprognosen und Messwerte bewahren. Fehlende Messabschnitte als Lücken kennzeichnen.
 
+### Fehlende Erfassung auswärtiger Rollerladungen auf dem Fahrhandy · 21.12.2026
+
+Quellprüfung 3.4.0. Das S20 kann mit direkter BMS-Verbindung unterwegs Ladeleistung, Strom und Ladestand anzeigen. BmsMonitorService zählt während aufgezeichneter Fahrten die Entnahme in Wh für Messabstände bis acht Sekunden. RideExchange speichert Fahrtzusammenfassungen und den letzten BMS-Ladestand für die Übergabe an die Zentrale. Für eine auswärtige Ladung fehlt bisher die lokale Erfassung als eigener Wh-Vorgang mit späterem Abgleich. Der letzte Prozentwert kann diesen Verlauf nicht rekonstruieren.
+
+Für die Rückschau auf dem Fahrhandy auch abseits des G5 beobachtete Ladeabschnitte aus BMS-Spannung, positivem Strom und Zeit lokal speichern. Standbetrieb bei gesperrtem Display prüfen. Die am Rollerakku erfasste Energie von der Steckdosenenergie unterscheiden. Unklare Quelle korrigierbar lassen, auch bei fehlendem WLAN. Fahrtentnahme, mögliche Rekuperation, Wohnwagenladung und auswärtige Ladung getrennt führen. Datenlücken kenntlich machen und beim Wiederverbinden doppelte Zeitabschnitte vermeiden. Test mit auswärtiger Ladung, anschließender Fahrt, Rückkehr zur Zentrale und Rücklieferung über den 608PD. Den Rollerbestand nach dem aktuellen BMS-Wert anzeigen, ohne die bereits enthaltenen Bewegungen nochmals aufzuschlagen oder abzuziehen.
+
 ## 21.12.2026 · Vorgemerkt · Reihenfolge im Roller-Dashboard
 
 In 3.4.0 fügt AutarPie „Ladegrenzen“ fest vor „Zusatzspeicher“ ein. Beide Bereiche lassen sich im Kacheleditor derzeit nicht umsortieren.
