@@ -200,6 +200,18 @@ public final class CentralActivity extends Activity {
         RollerReaders readers = lan.rollerReaders();
         java.util.List<RollerReaders.Device> devices = readers.devices();
         LinearLayout form = form();
+        text(form,"Bevorzugtes Fahrhandy",16,TEXT);
+        Spinner primary=new Spinner(this);
+        java.util.List<String> labels=new java.util.ArrayList<>();
+        labels.add("Bisherige Verteilung");
+        int selectedReader=0;
+        for(RollerReaders.Device d:devices){
+            labels.add(d.name+" · "+d.id.substring(d.id.length()-4));
+            if(d.id.equals(readers.priority()))selectedReader=labels.size()-1;
+        }
+        primary.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        primary.setSelection(selectedReader);form.addView(primary);
+        text(form,"Bei Auswahl liest nur dieses Fahrhandy mit aktiver Bereitschaft das Roller-BMS. Die Zentrale springt bei Ausfall ein. Die folgenden Freigaben gelten nur für die bisherige Verteilung.",14,MUTED);
         CheckBox all = new CheckBox(this);
         all.setText("Alle Geräte im Anlagenverbund");
         all.setTextColor(TEXT);
@@ -222,7 +234,10 @@ public final class CentralActivity extends Activity {
         dialog("Bluetooth-Zugriff zum Roller-BMS", form, () -> {
             java.util.Set<String> allowed = new java.util.HashSet<>();
             switches.forEach((id, option) -> { if (option.isChecked()) allowed.add(id); });
-            if (!readers.save(all.isChecked(), allowed)) throw new IllegalStateException("Freigabe konnte nicht gespeichert werden.");
+            int which=primary.getSelectedItemPosition();
+            String preferred=which>0?devices.get(which-1).id:"";
+            if (!readers.save(all.isChecked(), allowed, preferred)) throw new IllegalStateException("Freigabe konnte nicht gespeichert werden.");
+            RollerHandover.get(this).readersChanged(readers);
             notice("BMS-Freigaben gespeichert");
         }, null);
     }

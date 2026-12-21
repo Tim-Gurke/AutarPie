@@ -22,7 +22,7 @@ final class BmsPlantLink implements AutoCloseable {
     private volatile String mac="",message="BMS-Zuständigkeit wird geprüft";
     private volatile boolean ready,available,granted,wanted,released,yielding,stopped,tripEnded=true,busy;
     private volatile long generation,lastHost,retainUntil;
-    private volatile boolean hostSupportsFallback,searchReady;
+    private volatile boolean hostSupportsFallback,searchReady,priority;
     private volatile boolean driveRequested,directDrive,denied,driveYield,grantedAsFallback;
     private long nextSequence;
     private static final class Sample {final String mac;final byte[] frame;final long elapsed,sequence;Sample(String m,byte[] f,long at,long seq){mac=m;frame=f.clone();elapsed=at;sequence=seq;}}
@@ -35,7 +35,7 @@ final class BmsPlantLink implements AutoCloseable {
     private String readerToken(){return token;}
     void start(){worker.scheduleWithFixedDelay(this::exchange,0,2,TimeUnit.SECONDS);}
     void state(String address,boolean ended,boolean controlBusy){
-        if(!address.equals(mac)){mac=address;sample=null;nextSequence=0;retainUntil=0;searchReady=hostSupportsFallback=false;generation++;ready=false;available=granted=released=yielding=directDrive=denied=driveYield=grantedAsFallback=false;lastHost=0;}
+        if(!address.equals(mac)){mac=address;sample=null;nextSequence=0;retainUntil=0;priority=searchReady=hostSupportsFallback=false;generation++;ready=false;available=granted=released=yielding=directDrive=denied=driveYield=grantedAsFallback=false;lastHost=0;}
         tripEnded=ended;busy=controlBusy;
     }
     void sample(String address,byte[] bytes){sample=new Sample(address,bytes,SystemClock.elapsedRealtime(),++nextSequence);if(!fallback&&!available&&!wanted&&!released){wanted=true;prefs.edit().putBoolean("plant_reader_wanted",true).apply();}}
@@ -92,11 +92,10 @@ final class BmsPlantLink implements AutoCloseable {
             if(!trusted()){ready=true;available=false;granted=true;message="Direkte BMS-Verbindung · keine gekoppelte Zentrale";return;}
             long now=SystemClock.elapsedRealtime();Sample captured=sample;long age=captured==null?Long.MAX_VALUE:now-captured.elapsed;
             byte[] packet=captured==null||!captured.mac.equalsIgnoreCase(address)?null:captured.frame;
-            // Keep a working reader, including a parked, locked scooter. Only
-            // an explicit control request can override a healthy plant reader.
-            boolean assist=!driveRequested && (fallback || !wanted && tripEnded && !busy);
+            // The central can assign a specific reader, even for a parked scooter.
+            boolean assist=!priority && !driveRequested && (fallback || !wanted && tripEnded && !busy);
             boolean fallbackTake = assist && hostSupportsFallback && (granted || searchReady);
-            String action=released?"released":wanted||fallbackTake?"take":"inspect";
+            String action=released?"released":priority||wanted||fallbackTake?"take":"inspect";
             JSONObject input=new JSONObject().put("token",readerToken()).put("epoch",epoch).put("sequence",captured==null?-1:captured.sequence).put("age",age).put("tripEnded",tripEnded).put("fallback",assist)
                     .put("driveRequested",!fallback&&driveRequested).put("coordinated",true).put("supportsDrivePriority",true).put("releasedForDrive",driveYield);
             if(packet!=null&&age>=0&&age<=8000)input.put("frame",Base64.getEncoder().encodeToString(packet));
@@ -108,6 +107,7 @@ final class BmsPlantLink implements AutoCloseable {
             if(response==null||response.getInt("protocol")!=2||!response.getBoolean("available")){available=false;granted=true;message="Zentrale nicht erreichbar · Fahrhandy verbindet sich direkt";return;}
             JSONObject result=new JSONObject(response.getString("response","{}"));
             if(result.has("available")&&!result.optBoolean("available")){available=false;granted=true;message="Dieses BMS wird direkt vom Fahrhandy gelesen";return;}
+            if(result.has("priority")||result.optBoolean("denied")) priority=result.optBoolean("priority");
             hostSupportsFallback=result.optBoolean("supportsFallback");
             searchReady=result.optBoolean("fallbackReady") || result.optBoolean("reserved");
             available=true;lastHost=now;

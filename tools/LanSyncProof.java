@@ -259,6 +259,20 @@ public final class LanSyncProof {
             reply=viewer.rollerLink("take",assistance);
             check(!reply.getBoolean("granted"),"the assistant cannot take the link back from the active riding phone");
             check(!viewer.rollerLink("inspect",new JSONObject(link.toString()).put("mac","02:00:00:00:00:01")).optBoolean("available"),"a different scooter remains independent of this plant's BMS ownership");
+            handover.reset();hostAt.setLong(handover,System.currentTimeMillis());
+            JSONObject preferred=new JSONObject(rideRequest.toString()).put("driveRequested",false).put("coordinated",true).put("operation",4);
+            check(!handover.handle(rider,"S20",readers,"take",preferred).optBoolean("reserved"),"default reader respects a healthy host");
+            check(readers.save(true,java.util.Collections.emptySet(),rider),"save preferred reader");
+            check(viewer.rollerLink("inspect",assistance).optBoolean("denied"),"secondary reader stays out");
+            reply=handover.handle(rider,"S20",readers,"inspect",preferred.put("operation",5));
+            check(reply.optBoolean("priority"),"preferred reader learns its role from the central");
+            reply=handover.handle(rider,"S20",readers,"take",preferred.put("operation",6));
+            check(reply.optBoolean("reserved")&&!reply.optBoolean("granted"),"preferred reader waits for central BLE close");
+            handover.hostClosed();Thread.sleep(1600);
+            check(handover.handle(rider,"S20",readers,"take",preferred.put("operation",7)).optBoolean("granted"),"preferred reader wins without a drive command");
+            expiry.setLong(handover,android.os.SystemClock.elapsedRealtime()-1);handover.remoteOwns();Thread.sleep(1600);
+            check(!handover.remoteOwns(),"central resumes after preferred reader loss");
+            readers.save(true,java.util.Collections.emptySet());
             TestContext rejectedContext=new TestContext(root.resolve("wrong-key"));repository(rejectedContext);wrong=sync(rejectedContext);JSONObject wrongCode=new JSONObject(invitation.toString()).put("key",LanWire.random(32));
             rejected=false;try{wrong.join("WNP1."+Base64.getUrlEncoder().withoutPadding().encodeToString(wrongCode.toString().getBytes(StandardCharsets.UTF_8)));}catch(IOException expected){rejected=true;}
             check(rejected&&!wrong.viewer(),"an invalid key cannot pair or replace the independent local data source");

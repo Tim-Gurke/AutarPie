@@ -53,9 +53,18 @@ final class RollerReaders {
 
     boolean selected(String id) { return preferences.getStringSet(group + ".allowed", Collections.emptySet()).contains(id); }
 
-    boolean allows(String id) { return preferences.contains(group + ".device." + id) && (all() || selected(id)); }
+    String priority() { return preferences.getString(group + ".priority", ""); }
+
+    boolean allows(String id) {
+        if (!priority().isEmpty()) return priority().equals(id) && preferences.contains(group + ".device." + id);
+        return preferences.contains(group + ".device." + id) && (all() || selected(id)); }
 
     boolean save(boolean all, java.util.Set<String> allowed) {
-        return preferences.edit().putBoolean(group + ".all", all).putStringSet(group + ".allowed", allowed).commit();
+        return save(all, allowed, "");
+    }
+
+    boolean save(boolean all, java.util.Set<String> allowed, String priority) {
+        if (!priority.isEmpty() && !preferences.contains(group + ".device." + priority)) return false;
+        return preferences.edit().putString(group + ".priority", priority).putBoolean(group + ".all", all).putStringSet(group + ".allowed", allowed).commit();
     }
 }
