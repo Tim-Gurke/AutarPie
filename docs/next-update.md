@@ -43,6 +43,14 @@ Quellprüfung 3.4.0. Das S20 kann mit direkter BMS-Verbindung unterwegs Ladeleis
 
 Für die Rückschau auf dem Fahrhandy auch abseits des G5 beobachtete Ladeabschnitte aus BMS-Spannung, positivem Strom und Zeit lokal speichern. Standbetrieb bei gesperrtem Display prüfen. Die am Rollerakku erfasste Energie von der Steckdosenenergie unterscheiden. Unklare Quelle korrigierbar lassen, auch bei fehlendem WLAN. Fahrtentnahme, mögliche Rekuperation, Wohnwagenladung und auswärtige Ladung getrennt führen. Datenlücken kenntlich machen und beim Wiederverbinden doppelte Zeitabschnitte vermeiden. Test mit auswärtiger Ladung, anschließender Fahrt, Rückkehr zur Zentrale und Rücklieferung über den 608PD. Den Rollerbestand nach dem aktuellen BMS-Wert anzeigen, ohne die bereits enthaltenen Bewegungen nochmals aufzuschlagen oder abzuziehen.
 
+### Roller abgestellt · Akkuzuwachs während einer Funklücke schätzen · 21.12.2026
+
+Das Fahrhandy erhält Rest- und Vollkapazität in Ah vom BMS. In 3.4.0 speichert RideExchange beim Abstellen nur den letzten Prozentstand mit Zeit und Zuordnung. Für das nächste Update vor einem Kontaktverlust den letzten gültigen Messpunkt dauerhaft sichern und mit dem ersten plausiblen Messpunkt desselben Akkus bei Rückkehr vergleichen.
+
+- Für eine plausible Ladung im Stand die Differenz der Restkapazitäten in Ah mit der Nennspannung aus dem Rollerprofil multiplizieren. Als geschätzten Nettozuwachs während der Funklücke getrennt von beobachteten Ladeabschnitten ausweisen. Beispiel mit 10 Ah Zuwachs bei 48,1 V ergibt etwa 481 Wh.
+- Die Messpunkte begrenzen die Funklücke. Ladebeginn, Ladeende, Leistungskurve, gelieferte Bruttoenergie und Herkunft bleiben ohne weitere Belege unbekannt. Zeiträume ohne Kontakt nicht als gemessene Kurve darstellen. Keine automatische Zuordnung zu Wohnwagen, externer Quelle oder Solar.
+- Bei Hinweisen auf Fahrt, Akkuwechsel, BMS-Korrektur oder unplausible Werte die Ladezuordnung offenlassen. Bei mehrtägiger Lücke keine erfundene Tagesverteilung. Bei mehreren Lücken, App-Neustart und später eintreffenden Messwerten Doppelzählung verhindern. Nur nicht abgedeckte Abschnitte schätzen, Schätzungen durch bessere Daten ersetzen und den BMS-Endstand unverändert übernehmen.
+
 ## 21.12.2026 · Vorgemerkt · Reihenfolge im Roller-Dashboard
 
 In 3.4.0 fügt AutarPie „Ladegrenzen“ fest vor „Zusatzspeicher“ ein. Beide Bereiche lassen sich im Kacheleditor derzeit nicht umsortieren.
