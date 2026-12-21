@@ -1,5 +1,23 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Roller im unteren Ladebereich prüfen
+
+**Praxisbericht zu 3.3.3, Ursache offen.** Die Prozentanzeige weicht im
+unteren Ladebereich ab. Nach Anschluss des Ladegeräts wurde eine Null
+beobachtet. Ladezustand (%) und Leistung (W) getrennt prüfen.
+
+Die beiden BMS-Decoder übernehmen den gemeldeten Ladezustand direkt.
+Das Leistungsinstrument im Fahr-Cockpit zeigt nur die Entladeleistung
+und damit während einer Ladung 0 W. Die BMS-Batterieleistung im
+E-Scooter-Bereich enthält auch die Ladeleistung.
+
+Zum Vergleich zeitgleich BMS-Prozent, Rest- und Vollkapazität, Strom,
+Datenalter und Quelle bei Stillstand und beim Laden erfassen. Mit der
+Rolleranzeige und, wenn verfügbar, der BMS-Referenzanzeige abgleichen.
+Echte 0 %, fehlende Messungen und alte Werte getrennt behandeln.
+Keine pauschale Korrektur des BMS-Prozentwerts. Die Bedeutung der
+Watt-Anzeige beim Laden verständlicher kennzeichnen.
+
 ## 20.12.2026 · PV-Eingangsspannung unter Solaranlage
 
 **Praxisbefund zu 3.3.3 geklärt.** Nach Aktivieren von „PV-Spannung und
