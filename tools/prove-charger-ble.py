@@ -237,11 +237,15 @@ public final class ChargerBleProof {
   check(pd().getInt("ma")==0&&pd().getBoolean("pending"),"No confirmation from mode alone");
   g.notifyValue(data,new byte[]{49,-21,0});g.notifyValue(data,status);Handler.drain();
   check(pd().getInt("ma")==1000&&!pd().getBoolean("pending"),"Ack plus separate status");
-  reject(mac,begin);reject(mac,request("change",3500,2000));reject(mac,request("change",3550,5000));
+  reject(mac,begin);reject(mac,request("change",3500,2000));reject(mac,request("change",3550,10100));
   ChargerBle.commandFor(new Context(),mac,request("change",3550,2000));Handler.drain();
   check(g.lastWrite[8]==-48&&g.lastWrite[9]==7&&g.lastWrite[10]==1,"Reapply without stop");
   g.notifyValue(data,new byte[]{49,-21,0});g.notifyValue(data,status);Handler.drain();
   check(pd().getInt("ma")==2000&&EnergyStore.sample.getDouble("current")==1.0,"Separate requested and measured current");
+  ChargerBle.commandFor(new Context(),mac,request("change",3550,10000));Handler.drain();
+  check(g.lastWrite[8]==16&&g.lastWrite[9]==39&&g.lastWrite[10]==1,"10 A on battery side");
+  g.notifyValue(data,new byte[]{49,-21,0});g.notifyValue(data,status);Handler.drain();
+  check(pd().getInt("ma")==10000&&EnergyStore.sample.getDouble("current")==1.0,"10 A request is not a measurement");
   ChargerBle.commandFor(new Context(),mac,"stop");Handler.drain();
   check(Arrays.equals(g.lastWrite,new byte[]{18,-26}),"Stop goes to AF01");
   g.notifyValue(data,new byte[]{49,-25,0});g.notifyValue(data,status);Handler.drain();

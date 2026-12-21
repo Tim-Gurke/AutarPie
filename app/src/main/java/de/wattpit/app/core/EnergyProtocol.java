@@ -30,8 +30,8 @@ public final class EnergyProtocol {
     public static byte[] readPresets(){return new byte[]{0x12,(byte)0xec};}
     public static byte[] readPreferences(){return new byte[]{0x12,(byte)0x9e};}
     public static byte[] life4(boolean saveFifth,int mv,int ma){
-        if((mv!=3500&&mv!=3550)||ma<500||ma>4000||ma%100!=0)
-            throw new IllegalArgumentException("LiFe 4S erfordert 3,50 oder 3,55 V und 0,5 bis 4,0 A in 0,1-A-Schritten.");
+        if((mv!=3500&&mv!=3550)||ma<500||ma>10000||ma%100!=0)
+            throw new IllegalArgumentException("LiFe 4S erfordert 3,50 oder 3,55 V und 0,5 bis 10,0 A in 0,1-A-Schritten.");
         return new byte[]{0x12,(byte)0xea,(byte)(saveFifth?4:255),(byte)(saveFifth?1:0),3,4,
                 (byte)mv,(byte)(mv>>8),(byte)ma,(byte)(ma>>8),(byte)(saveFifth?0:1),0};
     }

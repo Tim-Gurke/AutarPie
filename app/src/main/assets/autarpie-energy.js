@@ -99,8 +99,8 @@
    const save=op==='save5',change=op==='change',s=m.pd.slots?.[4];
    const valid=save&&s?.kind===1&&s.chemistry===3&&s.cells===4;
    const mv=change?m.pd.mv:valid&&s.mv===3500?3500:3550;
-   const ma=change?m.pd.ma:valid&&s.ma>=500&&s.ma<=4000&&s.ma%100===0?s.ma:500;
-   const currents=Array.from({length:36},(_,i)=>[500+i*100,num(.5+i/10,1)+' A']);
+   const ma=change?m.pd.ma:valid&&s.ma>=500&&s.ma<=10000&&s.ma%100===0?s.ma:500;
+   const currents=Array.from({length:96},(_,i)=>[500+i*100,num((5+i)/10,1)+' A']);
    const voltage=select('apPdMv',[[3500,'3,50 V · 14,0 V gesamt'],[3550,'3,55 V · 14,2 V gesamt']],mv);
    app.openModal(save?'LiFe auf Platz 5 speichern':change?'Ladestrom ändern':'Wohnwagenakku laden',`
     <p><strong>${esc(c.name||'608PD')} · ${esc(c.mac)}</strong></p>
@@ -109,10 +109,17 @@
     ${save?`<p>Überschreibt Platz 5 · ${esc(this.slotLabel(s))}. Keine Ladung.</p>`:''}
     ${field('Ladeschlussspannung je Zelle',voltage)}
     ${field('Ladestrom am Akku',select('apPdMa',currents,ma))}
+    <p class="muted" id="apPdRange" role="status" hidden>Über 4 A ist die Steuerung bisher nur simuliert. Prüfe, ob Ladeweg und Akku für den gewählten Strom ausgelegt sind.</p>
     <p class="muted">${change?'Der Lader erhält den neuen Strom im laufenden Vorgang.':save?'Die übrigen vier Plätze bleiben erhalten.':'Akkutyp und Zellenzahl am angeschlossenen Akku prüfen. Der Lader meldet den tatsächlichen Strom separat.'}</p>
     <div class="form-actions"><button class="quiet" id="apPdCancel">Abbrechen</button>
     <button class="primary" id="apPdConfirm">${save?'Platz 5 überschreiben':change?'Strom übernehmen':'LiFe 4S starten'}</button></div>`);
    $('apPdMv').disabled=change;
+   const current=$('apPdMa'),confirm=$('apPdConfirm'),label=confirm.textContent;
+   current.onchange=()=>{
+    $('apPdRange').hidden=Number(current.value)<=4000;
+    confirm.textContent=label+' · '+num(Number(current.value)/1000,1)+' A';
+   };
+   current.onchange();
    $('apPdCancel').onclick=app.closeModal;
    $('apPdConfirm').onclick=()=>this.sendPd(c,m,op,Number($('apPdMv').value),Number($('apPdMa').value));
   }

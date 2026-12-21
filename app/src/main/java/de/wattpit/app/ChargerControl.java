@@ -26,7 +26,7 @@ final class ChargerControl {
                 op=value;token="";mv=ma=0;at=0;return;
             }
             if(value==null||value.length()>110||!value.matches(
-                    "pd:(begin|change|save5|toneOn|toneOff|read):[a-f0-9-]{36}:[0-9]{1,14}:[0-9]{1,4}:[0-9]{1,4}"))
+                    "pd:(begin|change|save5|toneOn|toneOff|read):[a-f0-9-]{36}:[0-9]{1,14}:[0-9]{1,4}:[0-9]{1,5}"))
                 throw new IllegalArgumentException("Unbekannter Laderauftrag.");
             String[] f=value.split(":");
             op=f[1];token=f[2];at=Long.parseLong(f[3]);mv=Integer.parseInt(f[4]);ma=Integer.parseInt(f[5]);
