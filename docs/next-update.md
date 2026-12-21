@@ -12,9 +12,21 @@ wohin der empfangende Akku geladen wird. Die erste erreichte Grenze gilt.
   zugeordneten Lastausgang prüft beides bereits. Bestehende Werte erhalten.
   Bei einer von Hand gestarteten Rollerladung fehlt diese laufende Prüfung.
   Andere Verbraucher am Lastausgang und externe Rollerladungen ausnehmen.
+  Beim direkt von Hand angeschlossenen Step-Up kann der Regler die
+  Versorgung nicht trennen. Für diesen Aufbau die **Ladefreigabe** des
+  Roller-BMS als Stoppmöglichkeit prüfen. AutarPie liest sie bereits aus,
+  schaltet bisher aber nur die Fahrfreigabe. Am konkreten BMS prüfen, ob
+  sich der Ladestrom an der Buchse separat unterbrechen lässt und die
+  Fahrfreigabe unverändert bleibt. Eine Sperre anzeigen, die bewusste
+  Wiederfreigabe klären und fremde Sperren nie aufheben. Stopp nur mit
+  frischer Rückmeldung und beendetem Ladestrom bestätigen. Der Step-Up
+  selbst bleibt versorgt. Bei direktem Anschluss kann der Strom schon
+  vor dem Start der Überwachung fließen.
 - **Roller → Wohnwagen** braucht eine eigene Rollerreserve laut BMS und
   ein eigenes Ladeziel laut SmartShunt. Das bisherige Tagesziel der
-  Solarprognose hat eine andere Aufgabe. Der 608PD führt den Stopp aus.
+  Solarprognose hat eine andere Aufgabe. Den Stopp am 608PD auslösen und
+  anhand des Gerätestatus und Ladestroms prüfen. Die Fahrfreigabe ist
+  kein belegter Trennschalter für die Rückspeisung über die Rollerbuchse.
   30 % Rollerreserve und 80 % Wohnwagenziel sind Beispiele, keine Vorgaben.
 
 **Vorgeschlagene Reihenfolge.** Zuerst manuell starten und automatisch
