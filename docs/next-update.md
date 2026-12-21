@@ -3,11 +3,16 @@
 ## 21.12.2026 · Umfang zur Freigabe
 
 Vorschlag für das Sammelupdate nach 3.3.3. Stand von main `d91aba0`,
-Vorbereitung bis `e442857`. Bau und Veröffentlichung sind noch offen.
+Vorbereitung bis `67815c5`. Bau und Veröffentlichung sind noch offen.
 
 - Vorbereitete 608PD-Steuerung einschließlich Ladejournal und Umbenennung
   übernehmen. Die erste Fassung unterstützt manuell bestätigtes LiFe 4S
-  mit 0,5–4,0 A und 3,50 oder 3,55 V je Zelle.
+  mit 0,5–10,0 A und 3,50 oder 3,55 V je Zelle. Am 21.12. wurde der
+  gewünschte höhere Strombereich für Start, Änderung und Platz 5 ergänzt.
+  277 Java- und 419 JavaScript-Tests, 131 Bluetooth-Simulationsprüfungen
+  und beide Browseransichten bestanden. Die Mitschnitte belegen
+  Ladeaufträge bis 4 A. Höhere Werte am Gerät sind noch ungeprüft.
+  Das G5 verbindet sich per Bluetooth, die Anzeigen über das lokale Netz.
 - Beide Ladewege im E-Scooter-Dashboard bedienen. Beim passenden
   608PD-Rollerprofil dieselben Grenzen und den laufenden Vorgang auch
   unter Ladegeräte zeigen und bearbeiten. Je Richtung eine gemeinsame
@@ -23,8 +28,8 @@ Vorbereitung bis `e442857`. Bau und Veröffentlichung sind noch offen.
   einbinden. Den sporadischen Testfehler der Wetterpalette nachprüfen.
 
 Zurückgestellt bleiben ein Eingriff in die BMS-Ladefreigabe ohne
-Gerätenachweis, zusätzliche Ladeprofile und größere Strombereiche ohne
-passende Erprobung sowie neue automatische Starts bis zur Prüfung der
+Gerätenachweis, zusätzliche Ladeprofile ohne passende Erprobung
+sowie neue automatische Starts bis zur Prüfung der
 Abschaltwege. Für die Solar-Lernkorrektur fehlen unabhängige Vergleichstage.
 ScootPit bleibt Reserve zum integrierten Fahrdienst, F-Droid ein getrennter
 Vertriebsweg. Der reale Test am 608PD mit G5 und Anzeigehandys steht aus.

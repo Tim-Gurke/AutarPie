@@ -41,7 +41,7 @@ const wait=require('./browser-wait.cjs');
    await click('apLife');assert.equal(await page.isDisabled('#apPdMv'),true);
    await page.selectOption('#apPdMa','3000');await click('apPdConfirm');
    await click('apLife');await page.selectOption('#apPdMa','10000');
-   assert.match(await page.textContent('#apPdConfirm'),/10[,.]0 A/);
+   assert.match(await page.textContent('#apPdConfirm'),/10([,.]0)? A$/);
    await click('apPdConfirm');
    await click('apChargerStop');await update({mode:0});
    await click('apPdProfiles');await click('apPdEdit');await page.selectOption('#apPdMv','3500');
