@@ -1,5 +1,17 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Fehler in 3.4.0 · Externe Wohnwagenladung als mobiler Solarertrag
+
+Offen für das nächste Sammelupdate. Beim manuellen 608PD-Test wurde laut Rückmeldung externe Ladung als mobiler Solarertrag angezeigt. Die Trennung war bereits vereinbart. Der heutige Fehlbetrag ist unbekannt. Die Zuordnung zu einem konkreten Lader lässt sich aus dem SmartShunt allein nicht ableiten.
+
+**Befund und reproduzierbarer Test.** ChargerJournal erfasst die externe Ladung getrennt und liefert Zeitfenster für das Verbrauchslernen. SolarPlanning.displayModel übergibt der Mobilberechnung jedoch keine externen Ladewerte. ViewerAnalysis überspringt charger_raw beim normalen Abruf der Energiekurven. MobileSolarAccounting kann so die Differenz zwischen Shunt, Regler und Grundbedarf der mobilen Anlage zuschreiben. Softwaretest mit Quellstand 3.4.0 am 21.12.2026, eine Stunde bei Tag, 100 W mobile Nennleistung, Solarregler in Phase 3, 0 W gemessen und 0 W mobiles Modell, 4 W Grundbedarf aus der Vornacht. Bei 50 Wh externer Ladung und +46 Wh Shuntbilanz erschienen fälschlich 50 Wh Mobilsolar. Ohne Ladung bei −4 Wh Shuntbilanz ergab sich 0 Wh Mobilsolar. Die neun bisherigen MobileSolarAccounting-Tests bestanden. Der neue Fall ist als Regressionstest aufzunehmen.
+
+**Vorgabe für die Korrektur**
+
+- Gemessenen Victron-Ertrag, geschätzten mobilen Solarertrag und externe Wohnwagenladung getrennt darstellen. Auch bei gleichzeitigen Quellen keinen externen Anteil als Solar verbuchen. Die SmartShunt-Nettobilanz unverändert übernehmen, nichts doppelt zählen.
+- Externe Ladung anhand zeitgleicher Messungen auf der Akkuseite und des Energiepfads zuordnen, auch bei manuell gestartetem 608PD. Roller, Powerbank und weitere externe Ladegeräte berücksichtigen. Fehlt ein belastbarer Herkunftsnachweis, die ungeklärte Zufuhr offen ausweisen. Keine Zuschreibung eines ungeklärten Überschusses an Mobilsolar, keine erfundenen Nullwerte. Eine nachträgliche Markierung externer Ladezeiten für ungemessene Quellen prüfen.
+- Verlauf, Tageswerte, Solarvergleich, Geräteverbrauch und Lernen abgleichen. Messlücken und gleichzeitige Verbraucher beachten. Nachgelieferte Messungen sollen gezielt betroffene Zeiträume korrigieren. Anzeige und Einzelbetrieb mit und ohne Ladejournal prüfen, einschließlich unterbrochener Übertragung und paralleler mobiler PV.
+
 ## 21.12.2026 · Vorgemerkt · Reihenfolge im Roller-Dashboard
 
 In 3.4.0 fügt AutarPie „Ladegrenzen“ fest vor „Zusatzspeicher“ ein. Beide Bereiche lassen sich im Kacheleditor derzeit nicht umsortieren.
@@ -10,7 +22,7 @@ Gewünschte Reihenfolge im E-Scooter-Dashboard, auch beim Update bestehender Ans
 2. Zusatzspeicher
 3. Ladegrenzen
 
-Die drei Bereiche im bestehenden Editor verschiebbar machen und die Auswahl je Gerät und Ausrichtung erhalten. Kachelauswahl, Größen, Farben und Positionen innerhalb des Kachelbereichs unverändert lassen. Prüfen, dass die Reihenfolge nach erneutem Öffnen, Drehen und Aktualisieren der Messwerte erhalten bleibt. Die Ansicht unter „Ladegeräte“ bleibt unverändert.
+Übergreifende Bedienvorgabe für alle Dashboards. Auch neue Blöcke sollen individuell sortierbar bleiben. Die drei Bereiche im bestehenden Editor verschiebbar machen und die Auswahl je Gerät und Ausrichtung erhalten. Kachelauswahl, Größen, Farben und Positionen innerhalb des Kachelbereichs unverändert lassen. Prüfen, dass die Reihenfolge nach erneutem Öffnen, Drehen und Aktualisieren der Messwerte erhalten bleibt. Die Ansicht unter „Ladegeräte“ bleibt unverändert.
 
 ## 21.12.2026 · Vorgemerkt · G5 vom Anzeigehandy aus neu starten
 
