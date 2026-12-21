@@ -1,10 +1,10 @@
-# AutarPie 3.3.3
+# AutarPie 3.4.0
 
 ![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
-**Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Modellbau, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
+**Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Ladegeräte, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.3.3 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.3.3/AutarPie-v3.3.3.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.3.3.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.4.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.4.0/AutarPie-v3.4.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.4.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -38,15 +38,15 @@ bleiben vorhandene Werte und Kurven mit letztem Datenstand sichtbar.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
-**Neu in 3.3.3** · Ein stabiler BMS-Leser bleibt verbunden. Auf dem Fahrhandy zeigen die bisherigen Roller-Kacheln bei getrennter Zentrale die lokalen Messwerte des passenden Rollers. Für die Wohnwagenladung steht beim 608PD „Roller → Step-down → Wohnwagenakku“ zur Wahl. Unter Einstellungen → Verbrauchslernen und Diagnose gibt es einen Solarvergleich als kleine JSON-Datei. Der Wetterabruf über Anzeigehandys ergänzt verfügbare Modellprognosen.
+**Neu in 3.4.0** · Das bevorzugte Fahrhandy liest das Roller-BMS. Die Zentrale springt bei Ausfall ein und verbindet den 608PD. Die Ladegrenzen sind im E-Scooter-Bereich und beim passenden Ladegerät direkt erreichbar. Für den direkt angeschlossenen Step-Up gibt es eine Erinnerung zum Abstecken. Beim 608PD kann die Zentrale den Stopp anfordern. Bei einem Verbindungsabbruch den Gerätezustand selbst prüfen.
 
-[Android-Prüflauf 3.3.3](https://github.com/Tim-Gurke/AutarPie/actions/runs/50476778459) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/6a30d1db9c6b06d56ea495e25f8b63cc360f3ab4) · [Anleitung und Grenzen](docs/changes-3.3.3.md)
+[Android-Prüflauf 3.4.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/50875107374) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/8dd2322f9d07ac55fad6f344518e2a4d81f9e1b1) · [Einrichtung, Alarme und Grenzen](docs/changes-3.4.0.md) · [608PD bedienen](docs/608pd-steuerung.md)
 
 ## Ansichten
 
-Beispieldaten in AutarPie 3.3.3. Links bleibt der Roller live, die Zentrale ist offline. Rechts ist der Ladeweg beim 608PD ausgewählt.
+AutarPie 3.4.0 mit Beispieldaten. Links sind die Ladegrenzen und die Erinnerung zum Abstecken zu sehen, rechts die Bedienung des 608PD im Ruhemodus.
 
-<img src="docs/images/autarpie-3.3.3-dark.svg" alt="Frische Rollerwerte und ältere Wohnwagenwerte" width="310"> <img src="docs/images/autarpie-3.3.3-settings.svg" alt="Auswahl des Ladewegs vom Roller zum Wohnwagenakku" width="310">
+<img src="docs/images/autarpie-3.4.0-limits.webp" alt="Grenzwerte für Alarm und Abschaltung beim Laden aus dem Roller" width="310"> <img src="docs/images/autarpie-3.4.0-pd.webp" alt="608PD mit Messwerten, Ladeprofilen und Ton" width="310">
 
 ### Weitere Ansichten
 
