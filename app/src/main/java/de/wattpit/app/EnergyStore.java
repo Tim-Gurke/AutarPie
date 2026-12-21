@@ -20,7 +20,10 @@ final class EnergyStore {
         if(!initialized){manualOff=repo.prefs.getBoolean("outputManualOff",false);goalReached=repo.prefs.getBoolean("outputGoalReached",false);initialized=true;}JSONObject c=new JSONObject(repo.prefs.getString(KEY,"{}"));if(!c.has("powerPath"))c.put("powerPath","direct");if(!c.has("assignment"))c.put("assignment","unassigned");if(!c.has("monitor"))c.put("monitor",true);if(!c.has("rules"))c.put("rules",new JSONObject().put("enabled",false));return c;
     }
     static synchronized void configure(Repository repo,String json)throws Exception{
-        if(json.length()>10000)throw new IllegalArgumentException("Die Ausgangskonfiguration ist zu groß.");JSONObject c=new JSONObject(json);String assignment=c.getString("assignment");if(!Arrays.asList("unassigned","scooter","model","other").contains(assignment))throw new IllegalArgumentException("Ungültige Zuordnung.");
+        if(json.length()>10000)throw new IllegalArgumentException("Die Ausgangskonfiguration ist zu groß.");JSONObject c=new JSONObject(json);
+        if(c.has("edit")){ChargeWatch.update(repo,c,config(repo));return;}
+        if(ChargeWatch.output(repo))throw new IllegalArgumentException("Ladeweg erst nach Abschaltung wechseln. Ladegrenzen direkt im E-Scooter-Bereich ändern.");
+        String assignment=c.getString("assignment");if(!Arrays.asList("unassigned","scooter","model","other").contains(assignment))throw new IllegalArgumentException("Ungültige Zuordnung.");
         JSONObject r=c.getJSONObject("rules"),clean=new JSONObject();
         for(String k:new String[]{"target","reserve","houseTarget","forecastReserveWh","startW","stopW","delaySeconds","powerW","efficiency"}){double v=r.getDouble(k);if(!Double.isFinite(v)||v<0||v>100000)throw new IllegalArgumentException("Ungültige Ladegrenze.");clean.put(k,v);}
         if(clean.getDouble("target")<1||clean.getDouble("target")>100||clean.getDouble("reserve")>100||clean.getDouble("houseTarget")>100||clean.getDouble("delaySeconds")>3600||clean.getDouble("efficiency")<=0||clean.getDouble("efficiency")>1||clean.getDouble("powerW")<=0||clean.getDouble("stopW")>=clean.getDouble("startW"))throw new IllegalArgumentException("Bitte gültige Ladeziele und getrennte Start-/Stoppschwellen wählen.");
@@ -28,6 +31,13 @@ final class EnergyStore {
         String regulator=c.optString("regulator","");if(!regulator.isEmpty()){boolean found=false;JSONArray devices=repo.configs();for(int i=0;i<devices.length();i++){JSONObject d=devices.getJSONObject(i);if(d.optString("kind").equals("solar")&&d.optString("mac").equals(regulator))found=true;}if(!found)throw new IllegalArgumentException("Der gewählte Solarregler ist nicht eingerichtet.");}
         String powerPath=c.optString("powerPath",config(repo).optString("powerPath","direct"));if(!Arrays.asList("direct","relay").contains(powerPath))throw new IllegalArgumentException("Unbekannter Strompfad.");
         JSONObject result=new JSONObject().put("powerPath",powerPath).put("regulator",regulator).put("assignment",assignment).put("monitor",c.getBoolean("monitor")).put("exclusiveScooter",c.optBoolean("exclusiveScooter",false)).put("rules",clean);
+        JSONObject old=config(repo);
+        if(old.has("limits")){
+            JSONObject l=old.getJSONObject("limits");
+            l.put("reserveAlarm",Math.max(clean.getDouble("reserve"),l.optDouble("reserveAlarm",40)));
+            l.put("targetAlarm",Math.min(clean.getDouble("target"),l.optDouble("targetAlarm",80)));
+            result.put("limits",l);
+        }
         if(assignment.equals("scooter")){RollerStore roller=RollerStore.get(repo.applicationContext());JSONObject profile=roller.snapshot().getJSONObject("profile");profile.put("chargePath",powerPath.equals("relay")?"relay":"load-output").put("idleWatts",0).put("conversionEfficiency",clean.getDouble("efficiency")).put("chargeWatts",clean.getDouble("powerW")*clean.getDouble("efficiency")).put("targetPercent",clean.getDouble("target"));if(clean.optBoolean("enabled"))profile.put("autoSpecialUse",true).put("planCharge",true);roller.configure(profile.toString());}
         if(!repo.prefs.edit().putString(KEY,result.toString()).commit())throw new java.io.IOException();plan=new JSONObject();authority="";goalReached=false;manualOff=false;repo.prefs.edit().putBoolean("outputManualOff",false).putBoolean("outputGoalReached",false).apply();
     }
@@ -61,6 +71,7 @@ final class EnergyStore {
         JSONObject selected=ChargerBle.publicConfig(repo);String selectedMac=selected.optString("mac");JSONObject selectedSample=chargers.get(selectedMac);if(selectedSample==null)selectedSample=charger.optString("device").isEmpty()?charger:new JSONObject();
         JSONArray profiles=ChargerProfiles.publicList(repo);for(int i=0;i<profiles.length();i++){JSONObject profile=profiles.getJSONObject(i);String mac=profile.optString("mac");profile.put("sample",chargers.containsKey(mac)?new JSONObject(chargers.get(mac).toString()):new JSONObject()).put("error",chargerErrors.getOrDefault(mac,""));}
         JSONObject result=new JSONObject().put("outputs",outputs).put("config",config(repo)).put("output",output(repo)).put("outputError",outputError).put("charger",new JSONObject(selectedSample.toString())).put("chargerError",chargerErrors.getOrDefault(selectedMac,chargerError)).put("chargerConfig",selected).put("chargerProfiles",profiles).put("chargerDiscovery",ChargerDiscovery.snapshot()).put("goalReached",goalReached).put("manualOff",manualOff).put("plan",new JSONObject(plan.toString()));
+        result.put("watch",ChargeWatch.view(repo,result.getJSONObject("config")));
         if(queuedManual!=null)result.put("queued",queuedManual).put("queuedAt",queuedAt).put("queueReason",repo.archiveBusy?"Archivabruf wird für den Schaltwunsch geordnet beendet":repo.liveBusy?"Laufende Liveabfrage wird abgeschlossen":"Schaltauftrag wartet auf den Regler");
         if(requested!=null)result.put("requested",requested).put("requestedAt",requestedAt).put("automatic",Boolean.TRUE.equals(automatic));return result;
     }
@@ -68,6 +79,7 @@ final class EnergyStore {
         Repository repo=Repository.get(context);if(!repo.running)throw new IllegalArgumentException("Bitte zuerst die Aufzeichnung starten.");
         boolean hasRegulator=!regulator(repo).isEmpty();
         if(!hasRegulator)throw new IllegalArgumentException("Kein Solarladeregler eingerichtet.");
+        if(on&&"scooter".equals(config(repo).optString("assignment")))ChargeWatch.requireStart(repo,false,"");
         manualOff=!on;repo.prefs.edit().putBoolean("outputManualOff",manualOff).commit();plan=new JSONObject();authority="";queuedManual=on;queuedAt=System.currentTimeMillis();commandVersion++;outputError="";
         if(repo.archiveBusy)context.startService(new Intent(context,ArchiveService.class).setAction("CONTROL_PREEMPT"));
         tick(context);
@@ -80,19 +92,55 @@ final class EnergyStore {
         boolean allow=p.getBoolean("allow");if(allow&&(!rules.optBoolean("enabled")||!c.optString("assignment").equals("scooter")||manualOff||goalReached))throw new IllegalArgumentException("Ladeautomatik ist nicht freigegeben.");
         authority=owner;authorityUntil=expires;sequence=seq;plan=new JSONObject().put("owner",owner).put("expires",expires).put("allow",allow).put("reason",p.optString("reason").substring(0,Math.min(160,p.optString("reason").length())));
     }
+    static synchronized void checkPd(Repository repo,JSONObject profile,boolean bind,long now)throws JSONException{
+        if(!profile.optBoolean("scooterSource"))return;
+        if("scooter".equals(config(repo).optString("assignment"))&&
+           (Boolean.TRUE.equals(queuedManual)||Boolean.TRUE.equals(requested)||output(repo).optInt("state")==1))
+            throw new IllegalArgumentException("Zuerst den Roller-Lastausgang ausschalten.");
+        String mac=profile.getString("mac");
+        ChargeWatch.requireStart(repo,true,mac);
+        if(bind)ChargeWatch.bind(repo,mac,now);
+    }
     private static void command(Context context,boolean on,boolean auto)throws Exception{
-        Repository repo=Repository.get(context);if(repo.archiveBusy||repo.liveBusy)throw new IllegalArgumentException("Regler ist durch einen Geräteabruf belegt.");requested=on;requestedAt=System.currentTimeMillis();lastCommand=requestedAt;automatic=auto;if(auto&&on)repo.prefs.edit().putBoolean("automaticOutputWasOn",true).apply();outputError="";if(on&&auto)autoStarted=requestedAt;
+        Repository repo=Repository.get(context);if(repo.archiveBusy||repo.liveBusy)throw new IllegalArgumentException("Regler ist durch einen Geräteabruf belegt.");if(on&&"scooter".equals(config(repo).optString("assignment"))){
+            ChargeWatch.requireStart(repo,false,"");ChargeWatch.output(repo,true);
+        }
+        requested=on;requestedAt=System.currentTimeMillis();lastCommand=requestedAt;automatic=auto;if(auto&&on)repo.prefs.edit().putBoolean("automaticOutputWasOn",true).apply();outputError="";if(on&&auto)autoStarted=requestedAt;
         long revision=++commandVersion;context.startForegroundService(new Intent(context,ArchiveService.class).setAction("OUTPUT").putExtra("mac",regulator(repo)).putExtra("desiredOutput",on).putExtra("commandVersion",revision));CentralLog.add(context,"Lastausgang",(auto?"Automatik: ":"Manuell: ")+(on?"Einschalten angefordert":"Ausschalten angefordert"));
     }
     /** Safety only: no energy forecast or optimisation runs on the central. */
     static synchronized void tick(Context context)throws Exception{
         Repository repo=Repository.get(context);long now=System.currentTimeMillis();
+        JSONObject cfg=config(repo),r=cfg.getJSONObject("rules"),out=output(repo);
+        ChargeWatch.tick(repo,cfg,chargers,now);
+        if(ChargeWatch.output(repo)){
+            if(out.optLong("at")>=requestedAt&&now-out.optLong("at")<45000&&out.optInt("state",-1)==0&&!Boolean.TRUE.equals(requested)){
+                ChargeWatch.output(repo,false);
+                if(repo.prefs.getBoolean("watchStopping",false))ChargeWatch.report(repo,"Lastausgang aus · bestätigt",false);
+                repo.prefs.edit().remove("watchStopping").apply();
+            }else{
+                String why=new ChargeWatch.Reading(repo,now).reason(ChargeWatch.settings(cfg),false,false);
+                if(ChargeWatch.reverse(repo))why="Gegenrichtung aktiv";
+                if(now-lastCommand>45000&&now-out.optLong("at")>45000)why="Reglerdaten fehlen";
+                if(!why.isEmpty()||repo.prefs.getBoolean("watchStopping",false)){
+                    if(!why.isEmpty()&&!repo.prefs.getBoolean("watchStopping",false)){
+                        manualOff=true;plan=new JSONObject();authority="";
+                        repo.prefs.edit().putBoolean("outputManualOff",true).putBoolean("watchStopping",true).apply();
+                        ChargeWatch.report(repo,why+" · Ausgangsstopp angefordert",true);
+                        queuedManual=false;queuedAt=now;commandVersion++;
+                    }else if(queuedManual==null&&(requested==null||now-requestedAt>45000)){
+                        ChargeWatch.report(repo,"Ausgangsstopp unbestätigt · Regler prüfen",true);
+                        queuedManual=false;queuedAt=now;
+                    }
+                }
+            }
+        }
         if(queuedManual!=null){
             if(!repo.running||now-queuedAt>45000){queuedManual=null;outputError="Der wartende Schaltauftrag wurde nicht ausgeführt. Verbindung prüfen und erneut bedienen.";}
             else if(!repo.archiveBusy&&!repo.liveBusy){boolean on=queuedManual;queuedManual=null;command(context,on,false);}
             return;
         }
-        if(automatic==null&&repo.prefs.getBoolean("automaticOutputWasOn",false)){if(!repo.archiveBusy&&!repo.liveBusy)command(context,false,true);return;}JSONObject cfg=config(repo),r=cfg.getJSONObject("rules"),out=output(repo);boolean active=out.optInt("state",-1)==1,wasAuto=Boolean.TRUE.equals(automatic);
+        if(automatic==null&&repo.prefs.getBoolean("automaticOutputWasOn",false)){if(!repo.archiveBusy&&!repo.liveBusy)command(context,false,true);return;}boolean active=out.optInt("state",-1)==1,wasAuto=Boolean.TRUE.equals(automatic);
         if(requested!=null&&out.optLong("at")>=requestedAt&&out.optInt("state",-1)==(requested?1:0)){if(!requested)repo.prefs.edit().putBoolean("automaticOutputWasOn",false).apply();requested=null;outputError="";}
         if(requested!=null&&now-requestedAt>45000){requested=null;outputError="Keine Zustandsbestätigung vom Regler. Verbindung prüfen.";}
         boolean stop=false;String reason="";
@@ -106,13 +154,17 @@ final class EnergyStore {
             else if(now-autoStarted>60000&&(!cfg.optString("powerPath").equals("relay")&&out.optDouble("current",0)<.1||l.optDouble("current",0)<.1)){stop=true;manualOff=true;repo.prefs.edit().putBoolean("outputManualOff",true).apply();reason="Keine Ladung bestätigt; Anschluss prüfen und Automatik neu freigeben";}
         }
         if(stop){if(!repo.archiveBusy&&!repo.liveBusy&&now-lastCommand>10000){command(context,false,true);outputError=reason;}return;}
-        if(!active&&requested==null&&plan.optBoolean("allow")&&plan.optLong("expires")>now&&r.optBoolean("enabled")&&!manualOff&&!goalReached&&now-lastCommand>15000){
+        if(!ChargeWatch.direct(repo)&&!ChargeWatch.reverse(repo)&&!ChargeWatch.output(repo)&&!active&&requested==null&&plan.optBoolean("allow")&&plan.optLong("expires")>now&&r.optBoolean("enabled")&&!manualOff&&!goalReached&&now-lastCommand>15000){
             JSONObject bms=RollerStore.get(context).snapshot();double house=repo.liveHouseSoc(now);if(bms.optBoolean("fresh")&&house>r.optDouble("reserve",35)&&bms.optJSONObject("live")!=null&&bms.getJSONObject("live").optDouble("soc",100)<r.optDouble("target",85)&&!repo.archiveBusy&&!repo.liveBusy)command(context,true,true);
         }
     }
     static synchronized boolean currentCommand(long version){return version==commandVersion&&queuedManual==null&&requested!=null&&System.currentTimeMillis()-requestedAt<=45000;}
     static synchronized boolean commandPending(){return queuedManual!=null||requested!=null;}
     static synchronized boolean holdsRegulator(){return queuedManual!=null||requested!=null||Boolean.TRUE.equals(automatic)&&plan.optBoolean("allow")&&plan.optLong("expires")>System.currentTimeMillis();}
-    static synchronized void shutdown(Context context){if(Boolean.TRUE.equals(automatic))try{plan=new JSONObject();command(context,false,true);}catch(Exception ignored){outputError="Automatisches Abschalten noch nicht bestätigt. Verbindung zum Regler prüfen.";}}
+    static synchronized void shutdown(Context context){
+        Repository repo=Repository.get(context);
+        if(ChargeWatch.direct(repo)||ChargeWatch.reverse(repo)||ChargeWatch.output(repo))
+            ChargeWatch.report(repo,"Überwachung pausiert · Ladung prüfen",true);
+        if(Boolean.TRUE.equals(automatic)||ChargeWatch.output(repo))try{plan=new JSONObject();command(context,false,true);}catch(Exception ignored){outputError="Automatisches Abschalten noch nicht bestätigt. Verbindung zum Regler prüfen.";}}
     private EnergyStore(){}
 }

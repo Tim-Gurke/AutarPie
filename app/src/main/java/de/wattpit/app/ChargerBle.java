@@ -125,6 +125,7 @@ final class ChargerBle {
                 submitted<lastSampleAt||submitted-lastSampleAt>=10000)
             throw new IllegalArgumentException("Zuerst den 608PD verbinden und aktuelle Werte abwarten.");
         session.packet(request,profile(),submitted);
+        if(request.charging())EnergyStore.checkPd(repo,profile(),false,submitted);
         main.post(()->{
             if(connection!=gatt||session!=control||!mac.equals(profileMac)){
                 EnergyStore.chargerError(mac,"Verbindung gewechselt. Auftrag verworfen.");return;
@@ -136,6 +137,7 @@ final class ChargerBle {
                             now<submitted||now-submitted>=5000||now<lastSampleAt||now-lastSampleAt>=10000)
                         throw new IllegalArgumentException("Auftrag abgelaufen. Lader prüfen.");
                     byte[] packet=session.packet(request,profile(),now);
+                    if(request.charging())EnergyStore.checkPd(repo,profile(),true,now);
                     session.sent(request,now);
                     write(data,packet);
                     if(connection!=gatt)return;

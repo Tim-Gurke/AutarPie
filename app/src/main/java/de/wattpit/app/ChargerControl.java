@@ -137,7 +137,7 @@ final class ChargerControl {
         if(pending.op.equals("change")&&(reset||s.mode!=1||s.chemistry!=3)){
             finish("Ladevorgang hat gewechselt. Stromänderung unbestätigt.");return;
         }
-        if(pending.op.equals("stop")&&s.mode==0){
+        if(pending.op.equals("stop")&&s.mode==0&&s.current==0){
             finish("Ruhemodus vom Lader bestätigt.");return;
         }
         if(pending.op.equals("start")&&s.mode==1){finish("Ladebetrieb gemeldet.");return;}

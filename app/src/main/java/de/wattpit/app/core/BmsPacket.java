@@ -3,11 +3,12 @@ package de.wattpit.app.core;
 /** JBD basic-info reply. Only complete, checksum-valid frames become measurements. */
 public final class BmsPacket {
     public final double voltage, current, remainingAh, fullAh;
-    public final int soc;
+    public final int soc,protection;
     public final double currentResolution;
     public final boolean chargeEnabled, dischargeEnabled;
     public final double[] temperatures;
     private BmsPacket(byte[] b) {
+        protection = u16(b,20);
         voltage = u16(b, 4) / 100.0;
         int count = b[26] & 255;
         int optionalTail = 27 + count * 2;

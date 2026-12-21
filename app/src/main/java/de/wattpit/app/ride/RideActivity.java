@@ -489,13 +489,16 @@ public class RideActivity extends Activity {
             double distance=intent.getDoubleExtra("distance_m",0)/1000.0;
             switch(key){
                 case "speed":value=gpsFresh?f(intent.getDoubleExtra("speed_kmh",0),"%.1f"):"–";note="km/h";break;
-                case "soc":int soc=intent.getIntExtra("soc",-1);value=soc<0?"–":soc+" %";break;
+                case "soc":int soc=intent.getIntExtra("soc",-1);value=soc<0?"–":soc+" %";note="Ladestand · Roller-BMS";break;
                 case "range":value=f(intent.getDoubleExtra("range_km",Double.NaN),"%.1f km");note=(intent.getBooleanExtra("range_recent",false)?"jüngster Fahrtverbrauch":"Startschätzung")+" · "+prefs.getString("reserve_percent","10")+" % Reserve";break;
                 case "distance":value=f(distance,"%.2f km");break;
                 case "total":value=f(numberPref("total_km"),"%.2f km");break;
                 case "daily":value=f(DistanceCounters.daily(prefs,now),"%.2f km");note="Heute";break;
                 case "tour":value=f(DistanceCounters.number(prefs,"tour_km"),"%.2f km");note="Manuell zurücksetzbar";break;
-                case "power":value=packet==0?"–":f(intent.getDoubleExtra("discharge_watts",0),"%.0f W");break;
+                case "power":
+                    double amps=intent.getDoubleExtra("current",0);
+                    value=packet==0?"–":amps>0?f(amps*intent.getDoubleExtra("voltage",0),"%.0f W"):f(intent.getDoubleExtra("discharge_watts",0),"%.0f W");
+                    note=amps>0?"Ladeleistung · BMS":"Entladeleistung · BMS";break;
                 case "voltage":value=packet==0?"–":f(intent.getDoubleExtra("voltage",0),"%.2f V");break;
                 case "current":value=packet==0?"–":f(intent.getDoubleExtra("current",0),"%.2f A");break;
                 case "energy":value=f(intent.getDoubleExtra("energy_wh",0),"%.1f Wh");break;
