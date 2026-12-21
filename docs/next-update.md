@@ -1,5 +1,43 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Restladung in beiden Richtungen schützen
+
+**Wunsch und nächster Entwicklungsschritt, noch offen.** Stand 3.3.3
+und vorbereitete 608PD-Steuerung bis `25101c5`. Für jede Richtung getrennt
+einstellen, wie viel Prozent im abgebenden Akku bleiben sollen und bis
+wohin der empfangende Akku geladen wird. Die erste erreichte Grenze gilt.
+
+- **Wohnwagen → Roller** nutzt die vorhandene Mindestreserve laut
+  SmartShunt und das Rollerziel laut BMS. Die Überschussautomatik am
+  zugeordneten Lastausgang prüft beides bereits. Bestehende Werte erhalten.
+  Bei einer von Hand gestarteten Rollerladung fehlt diese laufende Prüfung.
+  Andere Verbraucher am Lastausgang und externe Rollerladungen ausnehmen.
+- **Roller → Wohnwagen** braucht eine eigene Rollerreserve laut BMS und
+  ein eigenes Ladeziel laut SmartShunt. Das bisherige Tagesziel der
+  Solarprognose hat eine andere Aufgabe. Der 608PD führt den Stopp aus.
+  30 % Rollerreserve und 80 % Wohnwagenziel sind Beispiele, keine Vorgaben.
+
+**Vorgeschlagene Reihenfolge.** Zuerst manuell starten und automatisch
+beenden. Bei bereits erreichter Grenze den Start verhindern. Gegenläufige
+Ladevorgänge gegenseitig sperren. Auf dem G5 oder im Einzelbetrieb auch bei
+geschlossener Anzeige die Grenzen überwachen. Frische Daten eines stabilen
+BMS-Lesers wie dem S20 übernehmen. G5 bevorzugt für den 608PD vorsehen.
+Bei fehlenden oder veralteten Messwerten, unplausiblen BMS-Angaben sowie
+verletzten Temperatur- oder Spannungsgrenzen keinen Start freigeben und
+für laufende überwachte Vorgänge Stopp anfordern. Die Abweichung im unteren
+Roller-Ladebereich und die geeigneten Grenzwerte vor Freigabe prüfen.
+
+Auftrag, bestätigtes Ende und unbestätigten Stopp bei Funkverlust
+unterscheiden. Grund und Zeitpunkt im Journal anzeigen. Nach Reserve- oder
+Zielstopp kein selbsttätiger Neustart durch schwankende Prozentwerte.
+Automatische Starts erst separat über gültige, befristete Anzeigepläne
+freigeben. Die vorhandene Überschussautomatik weiterhin berücksichtigen.
+
+**Prüffälle** umfassen beide Richtungen, Grenzwerte exakt erreicht und
+überschritten, manuellen Start, gesperrtes Display, Wechsel des BMS-Lesers,
+Funkabriss zum Lader bzw. Regler, veraltete Shuntdaten und Neustart.
+Keine Mehrfachzählung im Journal oder in der Energiebilanz.
+
 ## 21.12.2026 · 608PD auslesen und manuell steuern
 
 **Als Quellcode vorbereitet und lokal geprüft** auf
