@@ -1,5 +1,34 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Umfang zur Freigabe
+
+Vorschlag für das Sammelupdate nach 3.3.3. Stand von main `d91aba0`,
+Vorbereitung bis `e442857`. Bau und Veröffentlichung sind noch offen.
+
+- Vorbereitete 608PD-Steuerung einschließlich Ladejournal und Umbenennung
+  übernehmen. Die erste Fassung unterstützt manuell bestätigtes LiFe 4S
+  mit 0,5–4,0 A und 3,50 oder 3,55 V je Zelle.
+- Beide Ladewege im E-Scooter-Dashboard bedienen. Beim passenden
+  608PD-Rollerprofil dieselben Grenzen und den laufenden Vorgang auch
+  unter Ladegeräte zeigen und bearbeiten. Je Richtung eine gemeinsame
+  Einstellung, eine Überwachung und ein Journaleintrag pro Vorgang.
+  Aktuelle Werte, Alarm und Stopp direkt nebeneinander anzeigen.
+- Bei direktem Step-Up Alarm zum Abstecken, beim 608PD zusätzlich
+  wählbarer automatischer Stopp. Am zugeordneten Reglerausgang bestehende
+  Reserveprüfung auch bei manuell gestarteter Rollerladung berücksichtigen.
+  Hintergrundbetrieb, Schwellwerte, Verbindungsabbrüche, ausbleibende
+  Bestätigung und Abgleich zwischen beiden Ansichten prüfen.
+- BMS-Abweichung bei niedrigem Ladestand untersuchen und die Anzeige beim
+  Laden präzisieren. Den gemeinsamen PV-Abrufschalter unter Solaranlage
+  einbinden. Den sporadischen Testfehler der Wetterpalette nachprüfen.
+
+Zurückgestellt bleiben ein Eingriff in die BMS-Ladefreigabe ohne
+Gerätenachweis, zusätzliche Ladeprofile und größere Strombereiche ohne
+passende Erprobung sowie neue automatische Starts bis zur Prüfung der
+Abschaltwege. Für die Solar-Lernkorrektur fehlen unabhängige Vergleichstage.
+ScootPit bleibt Reserve zum integrierten Fahrdienst, F-Droid ein getrennter
+Vertriebsweg. Der reale Test am 608PD mit G5 und Anzeigehandys steht aus.
+
 ## 21.12.2026 · Restladung in beiden Richtungen schützen
 
 **Wunsch und nächster Entwicklungsschritt, noch offen.** Stand 3.3.3
