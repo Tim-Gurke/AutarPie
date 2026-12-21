@@ -1,5 +1,11 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Nach 3.4.0 vorgemerkt · Freigaben für das Roller-BMS
+
+Offen für das nächste Sammelupdate. Im Dialog „Bluetooth-Zugriff zum Roller-BMS“ bei einem bevorzugten Fahrhandy alle darunterliegenden Kontrollkästchen einschließlich „Alle Geräte im Anlagenverbund“ ausgrauen und gegen Änderungen sperren. Die bisherigen Häkchen bleiben sichtbar und gespeichert. Bei „Bisherige Verteilung“ gelten wieder die bisherigen Bedienregeln. Die Bluetooth-Übergabe bleibt unverändert.
+
+Prüfen beim Öffnen, beim Wechsel in beide Richtungen und nach Speichern und erneutem Öffnen. Auch Abbrechen muss die gespeicherten Freigaben unverändert lassen.
+
 ## 21.12.2026 · 3.4.0 freigegeben für Bau und Veröffentlichung
 
 Tim hat das vollständige Sammelupdate einschließlich 10 A freigegeben und um Vorrang des Fahrhandys ergänzt. Die Zentrale kann ein bevorzugtes Gerät wählen, bei Ausfall übernehmen und wieder abgeben. Die anderen Anzeigen bleiben im Verbund reine Empfänger des Rollerzustands. Umgesetzt auf dem Vorbereitungsbranch bis `f53759e`. Details und Prüfgrenzen in [3.4.0](changes-3.4.0.md). Über die Veröffentlichung entscheidet der tatsächliche Release-Lauf.
