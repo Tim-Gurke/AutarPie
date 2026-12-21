@@ -5,7 +5,30 @@
 **Wunsch und nächster Entwicklungsschritt, noch offen.** Stand 3.3.3
 und vorbereitete 608PD-Steuerung bis `25101c5`. Für jede Richtung getrennt
 einstellen, wie viel Prozent im abgebenden Akku bleiben sollen und bis
-wohin der empfangende Akku geladen wird. Die erste erreichte Grenze gilt.
+wohin der empfangende Akku geladen wird. Für Alarm und automatischen
+Stopp gilt jeweils die zuerst erreichte Grenze.
+
+**Bedienwunsch vom 21.12. · Alarm und Abschaltung**
+Direkt im E-Scooter-Dashboard beim Zusatzspeicher eine kompakte Karte
+„Ladegrenzen“ vorsehen. Oben die Laderichtung wählen, darunter zwei
+Zeilen für Reserve und Ladeziel mit aktuellem Akkustand und den Spalten
+„Alarm bei“ und „Stopp bei“. Prozentwerte direkt antippen und ändern,
+ohne Untermenü. Je Richtung getrennt speichern, aktive Überwachung und
+gespeicherte Werte auch auf Anzeigehandys eindeutig zeigen. Bei sinkender
+Reserve liegt der Voralarm über der Stoppgrenze, bei steigendem Ladeziel
+darunter. Gleichzeitige Auslösung ermöglichen.
+
+Beim direkt angeschlossenen Step-Up zunächst **nur alarmieren**. Zum
+manuellen Abstecken einen hörbaren Alarm und eine Benachrichtigung auch
+bei gesperrtem Display vorsehen, z. B. „Roller bei 85 % – bitte abstecken“.
+Beim 608PD zusätzlich den automatischen Stopp wählbar machen. Nach
+bestätigtem Stopp auf Wunsch ans Abstecken erinnern. Stopp nur bei
+geprüftem Schaltweg anbieten, sonst den Grund direkt anzeigen.
+Quittieren beendet nur den Alarm. Bei Messausfall oder unbestätigtem
+Stopp gesondert warnen. Bestehende Schutzfunktionen bleiben wirksam.
+Im Test auch bereits überschrittene Schwellen, Änderung im Betrieb,
+Alarmquittierung, Schwankungen um die Grenze und fehlende Berechtigung
+für Benachrichtigungen berücksichtigen.
 
 - **Wohnwagen → Roller** nutzt die vorhandene Mindestreserve laut
   SmartShunt und das Rollerziel laut BMS. Die Überschussautomatik am
@@ -29,8 +52,9 @@ wohin der empfangende Akku geladen wird. Die erste erreichte Grenze gilt.
   kein belegter Trennschalter für die Rückspeisung über die Rollerbuchse.
   30 % Rollerreserve und 80 % Wohnwagenziel sind Beispiele, keine Vorgaben.
 
-**Vorgeschlagene Reihenfolge.** Zuerst manuell starten und automatisch
-beenden. Bei bereits erreichter Grenze den Start verhindern. Gegenläufige
+**Vorgeschlagene Reihenfolge.** Zuerst manuell starten und überwachen.
+Bei bereits erreichter Stoppgrenze einen durch die App gesteuerten
+Start verhindern. Bei direktem Anschluss sofort warnen. Gegenläufige
 Ladevorgänge gegenseitig sperren. Auf dem G5 oder im Einzelbetrieb auch bei
 geschlossener Anzeige die Grenzen überwachen. Frische Daten eines stabilen
 BMS-Lesers wie dem S20 übernehmen. G5 bevorzugt für den 608PD vorsehen.
