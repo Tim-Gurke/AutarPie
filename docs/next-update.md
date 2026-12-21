@@ -1,8 +1,16 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Vorgemerkt · G5 vom Anzeigehandy aus neu starten
+
+Gewünscht ist ein vollständiger Neustart des Zentralhandys. Auf dem gekoppelten Anzeigehandy soll „G5 neu starten“ nach ausdrücklicher Bestätigung einen einmaligen Auftrag an die erreichbare Zentrale senden. Den bereits als funktionierend gemeldeten Neustart mit anschließendem App-Start über Automate als möglichen Weg prüfen. Die Anbindung ist offen.
+
+Bei fehlender Verbindung keinen Auftrag für später speichern. Keine automatische Wiederholung. Eine laufende Ladeüberwachung vor Unterbrechung schützen. Den Auftrag, die erneute Erreichbarkeit und die wieder aktive Aufzeichnung getrennt anzeigen. Prüfen, ob das G5 tatsächlich neu gestartet wurde. Eine bloße WLAN-Rückkehr reicht als Beleg nicht aus.
+
 ## 21.12.2026 · Praxisbeobachtung in 3.4.0 · Graue Diagramme trotz Livewerten
 
 Offen. Laut Rückmeldung werden die Diagramme seit dem Update schneller und häufiger grau. Um 21 Uhr zeigen Solarleistung und Solarertrag (jeweils fest und mobil), Geräteverbrauch und Akkubilanz gleichzeitig „Lädt“. Einzelwerte bleiben farbig, Victron meldet „Live“. Die Aufnahme zeigt weder die Dauer noch den Auslöser.
+
+Nachtrag vom selben Abend. Beim Wechsel zwischen Grau und Farbe überwog zunächst Grau. Parallel lief ein Datenabgleich. Nach einem manuell angestoßenen G5-Neustart wurden unerwartet viele Daten synchronisiert. Nach einiger Zeit waren die Kacheln laut erster Rückmeldung wieder überwiegend farbig, einzelne zeitweise grau wie zuvor. Der Zusammenhang mit Update, Neustart, Datenlücken oder Dauer der Synchronisation bleibt offen. Beim Vergleich laufenden und abgeschlossenen Datenabgleich getrennt betrachten.
 
 Abgleich mit 3.3.3 ergibt unveränderte Fristen und Abruflogik der Diagramme. 45 Tests für Abrufe und erneute Versuche sowie beide Browserprüfungen für Energieverläufe und graue Kacheln bestanden. Die gemeldete Häufung am Gerät ist ungeklärt. Beim nächsten Abgleich Öffnen der Übersicht und durchgehend sichtbare Übersicht getrennt prüfen. Wartezeit, Abrufdauer, Verbindungswechsel und Grund für die Graudarstellung je Verlauf erfassen. Aktuelle Ergebnisse beim Nachladen farbig halten und überalterte Werte kenntlich lassen.
 
