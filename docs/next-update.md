@@ -1,5 +1,11 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 21.12.2026 · Praxisbeobachtung in 3.4.0 · Graue Diagramme trotz Livewerten
+
+Offen. Laut Rückmeldung werden die Diagramme seit dem Update schneller und häufiger grau. Um 21 Uhr zeigen Solarleistung und Solarertrag (jeweils fest und mobil), Geräteverbrauch und Akkubilanz gleichzeitig „Lädt“. Einzelwerte bleiben farbig, Victron meldet „Live“. Die Aufnahme zeigt weder die Dauer noch den Auslöser.
+
+Abgleich mit 3.3.3 ergibt unveränderte Fristen und Abruflogik der Diagramme. 45 Tests für Abrufe und erneute Versuche sowie beide Browserprüfungen für Energieverläufe und graue Kacheln bestanden. Die gemeldete Häufung am Gerät ist ungeklärt. Beim nächsten Abgleich Öffnen der Übersicht und durchgehend sichtbare Übersicht getrennt prüfen. Wartezeit, Abrufdauer, Verbindungswechsel und Grund für die Graudarstellung je Verlauf erfassen. Aktuelle Ergebnisse beim Nachladen farbig halten und überalterte Werte kenntlich lassen.
+
 ## 21.12.2026 · Nach 3.4.0 vorgemerkt · Freigaben für das Roller-BMS
 
 Offen für das nächste Sammelupdate. Im Dialog „Bluetooth-Zugriff zum Roller-BMS“ bei einem bevorzugten Fahrhandy alle darunterliegenden Kontrollkästchen einschließlich „Alle Geräte im Anlagenverbund“ ausgrauen und gegen Änderungen sperren. Die bisherigen Häkchen bleiben sichtbar und gespeichert. Bei „Bisherige Verteilung“ gelten wieder die bisherigen Bedienregeln. Die Bluetooth-Übergabe bleibt unverändert.
