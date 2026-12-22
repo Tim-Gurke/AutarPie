@@ -1,0 +1,34 @@
+name: Lokale Prüfwerkzeuge
+on:
+  push:
+    branches: ['vorbereiten/werkzeuge-360-20261222']
+permissions:
+  contents: read
+jobs:
+  helpers:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        mkdir deps
+        cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" deps/
+        curl -fLsS --retry 3 https://github.com/Genymobile/scrcpy/releases/download/v3.3.4/scrcpy-server-v3.3.4 -o deps/scrcpy-server && sha256sum deps/scrcpy-server
+        curl -fLsS --retry 3 https://codeload.github.com/Genymobile/scrcpy/zip/refs/tags/v3.3.4 -o deps/source.zip
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: Werkzeuge
+        path: deps/
+        retention-days: 1
+    - run: |
+        python3 tools/fetch-proof-deps.py testdeps
+        curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar -o testdeps/junit.jar
+        curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar -o testdeps/hamcrest.jar
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: Testwerkzeuge
+        path: testdeps/
+        retention-days: 1
