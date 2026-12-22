@@ -157,7 +157,7 @@ final class ChargeWatch {
     }
     static void tick(Repository r,JSONObject c,Map<String,JSONObject> samples,long now)throws Exception{
         if(!reverse(r))for(JSONObject s:samples.values()){
-            if(s.optBoolean("scooterSource")&&s.optInt("mode")==1&&now>=s.optLong("at")&&now-s.optLong("at")<10000){
+            if(!s.optBoolean("disconnected")&&s.optBoolean("scooterSource")&&s.optInt("mode")==1&&now>=s.optLong("at")&&now-s.optLong("at")<10000){
                 bind(r,s.optString("device"),now);break;
             }
         }
@@ -171,7 +171,7 @@ final class ChargeWatch {
         String mac=r.prefs.getString(PD,""),reason=r.prefs.getString("watchStop","");
         JSONObject s=samples.get(mac);
         long since=r.prefs.getLong("watchSince",0);
-        boolean fresh=s!=null&&s.optLong("at")>=since&&now>=s.optLong("at")&&now-s.optLong("at")<10000;
+        boolean fresh=s!=null&&!s.optBoolean("disconnected")&&s.optLong("at")>=since&&now>=s.optLong("at")&&now-s.optLong("at")<10000;
         boolean active=fresh&&s.optInt("mode")==1;
         if(fresh&&s.optInt("mode")==0&&s.optDouble("current")==0&&
                 (r.prefs.getBoolean("watchSeen",false)||now-since>=10000)){
@@ -181,7 +181,12 @@ final class ChargeWatch {
             return;
         }
         if(active&&!r.prefs.getBoolean("watchSeen",false))r.prefs.edit().putBoolean("watchSeen",true).apply();
-        if(!active&&now-since<10000)return;
+        // A disconnect invalidates control immediately. Keep the original deadline
+        // measured from the last reply, including while a new link is opening.
+        if(!active&&reason.isEmpty()&&now-since<10000)return;
+        if(!active&&reason.isEmpty()&&s!=null&&s.optBoolean("disconnected")&&
+                now>=s.optLong("at")&&now-s.optLong("at")<10000&&reading.valid&&!reading.protectedBattery&&
+                !output(r)&&!direct(r)&&(!limits.optBoolean("reverseStop")||reading.reason(limits,true,false).isEmpty()))return;
         if(reason.isEmpty()){
             if(!active)reason="608PD-Status fehlt";
             else if(!reading.valid||reading.protectedBattery)reason=reading.reason(limits,true,false);
@@ -199,6 +204,7 @@ final class ChargeWatch {
         if(lastAttempt==0||now-lastAttempt>=10000){
             boolean retry=lastAttempt!=0;
             lastAttempt=now;
+            CentralLog.add(r.applicationContext(),"Ladegrenzen",retry?"Stopp erneut anfordern":"Stopp anfordern");
             try{
                 ChargerBle.commandFor(r.applicationContext(),mac,"stop");
                 report(r,reason+(retry?" · Stopp unbestätigt, 608PD prüfen":" · Stopp angefordert"),retry||limits.optBoolean("reverseAlarm"));

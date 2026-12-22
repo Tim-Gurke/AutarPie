@@ -160,7 +160,7 @@ public final class BluetoothGatt {
 'de/wattpit/app/Repository.java': '''package de.wattpit.app;
 import android.content.Context;import java.util.*;
 final class Repository {
- static Repository instance=new Repository();boolean running=true;final Prefs prefs=new Prefs();
+ static Repository instance=new Repository();boolean running=true,archiveBusy;final Prefs prefs=new Prefs();
  static Repository get(Context context){return instance;}
  static final class Prefs {
   final Map<String,String> values=new HashMap<>();
@@ -178,6 +178,7 @@ final class KeyVault {
 'de/wattpit/app/EnergyStore.java': '''package de.wattpit.app;
 import org.json.JSONObject;
 final class EnergyStore {
+ static void chargerDisconnected(String mac){}
  static void checkPd(Repository repo,JSONObject profile,boolean bind,long now){}
  static boolean chargerCharging(String mac,long now){return false;}
  static final String CHARGER="synthetic-charger";static String error="";static JSONObject sample;static int samples;
@@ -186,6 +187,7 @@ final class EnergyStore {
  static void charger(JSONObject value){sample=value;samples++;error="";}
 }
 ''',
+'de/wattpit/app/CentralLog.java': 'package de.wattpit.app; final class CentralLog { static void add(android.content.Context c,String category,String message){} }',
 'de/wattpit/app/ChargerJournal.java': '''package de.wattpit.app;
 import org.json.JSONObject;
 final class ChargerJournal { static void record(Repository repo,String mac,JSONObject value){} }
@@ -358,6 +360,18 @@ public final class ChargerBleProof {
   previous.callback.onMtuChanged(previous,23,133);previous.callback.onServicesDiscovered(previous,133);Handler.drain();
   check(!BluetoothGatt.last.closed,"Callbacks from a closed connection cannot fail its replacement");
   tick(ble);check(EnergyStore.samples==1,"A reconnected charger delivers fresh idle values");
+  for(int status:new int[]{22,40,133}){
+   ble=fresh(26);BluetoothGatt.cells=4;Repository.instance.archiveBusy=status==22;start();tick(ble);
+   BluetoothGatt old=BluetoothGatt.last;
+   old.callback.onConnectionStateChange(old,status,BluetoothProfile.STATE_DISCONNECTED);Handler.drain();
+   long wait=(Long)object(ble,"retryAt")-System.currentTimeMillis();
+   check(old.closed&&wait>0&&wait<=1000,"Fast first retry during charge");
+   tick(ble);check(BluetoothGatt.last==old,"No immediate connection loop");
+   field(ble,"retryAt",0);tick(ble);
+   check(BluetoothGatt.last!=old&&EnergyStore.samples==2,"Fresh measurement immediately after login");
+   old.callback.onConnectionStateChange(old,133,0);Handler.drain();
+   check(!BluetoothGatt.last.closed,"Obsolete callback ignored after recovery");
+  }
   profilesAndPairing();life(26);life(35);
   System.out.println("Charger BLE transport: "+checks+" checks passed");
  }

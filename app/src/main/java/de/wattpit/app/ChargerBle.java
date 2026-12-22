@@ -67,19 +67,29 @@ final class ChargerBle {
         @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] value){main.post(()->{if(g==gatt)receive(c.getUuid(),value);});}
         @SuppressWarnings("deprecation") @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c){if(Build.VERSION.SDK_INT<33){byte[] value=c.getValue();main.post(()->{if(g==gatt)receive(c.getUuid(),value);});}}
     };
-    void start(){main.post(()->{try{if(enabled){tick();return;}preparePeers();enabled=true;tick();}catch(JSONException e){fail("Laderprofile konnten nicht gelesen werden.");}});}
+    void start(){main.post(()->{try{if(enabled){tick();return;}preparePeers();retries=0;retryAt=0;enabled=true;tick();}catch(JSONException e){fail("Laderprofile konnten nicht gelesen werden.");}});}
     void stop(){main.post(()->{enabled=false;for(ChargerBle peer:peers.values())peer.stop();peers.clear();close();});}
-    private void restart(){main.post(()->{close();try{preparePeers();if(repo.running){enabled=true;lastConnect=0;tick();}}catch(JSONException e){fail("Laderprofile konnten nicht gelesen werden.");}});}
+    private void restart(){main.post(()->{close();lastMode=-1;retryAt=0;retries=0;try{preparePeers();if(repo.running){enabled=true;lastConnect=0;tick();}}catch(JSONException e){fail("Laderprofile konnten nicht gelesen werden.");}});}
+    private int retries;
+    private long retryAt;
+    private boolean watched(){
+        return lastMode==1||(!profileMac.isEmpty()&&profileMac.equals(repo.prefs.getString("watchPD","")));
+    }
+    private void log(String message){
+        CentralLog.add(context,"608PD",message+(repo.archiveBusy?" · Archivabruf aktiv":""));
+    }
     private final Runnable poll=()->tick();
     private void tick(){
         main.removeCallbacks(poll);if(!enabled||!repo.running)return;try{
             JSONObject c=profile();if(!c.optBoolean("enabled"))return;
-            long now=System.currentTimeMillis();if(gatt==null&&now-lastConnect>=15000){lastConnect=now;BluetoothManager manager=context.getSystemService(BluetoothManager.class);BluetoothAdapter adapter=manager==null?null:manager.getAdapter();if(adapter==null||!adapter.isEnabled()){EnergyStore.chargerError(profileMac,"Bluetooth ist ausgeschaltet.");}else{phase=Phase.CONNECTING;gatt=adapter.getRemoteDevice(c.getString("mac")).connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE,BluetoothDevice.PHY_LE_1M_MASK,main);}}
+            long now=System.currentTimeMillis();if(gatt==null&&now>=retryAt){lastConnect=now;retryAt=now+15000;
+                if(retries>0&&retries<=3)log("Verbindungsversuch "+retries);
+                BluetoothManager manager=context.getSystemService(BluetoothManager.class);BluetoothAdapter adapter=manager==null?null:manager.getAdapter();if(adapter==null||!adapter.isEnabled()){EnergyStore.chargerError(profileMac,"Bluetooth ist ausgeschaltet.");}else{phase=Phase.CONNECTING;gatt=adapter.getRemoteDevice(c.getString("mac")).connectGatt(context,false,callback,BluetoothDevice.TRANSPORT_LE,BluetoothDevice.PHY_LE_1M_MASK,main);}}
             else if(gatt!=null&&!ready&&now-lastConnect>(phase==Phase.AUTH&&c.optBoolean("pairingPending")?45000:20000)){fail(phase==Phase.MTU?"Die Bluetooth-Paketgröße für den 608PD wurde nicht rechtzeitig bestätigt.":phase==Phase.SERVICES?"Die 608PD-Dienste wurden nicht rechtzeitig gelesen.":phase==Phase.CONNECTING?"Der Bluetooth-Verbindungsaufbau zum 608PD wurde nicht rechtzeitig bestätigt.":c.optBoolean("pairingPending")?"Neue Verbindung wurde am 608PD nicht rechtzeitig bestätigt. Erneut verbinden und am Lader bestätigen.":"608PD-Anmeldung wurde nicht rechtzeitig bestätigt.");}
-            else if(ready){if(lastReceive>0&&now-lastReceive>10000){fail("608PD antwortet nicht mehr.");}else enqueue(()->write(data,EnergyProtocol.chargerPoll()));}
+            else if(ready){if(lastReceive>0&&now-lastReceive>(watched()?4000:10000)){fail("608PD antwortet nicht mehr.");}else if(!busy&&operations.isEmpty())enqueue(()->write(data,EnergyProtocol.chargerPoll()));}
             control.expire(now);
         }catch(Exception e){fail("608PD-Verbindung nicht möglich. Einrichtung und Berechtigungen prüfen.");}
-        main.postDelayed(poll,1000);
+        main.removeCallbacks(poll);main.postDelayed(poll,1000);
     }
     private void enqueue(Runnable action){if(operations.size()>8)return;operations.add(action);advance();}
     private void advance(){if(busy||gatt==null)return;Runnable action=operations.poll();if(action!=null)try{action.run();}catch(SecurityException|IllegalStateException e){fail("Bluetooth-Auftrag nicht möglich. Berechtigungen am erfassenden Handy prüfen.");}}
@@ -91,6 +101,7 @@ final class ChargerBle {
         if(AUTH.equals(characteristic)){if(value.length==2&&(value[0]&255)==0x19){if(value[1]!=0){if(value[1]==1&&profile().optBoolean("pairingPending")){EnergyStore.chargerError(profileMac,"Neue Verbindung jetzt mit einer Taste am 608PD bestätigen.");return;}fail("608PD hat die private Verbindung abgelehnt.");return;}enqueue(()->write(auth,new byte[]{(byte)0xe0}));}
             else if(value.length>=2&&(value[0]&255)==0xe1){if(ready)return;
                 ready=true;phase=Phase.READY;lastReceive=System.currentTimeMillis();
+                if(retries>0){log("Angemeldet · Messung ausstehend");enqueue(()->write(data,EnergyProtocol.chargerPoll()));}
                 enqueue(()->write(data,EnergyProtocol.readPresets()));
                 enqueue(()->write(data,EnergyProtocol.readPreferences()));}return;}
         if(!ready||!DATA.equals(characteristic))return;
@@ -101,6 +112,8 @@ final class ChargerBle {
             if(followup!=null)enqueue(()->write(data,followup));
             return;
         }
+        if(lastSampleAt==0||sample.mode!=lastMode)log("Messung · Modus "+sample.mode+" · "+sample.current+" A");
+        retries=0;
         lastReceive=now;lastSampleAt=now;lastMode=sample.mode;
         control.observe(sample,now);
         JSONArray cells=new JSONArray();for(double v:sample.cellVoltages)cells.put(v);
@@ -148,7 +161,7 @@ final class ChargerBle {
                         if(request.charging())event.put("mv",request.mv).put("ma",request.ma);
                         if(request.op.equals("stop")&&mac.equals(repo.prefs.getString("watchPD","")))
                             event.put("reason",repo.prefs.getString("watchStop",""));
-                        record(event);
+                        log("Schreibauftrag übergeben · "+request.op);record(event);
                     }
                 }catch(IllegalArgumentException|JSONException e){
                     EnergyStore.chargerError(mac,e.getMessage());advance();
@@ -159,6 +172,12 @@ final class ChargerBle {
             else enqueue(send);
         });
     }
-    private void fail(String text){EnergyStore.chargerError(profileMac,text);try{ChargerProfiles.pairingFailed(repo,profileMac);}catch(Exception ignored){}close();}
-    private void close(){if(gatt!=null)try{record(new JSONObject().put("at",System.currentTimeMillis()).put("type","gap"));}catch(JSONException ignored){}main.removeCallbacks(poll);lastSampleAt=0;ready=false;control=new ChargerControl();busy=false;phase=null;operations.clear();BluetoothGatt old=gatt;gatt=null;data=null;auth=null;if(old!=null){try{old.disconnect();old.close();}catch(Exception ignored){}}if(enabled&&repo.running)main.postDelayed(poll,15000);}
+    private void fail(String text){if(retries<3)log(text+" · letzte Antwort "+lastSampleAt);EnergyStore.chargerError(profileMac,text);try{ChargerProfiles.pairingFailed(repo,profileMac);}catch(Exception ignored){}close();}
+    private void close(){if(gatt!=null)try{record(new JSONObject().put("at",System.currentTimeMillis()).put("type","gap"));}catch(JSONException ignored){}main.removeCallbacks(poll);lastSampleAt=0;ready=false;control=new ChargerControl();busy=false;phase=null;operations.clear();BluetoothGatt old=gatt;gatt=null;data=null;auth=null;if(old!=null){try{old.disconnect();old.close();}catch(Exception ignored){}}if(!profileMac.isEmpty())EnergyStore.chargerDisconnected(profileMac);
+        if(enabled&&repo.running){
+            long delay=watched()&&retries<2?(retries==0?1000:2000):15000;
+            retries=Math.min(4,retries+1);
+            retryAt=System.currentTimeMillis()+delay;
+            main.postDelayed(poll,delay);
+        }}
 }

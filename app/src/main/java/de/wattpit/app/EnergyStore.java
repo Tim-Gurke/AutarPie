@@ -55,6 +55,10 @@ final class EnergyStore {
         catch(Exception failure){error(false,"Lastmesswerte empfangen; Archivspeicherung fehlgeschlagen.");}
     }
     static synchronized void charger(JSONObject value){charger=value;String mac=value.optString("device");if(!mac.isEmpty()){chargers.put(mac,value);chargerErrors.remove(mac);}chargerError="";}
+    static synchronized void chargerDisconnected(String mac){
+        JSONObject sample=chargers.get(mac);
+        if(sample!=null)try{sample.put("disconnected",true);}catch(JSONException ignored){}
+    }
     static synchronized boolean chargerCharging(String mac,long now){
         JSONObject sample=chargers.get(mac);
         if(sample==null)return false;
