@@ -8,6 +8,10 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### [3.6.0 · Zentrale fernsteuern](docs/changes-3.6.0.md)
+
+Lokale Bildschirmbedienung mit gesonderter QR-Freigabe je Anzeige, Zentralenstatus mit Version und Messalter, Direktzugriff auf den bestätigten Neustart und konkrete Sperrgründe.
+
 ### [3.5.0 · Energieflüsse und Standladungen](docs/changes-3.5.0.md)
 
 Getrennte Zufuhr und Rollerbilanz, drei optionale Kacheln, verschiebbare Rollerbereiche, Standladungen am Fahrhandy, Diagrammdiagnose und optionaler Neustart der Zentrale.

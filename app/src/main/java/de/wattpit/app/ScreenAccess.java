@@ -90,7 +90,13 @@ final class ScreenAccess {
                 .setView(image).setPositiveButton("Schließen",null).create();
             qr.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             qr.show();
-            image.postDelayed(()->{if(qr.isShowing())qr.dismiss();},120000);
+            image.postDelayed(new Runnable(){
+                public void run(){
+                    if(!qr.isShowing())return;
+                    if(ScreenHost.active()||key(a,group,peer).isEmpty())qr.dismiss();
+                    else image.postDelayed(this,500);
+                }
+            },500);
         }catch(Exception e){info(a,"Freigabe fehlgeschlagen.");}
     }
 }

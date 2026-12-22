@@ -18,6 +18,33 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.locator('#apAppearance').click();await page.locator('#apTheme').selectOption('dark');await page.locator('#apAppearanceSave').click();await page.evaluate(()=>AutarPieApp.showPage('overview'));await page.evaluate(()=>document.getElementById('toast').hidden=true);await page.screenshot({path:path.join(out,'autarpie-3.0.4-dark.png'),fullPage:false,animations:'disabled'});
   await page.evaluate(()=>AutarPieUI.openSettings('design'));await page.locator('#apAppearance').click();await page.locator('#apTheme').selectOption('light');await page.locator('#apAppearanceSave').click();await page.evaluate(()=>{AutarPieApp.showPage('overview');AutarPieApp.poll();});assert.equal(await page.locator('html').getAttribute('data-theme'),'light');await page.evaluate(()=>document.getElementById('toast').hidden=true);await page.screenshot({path:path.join(out,'autarpie-3.0.4-light.png'),fullPage:false,animations:'disabled'});
   await page.evaluate(()=>{AutarPieApp.showPage('settings');document.getElementById('apSettingsBack').click();document.getElementById('toast').hidden=true;});await page.screenshot({path:path.join(out,'autarpie-3.0.4-settings.png'),fullPage:false,animations:'disabled'});
+  await page.evaluate(()=>{
+    const phone=AutarPieApp.native;
+    phone.openCentralScreen=()=>window.opened=true;
+    phone.confirmCentralRestart=()=>window.asked=true;
+    phone.isLanViewer=()=>true;
+    document.querySelectorAll('[data-app-version]').forEach(n=>n.textContent='3.6.0');
+    Object.defineProperty(AutarPieApp,'snapshot',{value:{...AutarPieApp.snapshot,lan:{role:'viewer',connected:true},running:true,
+      devices:[{name:'SmartSolar',seen:Date.now()-4000},{name:'SmartShunt',seen:Date.now()-2000}],
+      restart:{version:'3.6.0',screen:true,enabled:true,token:'fixture',blocked:true,reason:'Step-Up-Alarmüberwachung aktiv · Wohnwagen → Roller'}}});
+    AutarPieUI.restartStatus();
+  });
+  assert.equal(await page.locator('#apQuickRestart').isDisabled(),true);
+  assert.match(await page.locator('#apQuickReason').textContent(),/Step-Up/);
+  await page.locator('#apMirror').click();assert.ok(await page.evaluate(()=>window.opened));
+  await page.screenshot({path:path.join(out,'autarpie-3.6.0-light.png'),animations:'disabled'});
+  await page.evaluate(()=>{
+    AutarPieUI.appearance.theme='dark';AutarPieUI.applyAppearance();
+    AutarPieApp.snapshot.restart.blocked=false;AutarPieUI.restartStatus();
+  });
+  await page.locator('#apQuickRestart').click();assert.ok(await page.evaluate(()=>window.asked));
+  await page.screenshot({path:path.join(out,'autarpie-3.6.0-settings.png'),animations:'disabled'});
+  await page.evaluate(()=>{AutarPieApp.snapshot.lan.connected=false;AutarPieUI.restartStatus();});
+  assert.equal(await page.locator('#apQuickRestart').isDisabled(),true);
+  assert.equal(await page.locator('#apMirror').isDisabled(),true);
+  await page.evaluate(()=>AutarPieUI.openSettings('central'));
+  assert.equal(await page.locator('#apStation').isVisible(),false);
+  await page.screenshot({path:path.join(out,'autarpie-3.6.0-central.png'),animations:'disabled'});
   assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);console.log('PASS AutarPie: existing layouts, all sections, independent dashboard copy, removal cancellation, per-tile gradient, pinned section, staged display scale, central themes, screenshots.');
  }catch(e){await page.screenshot({path:path.join(out,'autarpie-ui-failure.png'),fullPage:true}).catch(()=>{});console.error('Page errors:',errors);throw e;}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

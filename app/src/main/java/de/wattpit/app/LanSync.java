@@ -51,7 +51,7 @@ final class LanSync {
     private ServerSocket server;
     private ExecutorService acceptor;
     private ThreadPoolExecutor connections;
-    private ThreadPoolExecutor analysisConnections;
+    private ThreadPoolExecutor analysisConnections,screenConnections;
     private NsdManager.RegistrationListener registration;
     private Set<String> registrationAddresses=Collections.emptySet();
     private NsdManager.DiscoveryListener discovery;
@@ -532,6 +532,7 @@ final class LanSync {
     synchronized void startHost()throws Exception{
         if(!host()||hosting)return;
         connections=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(6));
+        screenConnections=new ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,new SynchronousQueue<>());
         analysisConnections=new ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,new ArrayBlockingQueue<>(6));
         server=new ServerSocket();server.setReuseAddress(true);try{server.bind(new InetSocketAddress(28760));}catch(IOException used){server.bind(new InetSocketAddress(0));}
         server.setSoTimeout(2000);hosting=true;planning=new SolarPlanning(context,repository,result->{});planning.displayActive(false);planning.captureNative();
@@ -603,7 +604,12 @@ final class LanSync {
             if(!host()||!active.getString("id").equals(request.optString("group"))||!nonce.matches("[A-Za-z0-9_-]{24}")||Math.abs(System.currentTimeMillis()-request.optLong("at"))>120000)return;
             synchronized(requests){if(requests.containsKey(nonce))return;requests.put(nonce,true);if(requests.size()>512)requests.remove(requests.keySet().iterator().next());}
             if("screen1".equals(request.optString("method"))){
-                if(active==config)ScreenHost.serve(context,this,socket,request);
+                screenConnections.execute(new SocketWork(socket,()->{
+                    try(Socket open=socket){
+                        if(active==config&&hosting)ScreenHost.serve(context,this,open,request);
+                    }catch(Exception ignored){/* No details on failed authentication. */}
+                }));
+                transferred=true;
                 return;
             }
             if(BULK_ANALYSIS.contains(request.optString("method"))){
@@ -720,7 +726,7 @@ final class LanSync {
         ScreenHost.stop();
         if(host())RollerHandover.get(context).reset();
         hosting=false;if(server!=null)try{server.close();}catch(IOException ignored){}
-        if(acceptor!=null)acceptor.shutdownNow();stopConnections(connections);stopConnections(analysisConnections);if(planning!=null){planning.shutdown();planning=null;}
+        if(acceptor!=null)acceptor.shutdownNow();stopConnections(connections);stopConnections(analysisConnections);stopConnections(screenConnections);if(planning!=null){planning.shutdown();planning=null;}
         unregister();peers.clear();synchronized(requests){requests.clear();}
     }
     private void unregister(){

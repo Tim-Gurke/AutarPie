@@ -1,5 +1,15 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · 3.6.0 · Zentrale und lokale Fernsteuerung
+
+[Umsetzung und Bedienweg](changes-3.6.0.md). Die nachfolgenden Entwicklungswünsche vom 22.12. sind im Quellstand 3.6.0 enthalten. Veröffentlichung und Prüflauf sind anhand des Releases zu prüfen. Die historischen Einträge bleiben zur Nachvollziehbarkeit erhalten.
+
+Noch am Gerät zu prüfen
+
+- Erst die Zentrale, dann die Anzeigen aktualisieren. Fernsteuerung am G5 für das S20 getrennt freigeben. Hotspot, Bild bei ausgeschaltetem Display, Tippen, Wischen, Texteingabe und Sperrbildschirm prüfen. S10 ohne Freigabe, Entzug, Sitzungsende und Wiederanmeldung testen.
+- Nach Neustart oder Eigenupdate Versionsanzeige, Erreichbarkeit, laufende bzw. bewusst pausierte Aufzeichnung und neue Zeitstempel je Gerät kontrollieren. Android kann bei Installation eine lokale Bestätigung verlangen.
+- Die Praxisprüfungen für 3.4 und 3.5 zu 608PD, BMS und Solartrennung bleiben offen. Unbelegte Fremdladezeiten und mehrtägige Lücken bleiben bis zu belastbaren Messgrundlagen zurückgestellt.
+
 ## 22.12.2026 · Rückmeldung zu 3.5.0 und offene Wünsche
 
 Praxistest bestätigt · Der vom S20 ausgelöste Neustart des G5 verlief laut Tim sauber. Ob die Aufzeichnung und der Liveempfang danach selbstständig wieder anliefen, ist noch offen.

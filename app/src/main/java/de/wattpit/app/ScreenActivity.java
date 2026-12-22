@@ -23,7 +23,7 @@ public final class ScreenActivity extends Activity {
     private TextureView picture;
     private LinearLayout keys;
     private volatile Connection current;
-    private int width,height;
+    private volatile int width,height;
     private Button button(LinearLayout row,String label,Runnable action){
         Button b=new Button(this);
         b.setAllCaps(false);b.setText(label);b.setTextSize(13);b.setMinWidth(0);b.setMinimumWidth(0);
@@ -37,6 +37,9 @@ public final class ScreenActivity extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);lan=LanSync.get(this);
         if(!lan.viewer()){finish();return;}
+        getWindow().getDecorView().setOnApplyWindowInsetsListener((view,insets)->{
+            view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff091627);
         status=new TextView(this);status.setPadding(28,20,28,16);status.setTextSize(16);status.setTextColor(Color.WHITE);
@@ -154,8 +157,8 @@ public final class ScreenActivity extends Activity {
                     }
                 }catch(Exception ignored){}finally{stop();}
             },"Screen-events").start();
-            HandlerThread output=new HandlerThread("Screen-decoder");output.start();
             MediaCodec codec=MediaCodec.createDecoderByType("video/avc");
+            HandlerThread output=new HandlerThread("Screen-decoder");output.start();
             BlockingQueue<Integer> slots=new LinkedBlockingQueue<>();
             try{
                 codec.setCallback(new MediaCodec.Callback(){

@@ -34,11 +34,11 @@ final class CentralRestart {
         catch(Exception e){return -1;}
     }
     static synchronized JSONObject view(Context c)throws JSONException{
-        JSONObject out=new JSONObject();
+        JSONObject out=new JSONObject().put("version",BuildConfig.VERSION_NAME).put("screen",true);
         if(!enabled(c))return out;
         long now=SystemClock.elapsedRealtime();
         if(token.isEmpty()||now-issued>=30000){token=UUID.randomUUID().toString();issued=now;}
-        try{guard(c,Repository.get(c));}catch(Exception e){out.put("blocked",true);}
+        try{guard(c,Repository.get(c));}catch(Exception e){out.put("blocked",true).put("reason",e instanceof IllegalArgumentException?e.getMessage():"Schutzstatus nicht verfügbar");}
         int old=prefs(c).getInt("before",-1),current=boot(c);
         boolean restarted=old>=0&&current>old;
         return out.put("enabled",true).put("token",pending?"":token).put("pending",pending)
@@ -46,22 +46,40 @@ final class CentralRestart {
             .put("status",prefs(c).getString("status",""));
     }
     static boolean blocked(boolean monitoring,boolean busy,boolean planned,boolean session,JSONArray profiles,long now)throws JSONException{
-        if(monitoring||busy||planned||session)return true;
+        return !reason(monitoring,busy,planned,session,profiles,now).isEmpty();
+    }
+    static String reason(boolean monitoring,boolean busy,boolean planned,boolean session,JSONArray profiles,long now)throws JSONException{
+        if(monitoring)return "Ladeüberwachung aktiv";
+        if(busy)return "Archivabruf läuft";
+        if(planned)return "Ladeplan noch gültig";
+        if(session)return "Roller-Ladung als Sondernutzung aktiv";
         for(int i=0;i<profiles.length();i++){
             JSONObject p=profiles.getJSONObject(i);
             if(!p.optBoolean("enabled"))continue;
             JSONObject s=p.optJSONObject("sample");
-            if(s==null||s.optInt("mode",-1)!=0||s.optDouble("current")!=0||s.optLong("at")>now||now-s.optLong("at")>10000)return true;
+            String name=p.optString("name","608PD");
+            if(s==null||s.optLong("at")<=0)return name+" · keine Rückmeldung";
+            long age=now-s.optLong("at");
+            if(age<0)return name+" · Zeitstempel in der Zukunft";
+            String ageText=age/1000+" s alt";
+            if(age>10000)return name+" · Rückmeldung "+ageText+" (max. 10 s)";
+            if(s.optInt("mode",-1)!=0||s.optDouble("current")!=0)return name+" · kein bestätigter Ruhezustand · "+ageText;
         }
-        return false;
+        return "";
     }
     private static void guard(Context c,Repository r)throws Exception{
         JSONObject energy=EnergyStore.snapshot(r),plan=energy.getJSONObject("plan");
         JSONObject session=RollerStore.get(c).snapshot().optJSONObject("session");
         long now=System.currentTimeMillis();
-        if(!enabled(c)||blocked(ChargeWatch.direct(r)||ChargeWatch.output(r)||ChargeWatch.reverse(r)||EnergyStore.holdsRegulator()||!r.prefs.getString("watchStop","").isEmpty(),
-            r.archiveBusy,plan.optBoolean("allow")&&plan.optLong("expires")>now,session!=null&&session.optBoolean("active"),energy.getJSONArray("chargerProfiles"),now))
-            throw new IllegalArgumentException("Neustart gesperrt. Freigabe, Archivabruf, Ladung und Laderstatus prüfen.");
+        if(!enabled(c))throw new IllegalArgumentException("Neustart am Zentralhandy gesperrt");
+        String why=ChargeWatch.direct(r)?"Step-Up-Alarmüberwachung aktiv · Wohnwagen → Roller":
+            ChargeWatch.output(r)?"Überwachung am Lastausgang aktiv":
+            ChargeWatch.reverse(r)?"608PD-Überwachung aktiv · Roller → Wohnwagen":
+            EnergyStore.holdsRegulator()?"Reglersteuerung aktiv":
+            !r.prefs.getString("watchStop","").isEmpty()?"Ladestopp noch nicht bestätigt":
+            reason(false,r.archiveBusy,plan.optBoolean("allow")&&plan.optLong("expires")>now,
+                session!=null&&session.optBoolean("active"),energy.getJSONArray("chargerProfiles"),now);
+        if(!why.isEmpty())throw new IllegalArgumentException(why);
     }
     static synchronized void request(Context c,Repository r,JSONArray args)throws Exception{
         if(!enabled(c)||pending||args.length()!=1||token.isEmpty()||!token.equals(args.optString(0))||SystemClock.elapsedRealtime()-issued>=30000)

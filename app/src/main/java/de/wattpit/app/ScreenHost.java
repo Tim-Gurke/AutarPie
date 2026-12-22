@@ -1,6 +1,7 @@
 package de.wattpit.app;
 
 import android.app.*;
+import android.annotation.SuppressLint;
 import android.content.*;
 import android.net.LocalServerSocket;
 import android.net.LocalSocket;
@@ -30,11 +31,12 @@ final class ScreenHost {
     private void close(){
         closed=true;
         try{socket.close();}catch(Exception ignored){}
-        try{if(listener!=null)listener.close();}catch(Exception ignored){}
+        try{if(listener!=null){try{android.system.Os.shutdown(listener.getFileDescriptor(),android.system.OsConstants.SHUT_RDWR);}catch(Exception ignored){}listener.close();}}catch(Exception ignored){}
         try{if(video!=null)video.close();}catch(Exception ignored){}
         try{if(controls!=null)controls.close();}catch(Exception ignored){}
         if(process!=null)process.destroy();
     }
+    @SuppressLint("MissingPermission") // Notification permission is checked via areNotificationsEnabled() before starting.
     static void serve(Context c,LanSync lan,Socket s,JSONObject req)throws Exception{
         String peer=req.getString("peer"),group=req.getString("group");
         if(!peer.matches("[A-Za-z0-9_-]{16}"))return;
@@ -56,7 +58,7 @@ final class ScreenHost {
             KeyguardManager km=c.getSystemService(KeyguardManager.class);
             if(km==null||km.isDeviceLocked()){auth.put("Zentrale vor Ort entsperren.");return;}
             nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Fernsteuerung",NotificationManager.IMPORTANCE_DEFAULT));
-            if(!nm.areNotificationsEnabled()||nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){
+            if((android.os.Build.VERSION.SDK_INT>=33&&c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)||!nm.areNotificationsEnabled()||nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){
                 auth.put("Benachrichtigungen für Fernsteuerung am Zentralhandy einschalten.");return;
             }
             PendingIntent stop=PendingIntent.getService(c,NOTICE,new Intent(c,LanService.class).setAction("endScreen"),PendingIntent.FLAG_IMMUTABLE);
@@ -67,7 +69,7 @@ final class ScreenHost {
             watchdog.scheduleAtFixedRate(()->{
                 long now=SystemClock.elapsedRealtime();
                 if(now-start>=900000||now-session.lastInput>15000||km.isDeviceLocked()||!lan.host()||
-                    !group.equals(lan.screenGroup())||!secret.equals(ScreenAccess.key(c,group,peer))||!nm.areNotificationsEnabled())session.close();
+                    !group.equals(lan.screenGroup())||!secret.equals(ScreenAccess.key(c,group,peer))||!nm.areNotificationsEnabled()||nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)session.close();
             },1,1,TimeUnit.SECONDS);
             String key=LanWire.random(32);
             auth.put("ok."+key);
@@ -108,7 +110,7 @@ final class ScreenHost {
                 .redirectErrorStream(true).start();
             new Thread(()->{
                 try(InputStream log=process.getInputStream()){byte[] sink=new byte[1024];while(log.read(sink)!=-1){ /* discard */ }}
-                catch(Exception ignored){}finally{try{listener.close();}catch(Exception ignored){}}
+                catch(Exception ignored){}finally{close();}
             },"Screen-server").start();
             video=accept();controls=accept();listener.close();
             DataInputStream frames=new DataInputStream(new BufferedInputStream(video.getInputStream()));
@@ -127,10 +129,16 @@ final class ScreenHost {
                     }
                 }catch(Exception ignored){}finally{close();}
             },"Screen-input").start();
+            boolean configured=false;
             while(!closed){
                 long flags=frames.readLong();int n=frames.readInt();
                 if(n<1||n>1048576)throw new IOException();
                 byte[] packet=new byte[n];frames.readFully(packet);
+                if(flags<0&&configured){
+                    stream.put("!Bildschirmformat geändert. Bitte neu verbinden.");
+                    return;
+                }
+                if(flags<0)configured=true;
                 stream.put((flags<0?"C":"V")+Base64.getEncoder().encodeToString(packet));
             }
         }finally{if(!jar.delete())jar.deleteOnExit();}

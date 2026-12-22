@@ -22,6 +22,19 @@ public final class ChargerJournalProof {
         check(CentralRestart.blocked(false,false,false,false,testChargers,100000),"Unknown enabled charger blocks restart");
         testChargers.getJSONObject(0).put("sample",new JSONObject().put("mode",0).put("current",0).put("at",99000));
         check(!CentralRestart.blocked(false,false,false,false,testChargers,100000)&&CentralRestart.blocked(true,false,false,false,testChargers,100000)&&CentralRestart.blocked(false,false,false,false,testChargers,120000),"Restart requires idle and fresh state with no active monitor");
+        check(CentralRestart.reason(false,true,false,false,testChargers,100000).contains("Archivabruf")
+            &&CentralRestart.reason(false,false,true,false,testChargers,100000).contains("Ladeplan")
+            &&CentralRestart.reason(false,false,false,true,testChargers,100000).contains("Sondernutzung")
+            &&CentralRestart.reason(false,false,false,false,testChargers,120000).contains("21 s")
+            &&!CentralRestart.blocked(false,false,false,false,new JSONArray(),100000),"Distinct restart reasons and no phantom charger");
+        java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+        java.io.DataOutputStream stream=new java.io.DataOutputStream(bytes);
+        ScreenWire.input(new JSONArray().put("touch").put(0).put(110).put(120).toString(),stream,540,960);
+        check(bytes.size()==32&&bytes.toByteArray()[0]==2,"Touch encoded in the scrcpy 3.3.4 format");
+        for(String invalid:new String[]{"['key',26]","['touch',1,540,0]","['command','unknown']"}){
+            try{ScreenWire.input(invalid.replace((char)39,(char)34),stream,540,960);throw new AssertionError();}
+            catch(java.io.IOException expected){check(bytes.size()==32,"Invalid input rejected before sending");}
+        }
         JSONObject gap=new JSONObject().put("start",100).put("end",200).put("gap",true);
         JSONObject measured=new JSONObject().put("start",110).put("end",150).put("gap",false);
         JSONArray merged=ChargeDiary.merge(new JSONArray().put(gap),new JSONArray().put(measured).put(measured),12);
