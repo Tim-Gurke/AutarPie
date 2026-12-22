@@ -1,5 +1,11 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Offen nach 3.7.0 · Fahr-Cockpit auf dem S20 FE wird wiederholt beendet
+
+Android meldet beim Einrichten des Fahrhandys wiederholtes Beenden von AutarPie. Nach dem Verlassen des Fahr-Cockpits ist das Energie-Dashboard sichtbar. „Fahrbetrieb · auch unterwegs“ war bereits ausgewählt. Die Meldung, dass vor einem Wechsel die Bereitschaft zu beenden ist, ist bei laufender Bereitschaft vorgesehen. Der genaue Auslöser des Absturzes ist offen.
+
+Prüfen, wann der Fehler auftritt (Beenden der Bereitschaft, Modusdialog, Rückkehr oder selbständig). Android-Absturzprotokoll der App auswerten, sofern verfügbar. Mit zugewiesenem Fahrhandy beim Stoppen und erneuten Öffnen prüfen, ob Cockpit, BMS-Dienst und Übergabe stabil bleiben. Keine privaten Protokolle ins Repository übernehmen.
+
 ## 22.12.2026 · Sammelupdate 3.7.0
 
 [Änderungen und Prüfschritte](changes-3.7.0.md). Zwischenstände e834e00, 8265789 und ca32917. Der Release belegt die Veröffentlichung. Die folgenden Einzelmeldungen bleiben als Verlauf erhalten.
