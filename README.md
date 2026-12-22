@@ -1,10 +1,10 @@
-# AutarPie 3.4.0
+# AutarPie 3.5.0
 
 ![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Ladegeräte, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.4.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.4.0/AutarPie-v3.4.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.4.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.5.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.5.0/AutarPie-v3.5.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.5.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -38,15 +38,21 @@ bleiben vorhandene Werte und Kurven mit letztem Datenstand sichtbar.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
-**Neu in 3.4.0** · Das bevorzugte Fahrhandy liest das Roller-BMS. Die Zentrale springt bei Ausfall ein und verbindet den 608PD. Die Ladegrenzen sind im E-Scooter-Bereich und beim passenden Ladegerät direkt erreichbar. Für den direkt angeschlossenen Step-Up gibt es eine Erinnerung zum Abstecken. Beim 608PD kann die Zentrale den Stopp anfordern. Bei einem Verbindungsabbruch den Gerätezustand selbst prüfen.
+**Neu in 3.5.0** · Externe Zufuhr und Solarertrag werden getrennt ausgewertet. Unter Energie lassen sich „Externe Ladeleistung“, „Extern geladen“ und „Ladebilanz Roller“ als Kacheln ergänzen. Standladungen sind auch auf dem Fahrhandy sichtbar. Ein geschätzter Akkuzuwachs während einer Funklücke bleibt als solcher markiert. Im Roller-Dashboard lassen sich die Bereiche im Hoch- und Querformat umsortieren.
 
-[Android-Prüflauf 3.4.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/50875107374) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/8dd2322f9d07ac55fad6f344518e2a4d81f9e1b1) · [Einrichtung, Alarme und Grenzen](docs/changes-3.4.0.md) · [608PD bedienen](docs/608pd-steuerung.md)
+**Optionaler Neustart der Zentrale** · Am Zentralhandy unter „Anlagenverbund“ lokal freigeben. Diese Funktion setzt eine vorhandene Superuser-Verwaltung voraus. Auf dem gekoppelten Anzeigehandy „Aufzeichnung, Archiv & Autostart“ öffnen und den Neustart bestätigen. Hier stehen auch die Diagnosezeiten für Diagrammabrufe.
+
+[Android-Prüflauf 3.5.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/50932529969) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/6aec88379c923e48a9c3043eb22e0ebc3cde8d0d) · [Anleitung zum Sammelupdate](docs/changes-3.5.0.md) · [608PD und Ladegrenzen](docs/changes-3.4.0.md)
 
 ## Ansichten
 
-AutarPie 3.4.0 mit Beispieldaten. Links sind die Ladegrenzen und die Erinnerung zum Abstecken zu sehen, rechts die Bedienung des 608PD im Ruhemodus.
+AutarPie 3.5.0 mit Beispieldaten. Die durchgezogene Linie zeigt gemessene Zeiten, der gestrichelte Teil eine Funklücke mit geschätztem Zuwachs.
 
-<img src="docs/images/autarpie-3.4.0-limits.webp" alt="Grenzwerte für Alarm und Abschaltung beim Laden aus dem Roller" width="310"> <img src="docs/images/autarpie-3.4.0-pd.webp" alt="608PD mit Messwerten, Ladeprofilen und Ton" width="310">
+<img src="docs/images/autarpie-3.5.0-dark.svg" alt="Standladungen mit Messzeiten und Funklücke" width="310"> <img src="docs/images/autarpie-3.5.0-central.svg" alt="608PD im Ruhemodus mit Ladeprofilen" width="310">
+
+Im Kacheleditor lassen sich die Bereiche direkt verschieben.
+
+<img src="docs/images/autarpie-3.5.0-settings.svg" alt="Eigene Kacheln, Zusatzspeicher und Ladegrenzen im Editor" width="346">
 
 ### Weitere Ansichten
 
