@@ -1,5 +1,10 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Offen nach 3.5.0 · Fernneustart
+
+- Unter „Zentrale & Verbindungen“ wirkt „Aufzeichnung, Archiv & Autostart“ wie eine Überschrift. Als Schaltfläche erkennbar gestalten, etwa mit kontrastierendem Blau und Pfeil. In beiden Designs prüfen. Den vollständigen Pfad zum Neustart in der Anleitung nennen.
+- Bei erreichbarer Zentrale und erteilter Freigabe war „Zentrale neu starten“ gesperrt. Die Sammelmeldung verrät die Ursache nicht. Den konkreten Sperrgrund mit betroffenem Gerät und Datenalter anzeigen. Bei einem aktivierten 608PD ohne frische Ruhemeldung greift die Sperre auch bei ausgeschaltetem Lader. Am gemeldeten Gerät ist die Ursache noch offen. Aktive Überwachung, Ladeplan, laufenden Abruf und fehlende Laderdaten getrennt prüfen. Schutzbedingungen beibehalten.
+
 ## 22.12.2026 · Sammelupdate 3.5.0
 
 Die nachstehenden Punkte vom 21.12. sind im gemeinsamen [Änderungsstand](changes-3.5.0.md) bearbeitet. Maßgeblich für die Freigabe ist der GitHub-Release. Der 50-Wh-Fall ist als Regressionstest enthalten. Die Schätzung wird durch einen unbekannten Überschuss nicht angehoben. Die Gesamtbilanz bleibt unverändert. Rückschau und Messjournal weisen Teilwerte getrennt aus. Dashboard-Reihenfolge und Sperre der BMS-Auswahl sind umgesetzt.
