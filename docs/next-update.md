@@ -1,5 +1,15 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Offen nach 3.6.0 · Roller am S10 zum Laden freigeben
+
+Tim sperrt das Roller-BMS nach dem Parken bewusst. Beim Rückladen vom Roller in den Wohnwagen möchte er am S10 im Ladebereich den BMS-Lastausgang freigeben und nach Ende wieder sperren können. Das S20 soll in Bereitschaft die Bluetooth-Verbindung zum Roller behalten. Die gesamte Bedienung soll am S10 möglich sein, ohne das Fahr-Cockpit aufzurufen, eine Fahrt zu starten oder das S20 anzufassen. Die Steuerung des 608PD bleibt beim G5.
+
+Stand 3.6.0 · Das S10 sieht den gemeldeten Zustand. RollerHandover verwaltet die Zuständigkeit. Der Weg für einen bestätigten BMS-Schaltauftrag vom Anzeigehandy über das G5 zum S20 fehlt. Die Bildschirmfernsteuerung des G5 reicht dafür nicht aus.
+
+Für die Umsetzung prüfen · Einen ausdrücklich bestätigten Auftrag der berechtigten Anzeige über das G5 an das zuständige S20 leiten. Das Fahrhandy prüft vor Ort den aktuellen Zustand, Stillstand, Schutzmeldungen und die bestehenden Schaltbedingungen. Keine Freigabe bei unklarer Lage. Die Entladefreigabe gilt für den Roller insgesamt und ist getrennt vom Start des Laders zu bestätigen. Bei laufender Rückladung zuerst den Ladestopp prüfen, vor dem Sperren geringe Last bestätigen. Auftragsannahme, BMS-Bestätigung und frisch zurückgelesenen Zustand getrennt an das S10 melden. Bei Verbindungsverlust keine verspätete Ausführung, keine Wiederholung und kein automatischer Wechsel des BMS-Handys für diesen Auftrag.
+
+Praxistest · Geparkter, manuell gesperrter Roller, S20 mit ausgeschaltetem Display und aktivem Hotspot. Freigabe, Rückmeldung, separate PD-Bedienung und erneutes Sperren am S10 prüfen. Abbruch, ausbleibende Bestätigung, Schutzmeldung und doppelte Aufträge mitprüfen.
+
 ## 22.12.2026 · Praxistest 3.6.0 · Fernsteuerung über den S20-Hotspot
 
 Tim hat die Bildübertragung vom G5 zum S20 über dessen Hotspot bestätigt. Nach dem Ausschalten des G5-Displays blieb das Fernbild zunächst schwarz. Das S20 zeigte anschließend „Verbindung beendet“. Beim erneuten Verbinden ohne neuen QR-Code ging das Display des G5 wieder an und der Android-Startbildschirm erschien auf dem S20. Die Ursache des Sitzungsendes ist offen. Der Doppeltipp im Fernbild löst die am G5 eingerichtete crDroid-Geste aus. Das G5 sperrt sich und schaltet sein Display aus. Das S20 bleibt an, nur das übertragene Bild wird schwarz. Tim kann die Sitzung dann über „Schließen“ beenden. Dieses Verhalten ist gewünscht.
