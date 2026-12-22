@@ -332,7 +332,7 @@
         else if(data?.stale)hint='Letzter Stand · '+hint;
         else if(data?.refreshing)hint+=' · Aktualisierung im Hintergrund';
         if(m.modelPower||m.estimated||data?.summary?.estimated||data?.summary?.modelledMillis>0)hint='Geschätzt · '+hint;
-        if(data?.summary?.inconsistentMillis>0)hint+=' · Ungeklärte Zufuhr oder abweichende Schätzung';
+        if(data?.summary?.inconsistentMillis>0)hint+=' · Schätzung und Messbilanz passen teilweise nicht zusammen';
         if(data?.summary?.adjustedMillis>0)hint+=' · bilanzgestützt';
         if(data?.summary?.limitedMillis>0)hint+=' · Ladebegrenzung berücksichtigt';
         if(data?.summary?.missingPriorMillis>0)hint+=' · Ladebegrenzung, Grundbedarf noch unbekannt';
