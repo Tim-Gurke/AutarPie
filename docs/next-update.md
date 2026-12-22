@@ -1,5 +1,9 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Praxistest 3.6.0 · Fernsteuerung über den S20-Hotspot
+
+Tim hat die Bildübertragung vom G5 zum S20 über dessen Hotspot bestätigt. Nach dem Ausschalten des G5-Displays blieb das Fernbild zunächst schwarz. Das S20 zeigte anschließend „Verbindung beendet“. Beim erneuten Verbinden ohne neuen QR-Code ging das Display des G5 wieder an und der Android-Startbildschirm erschien auf dem S20. Die Ursache des Sitzungsendes ist offen. Die Bedienung bei dauerhaft dunklem G5-Display ist damit nicht belegt.
+
 ## 22.12.2026 · Praxisbeobachtung · Ladezustand Joyor T6e Pro
 
 Beim erneuten Vergleich stimmten Rollerdisplay und BMS-Prozentwert in AutarPie bis einschließlich 9 % überein. Anschließend wurde der Roller geladen. Die frühere Abweichung von 13 % am Roller gegenüber 0 % in AutarPie trat im beobachteten Bereich nicht erneut auf. Ein festgehaltener Anzeigewert am Roller ist möglich. Der Bereich unter 9 % und die Ursache der früheren Abweichung bleiben ungeklärt. Aus diesem Vergleich ergibt sich kein Anlass, die BMS-Anzeige rechnerisch anzupassen.
