@@ -223,7 +223,8 @@ final class LanSync {
         JSONArray receipts=new JSONArray(prefs.getString("controlReceipts","[]"));
         for(int i=0;i<receipts.length();i++){JSONObject receipt=receipts.getJSONObject(i);if(id.equals(receipt.optString("id"))){if(!hash.equals(receipt.optString("hash")))throw new IllegalArgumentException("Die Anfragekennung wurde bereits verwendet.");return read("bundle",new JSONArray());}}
         if(args.getLong(2)!=currentControlRevision())throw new IllegalArgumentException("Die Einstellungen wurden inzwischen geändert. Bitte die Ansicht schließen, neu öffnen und erneut versuchen.");
-        PlantCommands.apply(context,repository,planning,action,args.getJSONArray(1));
+        if("restartCentral".equals(action))CentralRestart.request(context,repository,args.getJSONArray(1));
+        else PlantCommands.apply(context,repository,planning,action,args.getJSONArray(1));
         controlFingerprint="";currentControlRevision();JSONArray kept=new JSONArray();for(int i=Math.max(0,receipts.length()-31);i<receipts.length();i++)kept.put(receipts.get(i));kept.put(new JSONObject().put("id",id).put("hash",hash));
         if(!prefs.edit().putString("controlReceipts",kept.toString()).commit())throw new IOException();
         return read("bundle",new JSONArray());
@@ -503,7 +504,7 @@ final class LanSync {
             JSONObject response=new JSONObject(LanWire.read(socket.getInputStream(),key,LanWire.MAX_RESPONSE));
             if(!nonce.equals(response.optString("nonce")))throw new IOException("Falsche Antwort.");if(response.has("error")){if(command)throw new IllegalArgumentException(response.getString("error"));throw new IOException(response.getString("error"));}
             if(target==config){resolvedHost=host;resolvedPort=port;}return response.getJSONObject("data");
-        }catch(IllegalArgumentException e){throw e;}catch(Exception ignored){/* Try another local interface from the same invitation. */}}
+        }catch(IllegalArgumentException e){throw e;}catch(Exception ignored){if(method.equals("control")&&"restartCentral".equals(args.optString(0)))break;/* Try another local interface from the same invitation. */}}
         if(vpn){
             if(wifiFound&&!wifiBound)throw new LocalRouteException("VPN aktiv. Android hat die direkte WLAN-Verbindung zur Zentrale nicht zugelassen.");
             if(wifiBound)throw new LocalRouteException("Zentrale über das lokale WLAN nicht erreichbar. Hotspot, Zentrale und LAN-Freigabe des VPN prüfen.");
@@ -664,7 +665,7 @@ final class LanSync {
         }
         if(method.equals("bundle")){
             backgroundInputs();
-            JSONObject snapshot=repository.archiveBusy?new JSONObject(repository.backgroundSnapshot()):repository.snapshot();snapshot.remove("archiveDiagnostics");snapshot.remove("event");snapshot.remove("eventId");
+            JSONObject snapshot=repository.archiveBusy?new JSONObject(repository.backgroundSnapshot()):repository.snapshot();snapshot.put("restart",CentralRestart.view(context));snapshot.remove("archiveDiagnostics");snapshot.remove("event");snapshot.remove("eventId");
             JSONObject bundle=new JSONObject().put("readoutProtocol",1).put("analysisProtocol",1).put("analysisBatch",1).put("analysisModelBatch",1).put("sharedWeatherProtocol",1).put("analysisEpoch",HistoryExchange.epoch(repository.db)).put("snapshot",snapshot).put("setup",planning.setup()).put("planning",new JSONObject().put("source",RollerLedger.source(repository.prefs))).put("roller",RollerHandover.view(context))
                 .put("supplies",SuppliesStore.snapshot(repository)).put("specialUses",SpecialUses.snapshot(repository.prefs)).put("presence",PresenceStore.get(context).snapshot()).put("controlProtocol",1).put("controlRevision",currentControlRevision()).put("sync",new JSONObject(repository.syncState())).put("bonded",PlantCommands.bonded(context));
             if(locationOwner==config&&locationRequest!=null&&locationReply==null&&locationRequest.optLong("until")>=System.currentTimeMillis())

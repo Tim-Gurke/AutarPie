@@ -1,5 +1,18 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Sammelupdate 3.5.0
+
+Die nachstehenden Punkte vom 21.12. sind im gemeinsamen [Änderungsstand](changes-3.5.0.md) bearbeitet. Maßgeblich für die Freigabe ist der GitHub-Release. Der 50-Wh-Fall ist als Regressionstest enthalten. Die Schätzung wird durch einen unbekannten Überschuss nicht angehoben. Die Gesamtbilanz bleibt unverändert. Rückschau und Messjournal weisen Teilwerte getrennt aus. Dashboard-Reihenfolge und Sperre der BMS-Auswahl sind umgesetzt.
+
+Offene Praxisprüfung nach Installation auf Zentrale und Anzeigen
+
+- 608PD am G5 einrichten. Tägliche Messabschnitte, tatsächliche Laderückmeldung und paralleles Mobilsolar vergleichen.
+- S20 im Stand mit gesperrtem Display, wechselnder Stromstärke, Verbindungsabbruch und Rückkehr prüfen. Überlappende Schätzungen werden zugunsten von Messungen ganz verworfen. Die Quelle bleibt bis zur Zuordnung offen.
+- Lokale Superuser-Freigabe, vollständigen Gerätestart und Wiederaufnahme der Aufzeichnung am G5 prüfen. Bei unbekanntem Status eines aktivierten Laders bleibt die Funktion gesperrt.
+- Diagrammabrufe bei laufender Synchronisierung beobachten. Die Häufung grauer Kacheln am Gerät ist ungeklärt.
+
+Zurückgestellt bleiben die manuelle Umbuchung ungemessener Fremdladezeiten am Wohnwagen und eine Aufteilung mehrtägiger Funklücken. Ohne eindeutige Messgrundlage wäre die zeitliche Zuordnung spekulativ. Die historische Sammlung folgt zur Nachvollziehbarkeit.
+
 ## 21.12.2026 · Fehler in 3.4.0 · Externe Wohnwagenladung als mobiler Solarertrag
 
 Offen für das nächste Sammelupdate. Beim manuellen 608PD-Test wurde laut Rückmeldung externe Ladung als mobiler Solarertrag angezeigt. Die Trennung war bereits vereinbart. Der heutige Fehlbetrag ist unbekannt. Die Zuordnung zu einem konkreten Lader lässt sich aus dem SmartShunt allein nicht ableiten.

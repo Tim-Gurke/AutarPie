@@ -134,7 +134,11 @@
           paired:actual.days,measured:measured.days,mobileDays:mobile.days,
           expected:expected.week,actual:actual.week,measuredTotal:measured.week,mobile:mobile.week,mobilePartial:retained.mobilePartial,weekValues:retained.weekValues};
       };
-      if(retained?.inputVersion>=inputVersion&&(currentWeighting||!retained.weekValues.expected.days))return savedWeek();
+      const revised=Array.from({length:7},(_,i)=>shiftDay(week.from,i)).some(day=>{
+        const local=mobileByDay.get(day);
+        return local&&local!==sharedDays.get(day)&&local.mobileWh!==sharedDays.get(day)?.mobileWh;
+      });
+      if(!revised&&retained?.inputVersion>=inputVersion&&(currentWeighting||!retained.weekValues.expected.days))return savedWeek();
       const rows=Array.from({length:7},(_,index)=>compare(shiftDay(week.from,index))).filter(row=>row.day<today);
       const measuredRows=rows.filter(row=>finite(row.actual));
       const paired=measuredRows.filter(row=>finite(row.expected));

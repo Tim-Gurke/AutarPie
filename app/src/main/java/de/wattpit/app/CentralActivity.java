@@ -124,6 +124,19 @@ public final class CentralActivity extends Activity {
         locationConfirmButton=button(lanCard,"Vorgeschlagenen Wetterort prüfen",this::confirmViewerLocation);
         locationConfirmButton.setVisibility(View.GONE);
         text(lanCard,"Alle Handys müssen im selben WLAN sein. Den Code in AutarPie unter Anlagenverbund einlesen oder einfügen.",14,MUTED);
+        button(lanCard,"Neustart vom Anzeigehandy",()->{
+            boolean on=CentralRestart.enabled(this);
+            new AlertDialog.Builder(this).setTitle("Neustart vom Anzeigehandy")
+                .setMessage(on?"Gekoppelte Anzeigen dürfen einen vollständigen Neustart anfordern. Freigabe aufheben?":
+                    "Alle gekoppelten Anzeigen dürfen nach Bestätigung die Zentrale neu starten. Die lokale Prüfung benötigt Superuser-Rechte für AutarPie. Nur für eigene, vertrauenswürdige Geräte aktivieren.")
+                .setNegativeButton("Abbrechen",null).setPositiveButton(on?"Sperren":"Prüfen und erlauben",(d,w)->{
+                    new Thread(()->{try{
+                        if(!on&&!CentralRestart.authorized()){runOnUiThread(()->notice("Keine Superuser-Freigabe für AutarPie."));return;}
+                        CentralRestart.set(this,!on);
+                        runOnUiThread(()->notice(on?"Neustart gesperrt":"Neustart freigegeben"));
+                    }catch(Exception e){runOnUiThread(()->notice("Freigabe konnte nicht gespeichert werden."));}}).start();
+                }).show();
+        });
         LinearLayout settings=card(root,"Einstellungen und Daten");button(settings,"Betriebsart ändern",()->startActivity(new Intent(this,MainActivity.class).putExtra("chooseRole",true)));button(settings,"Übernahmesicherung einlesen",()->startActivity(new Intent(this,MigrationActivity.class)));button(settings,"Datensicherung · automatisch / jetzt",()->startActivity(new Intent(this,BackupActivity.class)));button(settings,"Vollständige Übernahmesicherung",()->startActivity(new Intent(this,MigrationActivity.class).putExtra("export",true)));button(settings,"Speicherintervall und Akkukapazität",this::settings);
         button(settings,"Autostart einstellen",()->{Switch toggle=new Switch(this);toggle.setText("Nach Neustart wieder starten");toggle.setChecked(repository.prefs.getBoolean("autostart",true));new AlertDialog.Builder(this).setTitle("Autostart").setMessage("Eine pausierte Aufzeichnung bleibt pausiert. Android kann den ersten Geräte-Entsperrvorgang und zusätzliche Herstellerfreigaben verlangen.").setView(toggle).setNegativeButton("Abbrechen",null).setPositiveButton("Speichern",(d,w)->repository.prefs.edit().putBoolean("autostart",toggle.isChecked()).apply()).show();});
         button(settings,"AutarPie-Einstellungen importieren",()->choose(IMPORT_SETTINGS,false,"application/json",null));

@@ -11,7 +11,7 @@
   return class {
     constructor(raw,ready,storage=globalThis.localStorage){
       this.raw=raw;this.ready=ready;this.cache=new Map();this.queue=new Map();this.nextId=0;this.generation=0;this.epoch=0;this.busy=false;this.active=true;
-      this.storage=storage;this.focusSerial=0;
+      this.storage=storage;this.focusSerial=0;this.timings=[];
       this.bridge=new Proxy(raw,{get:(target,name)=>{const value=target[name];if(typeof value!=='function')return value;return methods.has(name)?(...args)=>this.read(name,args):(...args)=>target[name](...args);}});
     }
     source(){
@@ -72,6 +72,13 @@
         return scope!=null||x.args.slice(2).every((v,i)=>method==='dailyEnergy'||v===args[i+2])&&Math.abs(x.args[0]-args[0])<30000&&Math.abs(x.args[1]-args[1])<30000;
       });
     }
+    trace(query,reason){
+      if(!query)return;
+      const now=Date.now(),last=this.timings.at(-1),metric=query.method+' '+(query.args?.[2]||'');
+      if(last?.metric===metric&&last.reason===reason&&now-last.at<5000)return;
+      this.timings.push({at:now,metric,reason,wait:Math.max(0,(query.startedAt||now)-(query.enqueued||now)),duration:query.startedAt?now-query.startedAt:0,offline:this.offline,busy:this.busy});
+      if(this.timings.length>36)this.timings.shift();
+    }
     recent(entry,query){
       if(!entry||!query||query.scope==null||entry.error||entry.recheck||entry.epoch!==this.epoch||entry.generation<(this.forcedGeneration||0))return false;
       const age=Date.now()-(entry.startedAt??entry.at);
@@ -95,6 +102,7 @@
         else if(this.offline)delete part.progress;
         if(entry.error)part.refreshError=entry.error;else delete part.refreshError;
       };
+      if(!current)this.trace(query,this.offline?'Verbindung fehlt':entry.error?'Abruffehler':entry.epoch!==this.epoch?'Abgleich gewechselt':entry.recheck?'erneute Prüfung':Date.now()-(entry.startedAt??entry.at)>=45000?'älter als 45 s':'Datenstand geändert');
       mark(data);if(method.startsWith('energy'))for(const key of flowParts)if(data[key])mark(data[key]);
       return JSON.stringify(data);
     }
@@ -138,8 +146,8 @@
       }
       const cached=this.cache.get(key);
       if(cached?.generation===this.generation&&(!cached.error||cached.retryAt>Date.now()))return this.value(cached,method);
-      if(cached?.data&&!cached.error&&!cached.recheck&&cached.generation>=(this.forcedGeneration||0)&&cached.generation!==this.generation&&this.throttled&&Date.now()-cached.at<30000){
-        if(!this.deferTimer){this.deferTimer=setTimeout(()=>{this.deferTimer=null;if(this.active)this.ready('refresh');},Math.max(1,30000-(Date.now()-cached.at)));this.deferTimer?.unref?.();}
+      if(cached?.data&&!cached.error&&!cached.recheck&&cached.generation>=(this.forcedGeneration||0)&&cached.generation!==this.generation&&this.throttled&&Date.now()-Math.min(cached.startedAt??cached.at,cached.at)<30000){
+        if(!this.deferTimer){this.deferTimer=setTimeout(()=>{this.deferTimer=null;if(this.active)this.ready('refresh');},Math.max(1,30000-(Date.now()-Math.min(cached.startedAt??cached.at,cached.at))));this.deferTimer?.unref?.();}
         return this.value(cached,method,false,query);
       }
       const running=this.inflight?.key===key&&(this.inflight.generation===this.generation||scope!=null&&this.inflight.epoch===this.epoch);
@@ -147,7 +155,7 @@
         // Updating a tile's window keeps its position behind the other tiles.
         const slot=scope==null?key:JSON.stringify([method,scope]);
         if(!this.queue.has(slot)&&this.queue.size>=24)this.queue.delete(this.queue.keys().next().value);
-        this.queue.set(slot,query);this.pump();
+        query.enqueued=this.queue.get(slot)?.enqueued||Date.now();this.queue.set(slot,query);this.pump();
       }
       return this.value(this.previous(method,args,scope),method,true,query);
     }
@@ -165,7 +173,7 @@
     result(response){
       this.source();
       const query=this.inflight;if(!query||query.id!==response.id)return;
-      if(!response.interim){clearTimeout(this.timer);this.inflight=null;}
+      if(!response.interim){this.trace(query,response.data?.error||response.error?"Fehler":"Abruf beendet");clearTimeout(this.timer);this.inflight=null;}
       const data=response.data||{error:response.error||'Zeitraum konnte nicht geladen werden.'};
       // A disk preview must not displace a still-current live calculation.
       if(response.interim&&!this.offline&&!data.error&&!data.refreshError&&

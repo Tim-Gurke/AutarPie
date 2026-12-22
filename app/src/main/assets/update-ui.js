@@ -251,8 +251,8 @@
    requestMobileArchive(day);
   }
  }
- function readMobile(from,to){
-  if(app.native?.requestMobileArchive)return;
+ function readMobile(from,to,detail=false){
+  if(app.native?.requestMobileArchive&&!detail)return;
   if(!app.native?.dailyEnergy)return;
   // Include adjacent calendar days so the analysis can use the installation's zone.
   const day=86400000,start=Date.parse(from+'T00:00:00Z')-day,end=Date.parse(to+'T00:00:00Z')+2*day;
@@ -390,7 +390,7 @@
  }
  function showPastWeek(week,coverage,context){
   pastWeek={week,coverage,context};
-  readMobile(week.from,week.to);
+  readMobile(week.from,week.to,true);
   const history=mobileHistory(),today=currentWeatherDay();
   const rows=[...history.values.values()].filter(row=>row.day>=week.from&&row.day<=week.to&&row.day<today);
   const mobile=week.weekValues.mobile;
@@ -455,7 +455,7 @@
   return transfers([mobile])+`<p>Geschätzter tatsächlicher Mobilertrag · <strong>≈ ${pastValue(mobile.mobileWh,'Wh')}</strong>${partial?' · Teilwert (*)':''}${depth?' · '+depth:''}${model.stale.has(day)?' · gespeicherter Stand':''}</p>${periods?`<details><summary>Zeiträume mit geschätztem Mobilertrag</summary><ul>${periods}</ul></details>`:''}`;
  }
  function showPastDay(d){
-  readMobile(d.day,d.day);
+  readMobile(d.day,d.day,true);
   const v=pastValues(d);app.openModal('Wetterrückschau',`<h3>${esc(new Date(d.day+'T12:00:00').toLocaleDateString('de-DE'))}</h3><p>${pastValue(d.hours,'Sonnenstunden')}</p><p>Solarertrag · ${v.yieldSource||'Regler-Tagesarchiv'}: <strong>${pastValue(v.yieldWh,'Wh')}</strong></p><p>Wohnwagenakku bei Sonnenuntergang: <strong>${pastValue(v.point?.v,'%')}</strong>${v.point?' · gemessen um '+esc(new Date(v.point.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})):v.pending?' · Messwert wird geladen':' · kein gespeicherter Wert innerhalb von 15 Minuten zum Sonnenuntergang'}</p><p class="muted">Das Tagessymbol beschreibt den Sonnenanteil des Tages. Fehlen passende Sonnenzeiten, wird das Wettersymbol des Anbieters verwendet.</p><p class="muted">Wetter: archivierte beziehungsweise modellbasierte Daten von Open-Meteo. Solar: gespeicherter Tageswert aus der Aufzeichnung oder dem Reglerarchiv. Akku: gespeicherter SmartShunt-Messwert; fehlende Messungen bleiben offen. Ungemessenes mobiles Solar ist im Reglerertrag nicht enthalten.</p>${mobileDetail(d.day,mobileHistory())}${reviewMarkup(d,v.yieldWh)}${limitationMarkup(d)}`);window.WattWeatherStyleUI?.addEditAction(pastContext);}
  function refreshPast(){if(pastDay&&!$('modal').hidden&&$('modalTitle').textContent==='Wetterrückschau')showPastDay(pastDay);}
  function refreshWeatherPastWidgets(){
@@ -465,7 +465,7 @@
   }
  }
  window.addEventListener('autarpie-history-ready',event=>{
-  if(event.detail?.method==='dailyEnergy'&&!app.native?.requestMobileArchive){
+  if(event.detail?.method==='dailyEnergy'){
    readVisibleMobile();
    if(pastWeek&&!$('modal').hidden&&$('modalTitle').textContent==='Solarertrag · '+weekTitle(pastWeek.week))
     showPastWeek(pastWeek.week,pastWeek.coverage,pastWeek.context);

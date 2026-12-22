@@ -98,6 +98,10 @@ final class SharedWeatherArchive {
             JSONObject row=new JSONObject().put("day",id);
             addValue(row,old,input,"mobileWh","mobileCoveredMillis","mobilePeriodMillis",true);
             addValue(row,old,input,"fixedWh","fixedCoveredMillis","fixedPeriodMillis",false);
+            for(String key:new String[]{"externalWh","rollerNetWh","rollerDrawWh","rollerReturnWh","rollerInWh","balanceWh","pairedDischargeWh","observedRatio"}){
+                double value=input.optDouble(key,Double.NaN);
+                if(Double.isFinite(value)&&Math.abs(value)<1000000)row.put(key,value);
+            }
             row.put("complete",complete(row,"mobile")&&complete(row,"fixed")).put("checkedAt",now);
             store(db,owner,"day",id,row);
             db.execSQL("UPDATE shared_weather_attempts SET token='',since=0 WHERE owner=? AND day=?",new Object[]{owner,id});

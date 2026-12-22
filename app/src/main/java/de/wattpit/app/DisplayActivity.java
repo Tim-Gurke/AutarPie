@@ -340,6 +340,27 @@ public final class DisplayActivity extends Activity {
         }
 
         private String localControl(String action,JSONArray args){try{if(AppRole.viewerOnly(DisplayActivity.this)&&!lan.viewer())return "Bitte zuerst eine Zentrale koppeln oder die Betriebsart ändern.";lan.localControl(action,args,solarPlanning);return "";}catch(Exception e){return Repository.safeError(e);}}
+        @JavascriptInterface public void confirmCentralRestart(){
+            runOnUiThread(()->{
+                if(!foreground||!lan.viewer()||!lan.state().optBoolean("connected"))return;
+                Object plant=lan.identity();long revision=lan.controlRevision();
+                new android.app.AlertDialog.Builder(DisplayActivity.this).setTitle("Zentrale neu starten?")
+                    .setMessage("Das Zentralhandy startet vollständig neu. Messungen und WLAN werden kurz unterbrochen.")
+                    .setNegativeButton("Abbrechen",null).setPositiveButton("Jetzt neu starten",(d,w)->{
+                        final long approved=android.os.SystemClock.elapsedRealtime();
+                        files.execute(()->{
+                            JSONObject result=new JSONObject();
+                            try{
+                                if(plant!=lan.identity()||!lan.viewer()||!lan.state().optBoolean("connected")||android.os.SystemClock.elapsedRealtime()-approved>3000)throw new IllegalArgumentException("Zentrale nicht erreichbar.");
+                                String ticket=new JSONObject(lan.snapshot()).getJSONObject("restart").getString("token");
+                                lan.control("restartCentral",new JSONArray().put(ticket),revision);
+                                result.put("message","Auftrag angenommen. Neustart noch offen.");
+                            }catch(Exception e){try{result.put("message",e instanceof IllegalArgumentException?e.getMessage():"Keine Bestätigung. Kein erneuter Versuch.");}catch(Exception ignored){}}
+                            call("onCentralRestart",result);
+                        });
+                    }).show();
+            });
+        }
         @JavascriptInterface public long controlRevision(){return lan.controlRevision();}
         @JavascriptInterface public void requestPlantCommand(String json){Object plant=lan.identity();files.execute(()->{
             JSONObject result=new JSONObject();try{

@@ -104,7 +104,7 @@
       const host=$('storage')?.querySelector('.autarpie-dashboard-host'),panel=$('rollerPanel'),watch=$('watch-storage');
       if(!host||!panel||!watch||!host.contains(this.board))return;
       const nodes={tiles:host,storage:panel,limits:watch},labels={tiles:'Eigene Kacheln',storage:'Zusatzspeicher',limits:'Ladegrenzen'};
-      const key='autarpie-storage-order-'+screenProfile();
+      const key='autarpie-storage-order-'+(window.matchMedia('(orientation: landscape)').matches?'landscape':'portrait');
       let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
       const order=[...new Set([...(Array.isArray(saved)?saved:[]),...Object.keys(nodes)])].filter(k=>Object.hasOwn(nodes,k));
       const first=Array.from(host.parentNode.children).find(n=>Object.values(nodes).includes(n));
@@ -127,6 +127,8 @@
     }
     layout() {
       const profile=screenProfile();
+      const direction=window.matchMedia('(orientation: landscape)').matches;
+      if(direction!==this.storageDirection){this.storageDirection=direction;this.sortStorage();}
       if(this.profile!==profile){if(this.historyDrag)this.historyPointerEnd({pointerId:this.historyDrag.pointer},true);this.profile=profile;this.render();return;}
       this.layoutHistory();
       this.row=this.profile==='wide'?30:26;

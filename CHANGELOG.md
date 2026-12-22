@@ -8,6 +8,10 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### [3.5.0 · Energieflüsse und Standladungen](docs/changes-3.5.0.md)
+
+Getrennte Zufuhr und Rollerbilanz, drei optionale Kacheln, verschiebbare Rollerbereiche, Standladungen am Fahrhandy, Diagrammdiagnose und optionaler Neustart der Zentrale.
+
 ### [3.4.0 · Ladegrenzen und bevorzugtes Fahrhandy](docs/changes-3.4.0.md)
 
 608PD bedienen und Einstellungen zurücklesen, Alarm und Stopp je Richtung, gemeinsame Grenzen im Roller- und Ladegerätebereich, BMS-Priorität mit Rückgabe, aussagekräftige Ladeleistung und direkter PV-Abrufschalter.

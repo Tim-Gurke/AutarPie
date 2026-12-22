@@ -18,6 +18,14 @@ public final class ChargerJournalProof {
         ChargerJournal.record(db,SOURCE,mac,input);}
     private static JSONObject session(JSONObject report,String mac,int index)throws Exception{int found=0;JSONArray sessions=report.getJSONArray("sessions");for(int i=0;i<sessions.length();i++){JSONObject s=sessions.getJSONObject(i);if(mac.equals(s.optString("device"))&&found++==index)return s;}throw new AssertionError("Missing session "+mac+" "+index);}
     private static void changes(RollerLedger ledger,long base,boolean write)throws Exception{
+        JSONArray testChargers=new JSONArray().put(new JSONObject().put("enabled",true));
+        check(CentralRestart.blocked(false,false,false,false,testChargers,100000),"Unknown enabled charger blocks restart");
+        testChargers.getJSONObject(0).put("sample",new JSONObject().put("mode",0).put("current",0).put("at",99000));
+        check(!CentralRestart.blocked(false,false,false,false,testChargers,100000)&&CentralRestart.blocked(true,false,false,false,testChargers,100000)&&CentralRestart.blocked(false,false,false,false,testChargers,120000),"Restart requires idle and fresh state with no active monitor");
+        JSONObject gap=new JSONObject().put("start",100).put("end",200).put("gap",true);
+        JSONObject measured=new JSONObject().put("start",110).put("end",150).put("gap",false);
+        JSONArray merged=ChargeDiary.merge(new JSONArray().put(gap),new JSONArray().put(measured).put(measured),12);
+        check(merged.length()==1&&!merged.getJSONObject(0).getBoolean("gap"),"Measured readings replace overlapping estimates without duplication");
         TransferFlow f=new TransferFlow();
         long h=3600000;
         f.line("stepup",2,new de.wattpit.app.core.SampleTimeline.Interval(0,h,100,100),0,3*h);
