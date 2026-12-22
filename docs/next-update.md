@@ -12,6 +12,15 @@ Prüfziel · Ein unbenutztes Profil von einer begonnenen, überwachten oder noch
 
 Die Ladebilanz zählt aus Sicht des Wohnwagens nur zugeordnete Rückladung abzüglich geschätzten Wohnwagenbedarfs für die Rollerladung. „Extern geladen“ enthält auch andere zugeordnete 608PD-Quellen zum Wohnwagen. Die externe Ladeleistung ist ein Momentanwert. Zeitabdeckung, Teilsumme und Schätzung getrennt erklären. Bei der Beschriftung prüfen, ob der allgemeine Hinweis „mit mobilem Modellanteil“ bei geschätztem Roller-Ladebedarf fälschlich mobile Solarenergie nahelegt. Keine Doppelzählung der Rückladung.
 
+### Vorgemerkte Kachelnamen für die beiden Energierichtungen
+
+- Roller → Wohnwagen · Leistung (W)
+- Roller → Wohnwagen · Energie (Wh)
+- Wohnwagen → Roller · Energie (Wh)
+- Roller · Energiebilanz (Wh)
+
+Die ersten beiden Bezeichnungen passen nur zu Werten, die eindeutig vom Roller stammen. Bei weiteren externen Quellen die allgemeine Summe separat erkennbar lassen. Schätzungen und zeitliche Abdeckung verständlich ausweisen. Die vier Vorschläge sind gesammelt. Der Updateumfang ist noch offen.
+
 ## 22.12.2026 · Akutfix 3.7.1 · Speicherfehler beim Auswerten der Solarhistorie
 
 Drei Prozessabbrüche auf einem Anzeigehandy sind als OutOfMemoryError bei 256 MiB Java-Heap belegt. Die Aufrufkette führt von SolarPlanning.request über HistoryDb.planningObservations und EnergyIntegral.powerIntervals zu SampleTimeline.intervals. Der Prozessabbruch beendet auch das geöffnete Fahr-Cockpit. Die Moduswahl „Fahrbetrieb · auch unterwegs“ ist korrekt. Der spätere Befund ersetzt den anfänglichen Verdacht auf einen Fehler im Modusdialog.
