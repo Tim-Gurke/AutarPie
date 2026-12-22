@@ -400,7 +400,7 @@
     const known=(v,at)=>finite(v)&&finite(at)&&at>0&&at<=now?{value:signedValue(t,v),at}:{value:null};
     if(m.kind==='isdt'){
       const l=snapshot.energy?.charger,c=snapshot.energy?.chargerConfig;
-      if(!l||c?.mac&&l.device!==c.mac)return {value:null};
+      if(!l||!c?.mac||l.device!==c.mac)return {value:null};
       return known(m.field==='power'?(finite(l.voltage)&&finite(l.current)?l.voltage*l.current:null):l[m.field],l.at);
     }
     if(m.modelPower)return known(summary?.live,summary?.liveAt);
