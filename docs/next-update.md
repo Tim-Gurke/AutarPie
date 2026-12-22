@@ -1,5 +1,17 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Offen nach 3.7.1 · Neustart der Zentrale bei ungenutztem 608PD
+
+Der Ladeweg Roller → Step-down → 608PD → Wohnwagen ist für den seltenen Notfall vorgesehen. Im Alltag ist das Gerät meist abgesteckt. Ein gespeichertes, für Bluetooth aktiviertes Profil soll dafür keine dauerhafte Verbindung voraussetzen und allein den Neustart von der Anzeige aus nicht blockieren.
+
+Befund unter 3.7.0, in 3.7.1 unverändert · CentralRestart.reason verlangt für jedes aktivierte Profil eine ungetrennte Rückmeldung unter zehn Sekunden mit Ruhemodus und 0 A. Schon „keine Rückmeldung“ blockiert den Neustart. Ein Test schreibt dieses Verhalten bisher ausdrücklich fest. Übergangsweise kann bei sicher beendetem und abgestecktem Lader die Bluetooth-Verbindung im gespeicherten Profil ausgeschaltet werden. Vor der nächsten Verwendung wieder aktivieren.
+
+Prüfziel · Ein unbenutztes Profil von einer begonnenen, überwachten oder noch ungeklärten Ladung unterscheiden. Auch nach einer Funklücke oder einem App-Neustart darf ein unbestätigter Stopp nicht als Ruhe gelten. Eine fehlende Verbindung darf nie selbst als Entwarnung dienen. Schutz bei laufendem Archivabruf, aktiver Reglersteuerung, gültigem Ladeplan, aktiver Sondernutzung und Überwachung erhalten. Prüfungen für mehrere Profile, beide Anzeigen, abgesteckten Lader im Alltag, Abbruch während der Ladung und bestätigtes Ende vorsehen. Keine Änderung der Ladestartfreigabe.
+
+## 22.12.2026 · Rückfrage zu den drei Energiekacheln
+
+Die Ladebilanz zählt aus Sicht des Wohnwagens nur zugeordnete Rückladung abzüglich geschätzten Wohnwagenbedarfs für die Rollerladung. „Extern geladen“ enthält auch andere zugeordnete 608PD-Quellen zum Wohnwagen. Die externe Ladeleistung ist ein Momentanwert. Zeitabdeckung, Teilsumme und Schätzung getrennt erklären. Bei der Beschriftung prüfen, ob der allgemeine Hinweis „mit mobilem Modellanteil“ bei geschätztem Roller-Ladebedarf fälschlich mobile Solarenergie nahelegt. Keine Doppelzählung der Rückladung.
+
 ## 22.12.2026 · Akutfix 3.7.1 · Speicherfehler beim Auswerten der Solarhistorie
 
 Drei Prozessabbrüche auf einem Anzeigehandy sind als OutOfMemoryError bei 256 MiB Java-Heap belegt. Die Aufrufkette führt von SolarPlanning.request über HistoryDb.planningObservations und EnergyIntegral.powerIntervals zu SampleTimeline.intervals. Der Prozessabbruch beendet auch das geöffnete Fahr-Cockpit. Die Moduswahl „Fahrbetrieb · auch unterwegs“ ist korrekt. Der spätere Befund ersetzt den anfänglichen Verdacht auf einen Fehler im Modusdialog.
