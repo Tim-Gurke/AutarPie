@@ -8,6 +8,8 @@ Vorbereitete Korrektur ohne APK · Messreihen und Intervalllisten je lokalem Kal
 
 Synthetische Prüfung mit SQLite, sieben Tagen und 256 MiB Java-Heap · Die bisherige Fassung scheitert beim Aufbau der Batterie-Messreihen. Die korrigierte Fassung berechnet 21 Zeitabschnitte einschließlich Zeitumstellung und Messlücke. Ein Test auf dem betroffenen Handy mit seinem eigenen Archiv steht noch aus. Private Protokolle bleiben außerhalb des Projekts.
 
+Prüfstand 5e80e0e · Alle 245 Prüfungen des lokalen Archiv- und Speichertests bestanden, darunter 77 zur Solarplanung. Ein zusätzlicher Vergleich mit dem veröffentlichten Rechenweg ergab 38 identische Auswertungsabschnitte bei gemischten Live- und Archivwerten, verschobenen Startzeiten und beiden Zeitumstellungen. Der Langzeittest mit begrenztem Speicher verwendet synthetische Messwerte. Die JVM-Prüfung umfasst keinen Android-Gerätebetrieb. Ein APK-Bau und eine Veröffentlichung für die Korrektur stehen aus.
+
 ## 22.12.2026 · Sammelupdate 3.7.0
 
 [Änderungen und Prüfschritte](changes-3.7.0.md). Zwischenstände e834e00, 8265789 und ca32917. Der Release belegt die Veröffentlichung. Die folgenden Einzelmeldungen bleiben als Verlauf erhalten.
