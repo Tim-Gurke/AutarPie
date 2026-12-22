@@ -58,7 +58,7 @@ final class ScreenHost {
             KeyguardManager km=c.getSystemService(KeyguardManager.class);
             if(km==null||km.isDeviceLocked()){auth.put("Zentrale vor Ort entsperren.");return;}
             nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Fernsteuerung",NotificationManager.IMPORTANCE_DEFAULT));
-            if((android.os.Build.VERSION.SDK_INT>=33&&c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)||!nm.areNotificationsEnabled()||nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){
+            if((android.os.Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)||!nm.areNotificationsEnabled()||nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){
                 auth.put("Benachrichtigungen für Fernsteuerung am Zentralhandy einschalten.");return;
             }
             PendingIntent stop=PendingIntent.getService(c,NOTICE,new Intent(c,LanService.class).setAction("endScreen"),PendingIntent.FLAG_IMMUTABLE);

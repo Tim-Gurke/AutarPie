@@ -11,3 +11,11 @@ https://github.com/journeyapps/zxing-android-embedded
 Both components are distributed under the Apache License, Version 2.0.
 A copy is included in APACHE-LICENSE-2.0.txt in this application's assets.
 No changes were made to the distributed third-party components.
+
+AutarPie – optional local screen control
+
+scrcpy-server 3.3.4 (unmodified)
+Copyright Genymobile and scrcpy contributors.
+https://github.com/Genymobile/scrcpy/releases/tag/v3.3.4
+Distributed under the Apache License, Version 2.0 (scrcpy-LICENSE.txt).
+SHA-256 8588238c9a5a00aa542906b6ec7e6d5541d9ffb9b5d0f6e1bc0e365e2303079e
