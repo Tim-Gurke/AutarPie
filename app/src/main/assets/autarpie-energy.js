@@ -55,7 +55,7 @@
     let card=$('watch-'+name);
     if(!card){
      card=document.createElement('article');card.id='watch-'+name;card.className='card charge-watch';
-     if(name==='storage')$('rollerPanel').before(card);else $('apChargerPanel').after(card);
+     if(name==='storage')$('rollerPanel').after(card);else $('apChargerPanel').after(card);
     }
     const model=name==='model';
     card.hidden=!w?.limits||(model&&!source);

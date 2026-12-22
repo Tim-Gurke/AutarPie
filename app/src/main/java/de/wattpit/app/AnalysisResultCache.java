@@ -38,7 +38,7 @@ final class AnalysisResultCache {
         }catch(Exception ignored){}
     }
     static String token(Repository repo,SolarPlanning plan,RollerLedger ledger,long from,long to)throws Exception{
-        StringBuilder value=new StringBuilder("v2:").append(SolarPlanning.ALGORITHM).append(':').append(HistoryExchange.epoch(repo.db)).append(repo.prefs.getString("analysis.epoch",""));
+        StringBuilder value=new StringBuilder("v3:").append(SolarPlanning.ALGORITHM).append(':').append(HistoryExchange.epoch(repo.db)).append(repo.prefs.getString("analysis.epoch",""));
         value.append(new TreeMap<>(HistoryExchange.cachedVersions(repo.db,from,to)));value.append(HistoryExchange.manifest(repo.db,from,Math.max(from+1,Math.min(to,System.currentTimeMillis()))).getJSONArray("blocks"));
         for(String key:new String[]{"devices","equipment-v1","solar-setup-v1","weatherPlace","rollerChargeWindows",SpecialUses.KEY,"analysisTimezone"})value.append('|').append(repo.prefs.getString(key,""));
         value.append('|').append(repo.prefs.getFloat("capacity",100));

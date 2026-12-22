@@ -260,9 +260,8 @@
   let result;
   try{result=JSON.parse(app.read('dailyEnergy',[start,end,app.snapshot.historyRevision||0,0],scope));}catch(_){return;}
   if(!result.days?.length)return;
-  const rows=result.days.filter(row=>row.day>=from&&row.day<=to&&C.finite(row.mobileWh));
-  const key=JSON.stringify([rows.map(({day,mobileWh,mobileCoveredMillis,mobilePeriodMillis,mobilePeriods})=>
-   [day,mobileWh,mobileCoveredMillis,mobilePeriodMillis,mobilePeriods]),!!result.stale]);
+  const rows=result.days.filter(row=>row.day>=from&&row.day<=to);
+  const key=JSON.stringify([rows,!!result.stale]);
   if(before?.key===key)return;
   if(mobileRanges.size>=24&&!before)mobileRanges.delete(mobileRanges.keys().next().value);
   mobileRanges.set(scope,{key,rows,stale:!!result.stale});
@@ -270,7 +269,7 @@
  }
  function mobileHistory(){
   const values=new Map(),stale=new Set();
-  for(const [day,row] of archivedMobile)if(C.finite(row.mobileWh))values.set(day,row);
+  for(const [day,row] of archivedMobile)values.set(day,row);
   for(const entry of mobileRanges.values())for(const row of entry.rows){
    if(stale.has(row.day)||!values.has(row.day)||!entry.stale){
     values.set(row.day,row);
@@ -379,6 +378,16 @@
  }
  let pastDay=null,pastContext=null,pastRequestId=-1;const pastRequests=new Map(),pastCache=new Map(),originalSunsetSoc=window.onSolarSunsetSoc;
  let pastWeek=null;
+ function transfers(rows){
+  const sums=[['externalWh','Extern geladen'],['balanceWh','Akkubilanz'],['rollerNetWh','Ladebilanz Roller'],['rollerReturnWh','Roller → Wohnwagen'],['pairedDischargeWh','Rollerentnahme bei gleichzeitiger PD-Messung'],['rollerDrawWh','Wohnwagen → Roller, geschätzter Bedarf'],['rollerInWh','Davon am Roller angekommen']];
+  const estimated=rows.some(r=>C.finite(r.rollerDrawWh));
+  const parts=sums.map(([key,label])=>{
+   const values=rows.map(r=>r[key]).filter(C.finite);
+   return '<p>'+label+' · <strong>'+(values.length?((key==='rollerNetWh'&&estimated?'≈ ':'')+pastValue(values.reduce((a,b)=>a+b,0),'Wh')):'—')+'</strong></p>';
+  });
+  const ratio=rows.length===1&&C.finite(rows[0].observedRatio)?'<p>PD-Ausgang / BMS-Entnahme · '+Math.round(rows[0].observedRatio*100)+' % · nur bei gleicher Messzeit, mögliche Nebenlasten</p>':'';
+  return '<h3>Wohnwagen und Roller</h3>'+parts.join('')+ratio+'<p class="muted">Teilsummen aus erfassten Abschnitten. Rückladung ist in „Extern geladen“ enthalten. Fehlende Messungen bleiben offen.</p>';
+ }
  function showPastWeek(week,coverage,context){
   pastWeek={week,coverage,context};
   readMobile(week.from,week.to);
@@ -392,7 +401,7 @@
    return `<p>${label} · ${data.days<7?'≈ ':''}${pastValue(data.week,'Wh')} für die Woche · Ø ${pastValue(data.mean,'Wh')} pro Tag · ${data.days}/7 Tage${data.days<7?' · hochgerechnet':''}</p>`;
   };
   const weighting=week.previousWeighting?'<p>Soll · gespeicherter Wochenwert mit früherer Gewichtung.</p>':'';
-  app.openModal('Solarertrag · '+weekTitle(week),`<p>${coverage}</p>${line('Soll an Vergleichstagen',week.weekValues.expected)}${weighting}${line('Ist an Vergleichstagen',week.weekValues.actual)}${line('Ist aus allen Reglertagen',week.weekValues.measured)}${line('Mobil geschätzt',mobile)}${partial?'<p>In der mobilen Hochrechnung sind Tages-Teilwerte enthalten.</p>':''}${stale?'<p>Mobiler Ertrag · gespeicherter Stand.</p>':''}`);
+  app.openModal('Solarertrag · '+weekTitle(week),`<p>${coverage}</p>${transfers(rows)}${line('Soll an Vergleichstagen',week.weekValues.expected)}${weighting}${line('Ist an Vergleichstagen',week.weekValues.actual)}${line('Ist aus allen Reglertagen',week.weekValues.measured)}${line('Mobil geschätzt',mobile)}${partial?'<p>In der mobilen Hochrechnung sind Tages-Teilwerte enthalten.</p>':''}${stale?'<p>Mobiler Ertrag · gespeicherter Stand.</p>':''}`);
   window.WattWeatherStyleUI?.addEditAction(context);
  }
  window.onSolarSunsetSoc=result=>{const pending=pastRequests.get(result.id);if(!pending){originalSunsetSoc?.(result);return;}pastRequests.delete(result.id);pending.done=true;pending.point=result.point;pending.error=result.error;refreshPast();};
@@ -443,7 +452,7 @@
   const zone=app.snapshot.weather?.timezone,partial=mobile.mobileCoveredMillis<mobile.mobilePeriodMillis;
   const depth=mobile.mobilePeriodMillis>0?pastValue(mobile.mobileCoveredMillis/3600000,'h')+' von '+pastValue(mobile.mobilePeriodMillis/3600000,'h')+' mit bekannter Grundlage':'';
   const periods=(mobile.mobilePeriods||[]).map(({from,to})=>`<li>${esc(weatherTime(from,zone))}–${esc(weatherTime(to,zone))}</li>`).join('');
-  return `<p>Geschätzter tatsächlicher Mobilertrag · <strong>≈ ${pastValue(mobile.mobileWh,'Wh')}</strong>${partial?' · Teilwert (*)':''}${depth?' · '+depth:''}${model.stale.has(day)?' · gespeicherter Stand':''}</p>${periods?`<details><summary>Zeiträume mit geschätztem Mobilertrag</summary><ul>${periods}</ul></details>`:''}`;
+  return transfers([mobile])+`<p>Geschätzter tatsächlicher Mobilertrag · <strong>≈ ${pastValue(mobile.mobileWh,'Wh')}</strong>${partial?' · Teilwert (*)':''}${depth?' · '+depth:''}${model.stale.has(day)?' · gespeicherter Stand':''}</p>${periods?`<details><summary>Zeiträume mit geschätztem Mobilertrag</summary><ul>${periods}</ul></details>`:''}`;
  }
  function showPastDay(d){
   readMobile(d.day,d.day);

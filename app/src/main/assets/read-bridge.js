@@ -4,8 +4,8 @@
   'use strict';
   const methods=new Set(['forecastLimits','chargerJournal','rollerEnergy','loadHistory','history','dashboardHistory','energyHistory','energyHistoryWindow','dailyEnergy']);
   const missing=()=>({points:[],summary:{},pending:true});
-  const pending=method=>method==='dailyEnergy'?{days:[],pending:true}:method.startsWith('energy')?{solar:missing(),consumption:missing(),balance:missing(),mobile:missing(),pending:true}:missing();
-  const flowParts=['solar','consumption','balance','mobile'];
+  const pending=method=>method==='dailyEnergy'?{days:[],pending:true}:method.startsWith('energy')?{solar:missing(),consumption:missing(),balance:missing(),mobile:missing(),external:missing(),rollerNet:missing(),pending:true}:missing();
+  const flowParts=['solar','consumption','balance','mobile','external','rollerNet'];
   const storedHistory=part=>part?.points?.some(point=>Number.isFinite(point.v))||part?.days?.length>0
     ||Number.isFinite(part?.summary?.live)||Number.isFinite(part?.summary?.last)&&part.summary.coverage!==0;
   return class {
@@ -79,7 +79,7 @@
       const parts=[entry.data];
       if(query.method.startsWith('energy')){
         for(let i=3;i<query.args.length;i++)if(query.args[i]!==entry.args[i]&&![0,1].some(j=>query.args[i]===query.args[j]&&entry.args[i]===entry.args[j]))return false;
-        for(const key of ['solar','consumption','balance','mobile'])if(entry.data?.[key])parts.push(entry.data[key]);
+        for(const key of ['solar','consumption','balance','mobile','external','rollerNet'])if(entry.data?.[key])parts.push(entry.data[key]);
       }
       return parts.every(part=>part&&!part.stale&&!part.pending&&!part.error&&!part.refreshError&&!part.syncing);
     }

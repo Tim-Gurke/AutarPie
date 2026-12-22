@@ -18,6 +18,18 @@ public final class ChargerJournalProof {
         ChargerJournal.record(db,SOURCE,mac,input);}
     private static JSONObject session(JSONObject report,String mac,int index)throws Exception{int found=0;JSONArray sessions=report.getJSONArray("sessions");for(int i=0;i<sessions.length();i++){JSONObject s=sessions.getJSONObject(i);if(mac.equals(s.optString("device"))&&found++==index)return s;}throw new AssertionError("Missing session "+mac+" "+index);}
     private static void changes(RollerLedger ledger,long base,boolean write)throws Exception{
+        TransferFlow f=new TransferFlow();
+        long h=3600000;
+        f.line("stepup",2,new de.wattpit.app.core.SampleTimeline.Interval(0,h,100,100),0,3*h);
+        f.line("pd",1,new de.wattpit.app.core.SampleTimeline.Interval(2*h,3*h,186,186),0,3*h);
+        f.line("powerbank",0,new de.wattpit.app.core.SampleTimeline.Interval(2*h,3*h,20,20),0,3*h);
+        f.line("bms",4,new de.wattpit.app.core.SampleTimeline.Interval(2*h,3*h,200,200),0,3*h);
+        f.finish();
+        JSONObject totals=f.totals(0,3*h);
+        check(totals.getDouble("rollerNetWh")==86&&totals.getDouble("externalWh")==206&&totals.getDouble("observedRatio")==.93,"Only assigned house transfers count once");
+        List<de.wattpit.app.core.EnergyIntegral.ModelInterval> extra=new ArrayList<>();
+        extra.add(new de.wattpit.app.core.EnergyIntegral.ModelInterval(0,3*h,10,true));f.include(extra);
+        check(extra.size()==2&&extra.get(0).interval.a==10&&extra.get(1).interval.a==216,"Concurrent mobile PV and two sources split on sample times");
         String source="synthetic-current-changes";SQLiteDatabase db=ledger.getWritableDatabase();
         if(write){
             ChargerJournal.record(db,source,C,point(base,0,0,0));

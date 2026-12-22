@@ -553,13 +553,13 @@ final class HistoryDb extends SQLiteOpenHelper {
         if(to>from){sun=priorMeans(SampleTimeline.energyIntervals(powerSamples(from,to,"solar",source),from,to,false));net=priorMeans(batteryIntervals(from,to,source,null));volts=priorMeans(SampleTimeline.energyIntervals(fieldSamples(from,to,"batteryVoltage",source,null),from,to,false));}
         return mobilePast=new MobilePast(key,now,sun,net,volts);
     }}
-    de.wattpit.app.core.MobileSolarAccounting.Result adjustMobileModel(long lookback,long from,long to,String source,List<EnergyIntegral.ModelInterval> extra,List<EnergyIntegral.ModelInterval> mobile,List<SampleTimeline.Interval> roller){
+    de.wattpit.app.core.MobileSolarAccounting.Result adjustMobileModel(long lookback,long from,long to,String source,List<EnergyIntegral.ModelInterval> extra,List<EnergyIntegral.ModelInterval> mobile,List<SampleTimeline.Interval> roller,List<SampleTimeline.Interval> incoming){
         long cut=from/86400000L*86400000L;MobilePast past=mobilePast(lookback,cut,source);
         List<SampleTimeline.Interval> sun=new ArrayList<>(past.solar),net=new ArrayList<>(past.battery),volts=new ArrayList<>(past.voltage);
         sun.addAll(SampleTimeline.energyIntervals(powerSamples(from,to,"solar",source),from,to,false));net.addAll(batteryIntervals(from,to,source,null));volts.addAll(SampleTimeline.energyIntervals(fieldSamples(from,to,"batteryVoltage",source,null),from,to,false));
         return de.wattpit.app.core.MobileSolarAccounting.adjust(from,to,sun,net,
             SampleTimeline.energyIntervals(fieldSamples(from,to,"state",source,null),from,to,false),volts,
-            SampleTimeline.energyIntervals(fieldSamples(from,to,"soc",source,null),from,to,false),extra,mobile,roller);
+            SampleTimeline.energyIntervals(fieldSamples(from,to,"soc",source,null),from,to,false),extra,mobile,roller,incoming);
     }
     private List<EnergyIntegral.Sample> fieldSamples(long from,long to,String metric,String source,String device){
         HistoryQuery query=HistoryQuery.raw(Math.max(0,from-EnergyIntegral.LOOKAROUND),Math.min(System.currentTimeMillis(),to+EnergyIntegral.LOOKAROUND),metric,source);
@@ -578,7 +578,7 @@ final class HistoryDb extends SQLiteOpenHelper {
         return samples;
     }
 
-    private JSONObject energyJson(EnergyIntegral.Result result,long from,long to,String kind)throws Exception{
+    JSONObject energyJson(EnergyIntegral.Result result,long from,long to,String kind)throws Exception{
         JSONArray points=new JSONArray();
         for(EnergyIntegral.Point p:result.points)points.put(new JSONObject().put("t",p.time).put("last",p.time).put("v",p.wh).put("min",p.wh).put("max",p.wh).put("n",1).put("gap",p.gap).put("kind",kind).put("device","calculated-"+kind).put("origin","calculated"));
         Object total=result.wh==null?JSONObject.NULL:result.wh;

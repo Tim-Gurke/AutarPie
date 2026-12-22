@@ -15,10 +15,10 @@ public final class MobileSolarAccountingTest {
         s.add(new Interval(T,T+H,fixed,fixed));b.add(new Interval(T,T+H,net,net));v.add(new Interval(T,T+H,voltage,voltage));models.add(model(T,T+H,potential,false,site));
         return MobileSolarAccounting.adjust(T,T+H,s,b,List.of(new Interval(T,T+H,state,state)),v,Collections.emptyList(),models,models,roller);
     }
-    @Test public void observedNightLoadResolvesTheReported155Plus9Minus211Contradiction(){
-        MobileSolarAccounting.Result r=estimate(155,211,9,3,13.7,true,List.of(),"site");assertEquals(1,r.mobile.size());assertEquals(60,r.mobile.get(0).interval.a,0);assertEquals(ModelInterval.BALANCED,r.mobile.get(0).basis);
+    @Test public void unexplainedSurplusCannotRaiseNineWhToSixty(){
+        MobileSolarAccounting.Result r=estimate(155,211,9,3,13.7,true,List.of(),"site");assertEquals(1,r.mobile.size());assertEquals(9,r.mobile.get(0).interval.a,0);assertEquals(0,r.mobile.get(0).basis);
         EnergyIntegral.Flow f=EnergyIntegral.flowIntervals(List.of(new Interval(T,T+H,155,155)),List.of(new Interval(T,T+H,211,211)),T,T+H,T,T+H,r.extra,r.mobile);
-        assertEquals(4,f.consumption.wh,1e-8);assertEquals(H,f.consumption.adjustedMillis);assertEquals(H,f.consumption.coveredMillis);assertEquals(211,f.balance.wh,0);
+        assertNull(f.consumption.wh);assertEquals(H,f.consumption.inconsistentMillis);assertEquals(211,f.balance.wh,0);
     }
     @Test public void floatUsesPlausibleDemandRatherThanAllAvailableSun(){
         MobileSolarAccounting.Result r=estimate(0,0,70,5,14.1,true,List.of(),"site");assertEquals(4,r.mobile.get(0).interval.a,0);assertTrue((r.mobile.get(0).basis&ModelInterval.LIMITED)!=0);
@@ -26,8 +26,8 @@ public final class MobileSolarAccountingTest {
     @Test public void limitingDoesNotBlindlySwitchOffMobileOrIgnoreKnownRollerLoad(){
         MobileSolarAccounting.Result r=estimate(20,0,70,4,14.2,true,List.of(new Interval(T,T+H,50,50)),"site");assertEquals(34,r.mobile.get(0).interval.a,0);
     }
-    @Test public void independentlyRecordedRollerDemandCanExposeAnUnderestimateEvenBeforeTheResidualTurnsNegative(){
-        MobileSolarAccounting.Result r=estimate(155,49,9,3,13.7,true,List.of(new Interval(T,T+H,150,150)),"site");assertEquals(48,r.mobile.get(0).interval.a,0);
+    @Test public void loadIsNotEvidenceForSolar(){
+        MobileSolarAccounting.Result r=estimate(155,49,9,3,13.7,true,List.of(new Interval(T,T+H,150,150)),"site");assertEquals(9,r.mobile.get(0).interval.a,0);
     }
     @Test public void noPriorIsNotAZeroWattDeviceLoad(){
         MobileSolarAccounting.Result r=estimate(0,0,70,5,14.1,false,List.of(),"site");assertTrue(r.mobile.isEmpty());assertEquals(H,r.missingPriorMillis);
@@ -43,5 +43,16 @@ public final class MobileSolarAccountingTest {
     }
     @Test public void plausibleBulkWeatherEstimateIsNotReplacedByTheNightMinimum(){
         MobileSolarAccounting.Result r=estimate(155,49,60,3,13.7,true,List.of(),"site");assertEquals(60,r.mobile.get(0).interval.a,0);assertEquals(0,r.mobile.get(0).basis);
+    }
+    @Test public void manualChargerNeverBecomesFiftyWhOfSolar(){
+        assertEquals(0,estimate(0,46,0,3,13.3,true,List.of(),"site").mobile.get(0).interval.a,0);
+        assertEquals(0,estimate(0,-4,0,3,13.3,true,List.of(),"site").mobile.get(0).interval.a,0);
+    }
+    @Test public void meteredChargerAndMobileAtFloatAreSeparated(){
+        List<ModelInterval> m=List.of(model(T-12*H,T-11*H,0,true,"site"),model(T,T+H,70,false,"site"));
+        List<Interval> s=List.of(new Interval(T-12*H,T-11*H,0,0),new Interval(T,T+H,0,0));
+        List<Interval> b=List.of(new Interval(T-12*H,T-11*H,-4,-4),new Interval(T,T+H,50,50));
+        var r=MobileSolarAccounting.adjust(T,T+H,s,b,List.of(new Interval(T,T+H,5,5)),List.of(),List.of(),m,m,List.of(),List.of(new Interval(T,T+H,50,50)));
+        assertEquals(4,r.mobile.get(0).interval.a,0);
     }
 }

@@ -51,7 +51,7 @@ final class RollerLedger extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT payload FROM roller_raw WHERE source=? AND mac=? AND instr(payload,?)>0 ORDER BY end DESC LIMIT 1",new String[]{plant,mac,"\"at\":"})){if(c.moveToFirst()){JSONArray rows=new JSONArray(c.getString(0));for(int i=rows.length()-1;i>=0;i--){JSONArray v=rows.getJSONArray(i);JSONObject reading=v.optJSONObject(8);if(reading!=null&&reading.optLong("at")>0)return new JSONObject(reading.toString()).put("power",v.getDouble(3)).put("source","Gespeicherte BMS-Aufzeichnung");}}}
         return new JSONObject();
     }
-    private static boolean assigned(JSONArray sample){return sample.length()<9||sample.optJSONObject(8)==null||sample.optJSONObject(8).optBoolean("chargeAssigned",true);}
+    static boolean assigned(JSONArray sample){return sample.length()<9||sample.optJSONObject(8)==null||sample.optJSONObject(8).optBoolean("chargeAssigned",true);}
     /** A fresh derivation from raw intervals is idempotent across repeated syncs. */
     synchronized JSONObject observedDays(String plant,String mac,long from,long to,String timezone)throws JSONException{
         JSONObject days=new JSONObject(),sessions=new JSONObject();java.time.ZoneId zone;

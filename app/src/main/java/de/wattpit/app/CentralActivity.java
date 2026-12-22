@@ -228,9 +228,20 @@ public final class CentralActivity extends Activity {
             form.addView(option);
         }
         if (switches.isEmpty()) text(form, "Verbundene Anzeigehandys erscheinen hier nach dem ersten Abgleich.", 14, TEXT);
-        all.setOnCheckedChangeListener((view, enabled) -> {
-            for (CheckBox option : switches.values()) option.setEnabled(!enabled);
+        Runnable updateAccess=()->{
+            boolean legacy=primary.getSelectedItemPosition()==0;
+            all.setEnabled(legacy);all.setAlpha(legacy?1f:.5f);
+            for(CheckBox option:switches.values()){
+                option.setEnabled(legacy&&!all.isChecked());
+                option.setAlpha(option.isEnabled()?1f:.5f);
+            }
+        };
+        primary.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(android.widget.AdapterView<?> parent,android.view.View item,int pos,long id){updateAccess.run();}
+            public void onNothingSelected(android.widget.AdapterView<?> parent){updateAccess.run();}
         });
+        all.setOnCheckedChangeListener((view,enabled)->updateAccess.run());
+        updateAccess.run();
         dialog("Bluetooth-Zugriff zum Roller-BMS", form, () -> {
             java.util.Set<String> allowed = new java.util.HashSet<>();
             switches.forEach((id, option) -> { if (option.isChecked()) allowed.add(id); });

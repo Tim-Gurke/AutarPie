@@ -94,7 +94,7 @@ final class MobileSolarDisplay {
         }
         return contexts;
     }
-    static final class Model {final List<ModelInterval> extra=new ArrayList<>(),mobile=new ArrayList<>();long missingPriorMillis,abnormalMillis,limitedMillis;}
+    static final class Model {TransferFlow transfers;final List<ModelInterval> extra=new ArrayList<>(),mobile=new ArrayList<>();long missingPriorMillis,abnormalMillis,limitedMillis;}
     /** Original hourly weather for the saved site/geometry, independent of today's rolling cache. */
     static final class LearningInputs {
         final Map<String,NavigableMap<Long,Hour>> series=new HashMap<>();

@@ -132,9 +132,11 @@ final class ViewerAnalysis {
             for(String table:AnalysisExchange.ALL){
                 if(comparisonsOnly&&!table.equals("forecasts"))continue;
                 if(!learning&&!comparisonsOnly&&(table.equals("observations")||table.equals("forecasts")||table.equals("confirmed_setups")))continue;
-                if(!learning&&table.equals("roller_raw")&&!operation.equals("rollerEnergy"))continue;
+                boolean transfers=operation.startsWith("energy")||operation.equals("dailyEnergy")||operation.equals("mobileDay")||
+                    (operation.equals("dashboardHistory")||operation.equals("history"))&&operationArgs!=null&&Arrays.asList("mobileSolarPower","mobileSolarEnergy","consumptionEnergy","flowSolarEnergy","flowBalanceEnergy","externalEnergy","rollerNetEnergy","externalPower").contains(operationArgs.optString(2));
+                if(!learning&&!transfers&&table.equals("roller_raw")&&!operation.equals("rollerEnergy"))continue;
                 if(!learning&&table.equals("load_raw")&&!operation.equals("loadHistory"))continue;
-                if(!learning&&table.equals("charger_raw")&&!operation.equals("chargerJournal"))continue;
+                if(!learning&&!transfers&&table.equals("charger_raw")&&!operation.equals("chargerJournal"))continue;
                 if(!versions.has(table)&&table.equals("charger_raw"))continue;
                 if(!versions.has(table))throw new IOException("Bitte Zentrale und Anzeigen auf dieselbe AutarPie-Version aktualisieren.");
                 String version=versions.getString(table),scope=(table.equals("model_weather")||table.equals("device_settings")||table.equals("input_intervals")||table.equals("roller_raw")||(table.equals("load_raw")||table.equals("charger_raw")))?":"+from+":"+to:"";

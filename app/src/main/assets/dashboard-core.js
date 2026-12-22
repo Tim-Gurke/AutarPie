@@ -19,7 +19,10 @@
     consumed:     {label:'Entnommene Kapazität', group:'Akku', kind:'shunt', field:'consumed', units:['Ah','mAh'], min:0, max:100, digits:1, color:'#81baf4', hint:'Vom Shunt seit seiner letzten Voll-Synchronisation gezählte Ah. Optionaler Zusatzwert.'},
     alarm:        {label:'Shunt-Alarm', group:'Akku', kind:'shunt', field:'alarm', units:['Code'], min:0, max:255, digits:0, color:'#e8bb57', status:true},
     solar:        {label:'Solarleistung', group:'Solar', kind:'solar', field:'solar', units:['W','kW'], min:0, max:300, digits:0, color:'#e8bb57'},
-    mobileSolarPower:{label:'Solarleistung mobil',group:'Solar',kind:'mobile',backend:'mobileSolarPower',modelPower:true,units:['W','kW'],min:0,max:200,digits:0,color:'#e8bb57',hint:'Geschätzte zusätzliche Solarleistung aus Wetter, gespeicherter Aufstellung und plausibler Messbilanz. Bei Ladebegrenzung oder zu kleinem Wetterwert kann ein zuvor unabhängig beobachteter Grundbedarf die Schätzung stützen. Keine Liveablesung des PWM-Reglers. Mobil aus oder kein mobiles Modul: 0 W ab diesem Zeitpunkt. Fehlende Grundlagen bei aktivem Modul bleiben unbekannt.'},
+    mobileSolarPower:{label:'Solarleistung mobil',group:'Solar',kind:'mobile',backend:'mobileSolarPower',modelPower:true,units:['W','kW'],min:0,max:200,digits:0,color:'#e8bb57',hint:'Geschätzte zusätzliche Solarleistung aus Wetter, gespeicherter Aufstellung und plausibler Messbilanz. Bei Ladebegrenzung kann ein zuvor unabhängig beobachteter Grundbedarf die Schätzung stützen. Keine Liveablesung des PWM-Reglers. Mobil aus oder kein mobiles Modul: 0 W ab diesem Zeitpunkt. Fehlende Grundlagen bei aktivem Modul bleiben unbekannt.'},
+    externalPower:{label:'Externe Ladeleistung',group:'Energie',kind:'computed',backend:'externalPower',units:['W','kW'],min:0,max:200,digits:1,color:'#61d5ce',hint:'Summe der aktuellen 608PD-Ausgänge am Wohnwagen. Nur zugeordnete und erreichbare Lader.'},
+    externalEnergy:{label:'Extern geladen',group:'Energie',kind:'computed',backend:'externalEnergy',flow:'external',units:['Wh','kWh'],min:0,max:1000,digits:2,color:'#61d5ce',energy:true,hint:'Am Wohnwagen gemessene 608PD-Abschnitte, einschließlich Rückladung vom Roller. Messlücken bleiben offen.'},
+    rollerNetEnergy:{label:'Ladebilanz Roller',group:'Energie',kind:'computed',backend:'rollerNetEnergy',flow:'rollerNet',units:['Wh','kWh'],min:-1000,max:1000,digits:2,color:'#a2afff',energy:true,hint:'Vom Roller geliefert abzüglich geschätzter Entnahme für den Roller. Plus bedeutet Gewinn für den Wohnwagen.'},
     mobileSolarEnergy:{label:'Solarertrag mobil',group:'Energie',kind:'mobile',backend:'mobileSolarEnergy',flow:'mobile',units:['Wh','kWh'],min:0,max:1000,digits:2,color:'#e8bb57',energy:true,estimated:true,hint:'Geschätzter genutzter Ertrag der nicht separat gemessenen mobilen Kreise im gewählten Zeitraum. Erkennbare Ladebegrenzung wird berücksichtigt; verfügbares Sonnenpotenzial ist nicht automatisch tatsächlicher Ertrag. Frühere aktive Zeiten bleiben nach Mobil aus erhalten; unbekannte Aufstellung oder Wetterlücken zählen nicht als Null. Bereits am Solarregler gemessene Kreise werden nicht doppelt gezählt.'},
     yieldWh:      {label:'Solarertrag heute', group:'Solar', kind:'solar', field:'yieldWh', units:['kWh','Wh'], min:0, max:2000, digits:2, color:'#e8bb57'},
     solarEnergy:  {label:'Solarertrag',group:'Energie',kind:'solar',backend:'flowSolarEnergy',flow:'solar',units:['Wh','kWh'],min:0,max:2000,digits:2,color:'#e8bb57',energy:true,hint:'Ertrag des gemessenen Solarreglers. Solarertrag, Verbrauch und Bilanz verwenden ab Sonnenaufgang gemeinsam erfasste Solar- und Shuntabschnitte. Ein ungemessener PWM-Regler fehlt im Ertrag.'},
@@ -347,6 +350,11 @@
   function liveValue(metric,shunt,solar,snapshot,now=Date.now(),chargeEstimate=null,tile={}) {
     if(M.catalog[metric])return M.read({...tile,metric},snapshot,shunt,solar,source=>convert(liveValue(source.metric,shunt,source.device?(snapshot.readings||[]).find(r=>r.device===source.device):solar,snapshot,now,chargeEstimate,source),source.unit||CATALOG[source.metric]?.units[0],source.metric,snapshot),now).value;
     const m=CATALOG[metric],r=m.kind==='shunt'?shunt:tile.device?(snapshot.readings||[]).find(r=>r.device===tile.device):solar;
+    if(metric==='externalPower'){
+      const chargers=(snapshot.energy?.chargerProfiles||[]).filter(p=>p.enabled!==false&&p.role==='house-source');
+      const valid=chargers.map(p=>p.sample).filter(s=>s&&finite(s.at)&&now>=s.at&&now-s.at<=10000&&(s.mode===0||s.mode===1&&finite(s.current)&&finite(s.voltage)));
+      return valid.length?valid.reduce((sum,s)=>sum+(s.mode===1?s.voltage*s.current:0),0):null;
+    }
     if(metric==='pvVoltage')return pvMeasurement(snapshot,tile.device||snapshot.devices?.find(d=>d.kind==='solar')?.mac,r,now)?.value??null;
     if(tile.device&&m.kind==='solar'&&!M.fresh(r,now))return null;
     if(m.kind==='roller'){const raw=snapshot.roller;if(!raw)return null;const b=R.displayState(raw,now);const l=(b.fresh?b.live:b.lastKnown)||{},v=m.field==='stored'?finite(l.remainingAh)?l.remainingAh*b.profile.nominalVoltage:finite(l.soc)?l.soc/100*b.profile.capacityAh*b.profile.nominalVoltage:null:m.field==='temperature'?Array.isArray(l.temperatures)&&l.temperatures.length?Math.max(...l.temperatures.filter(finite)):null:l[m.field];return finite(v)?Number(v):null;}
@@ -508,7 +516,7 @@
       }else if(m.kind==='isdt'||m.kind==='output'){
         const reading=m.kind==='isdt'?snapshot.energy?.charger:M.output(snapshot,t,now);
         at=reading?.at||at;missing=!at||now<at||now-at>(m.kind==='isdt'?10000:45000);
-      }else if(m.kind==='computed')missing=info?.value==null;
+      }else if(t.metric==='externalPower')missing=liveValue(t.metric,shunt,solar,snapshot,now)==null;else if(m.kind==='computed')missing=info?.value==null;
     }
     const localBms=live&&m.kind==='roller'&&snapshot.roller?.cockpitReading&&!missing;
     const stale=!!(data?.stale||data?.pending||data?.refreshError||data?.error||info?.stale||missing||(offline&&!localBms));

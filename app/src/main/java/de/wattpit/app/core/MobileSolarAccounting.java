@@ -37,19 +37,22 @@ public final class MobileSolarAccounting {
     private static void cuts(TreeSet<Long> cuts,List<Interval> values,long from,long to){for(Interval x:values){if(x.from>from&&x.from<to)cuts.add(x.from);if(x.to>from&&x.to<to)cuts.add(x.to);}}
     private static List<Interval> intervals(List<ModelInterval> values){List<Interval> out=new ArrayList<>();for(ModelInterval x:values)out.add(x.interval);return out;}
     public static Result adjust(long from,long to,List<Interval> solar,List<Interval> battery,List<Interval> states,List<Interval> voltage,List<Interval> soc,List<ModelInterval> extra,List<ModelInterval> mobile,List<Interval> roller){
+        return adjust(from,to,solar,battery,states,voltage,soc,extra,mobile,roller,Collections.emptyList());
+    }
+    public static Result adjust(long from,long to,List<Interval> solar,List<Interval> battery,List<Interval> states,List<Interval> voltage,List<Interval> soc,List<ModelInterval> extra,List<ModelInterval> mobile,List<Interval> roller,List<Interval> external){
         Result result=new Result();if(to<=from)return result;
         long earliest=from-4*DAY;TreeSet<Long> cuts=new TreeSet<>();cuts.add(from);cuts.add(to);
-        for(List<Interval> x:Arrays.asList(solar,battery,states,voltage,soc,intervals(extra),intervals(mobile),roller))cuts(cuts,x,earliest,to);
-        Series sun=new Series(solar),net=new Series(battery),phase=new Series(states),volts=new Series(voltage),charge=new Series(soc),special=new Series(roller);
+        for(List<Interval> x:Arrays.asList(solar,battery,states,voltage,soc,intervals(extra),intervals(mobile),roller,external))cuts(cuts,x,earliest,to);
+        Series sun=new Series(solar),net=new Series(battery),phase=new Series(states),volts=new Series(voltage),charge=new Series(soc),special=new Series(roller),incoming=new Series(external);
         List<PriorSample> samples=new ArrayList<>();Map<String,Prior> priors=new HashMap<>();int ei=0,mi=0;Long last=null;
         for(long end:cuts){if(last==null){last=end;continue;}long start=last;last=end;
             while(ei<extra.size()&&extra.get(ei).interval.to<=start)ei++;while(mi<mobile.size()&&mobile.get(mi).interval.to<=start)mi++;
             if(ei>=extra.size()||mi>=mobile.size())continue;ModelInterval e=extra.get(ei),m=mobile.get(mi);
             if(e.interval.from>start||e.interval.to<end||m.interval.from>start||m.interval.to<end)continue;
-            Interval s=sun.at(start,end),b=net.at(start,end),v=volts.at(start,end),state=phase.at(start,end),c=charge.at(start,end),r=special.at(start,end);
+            Interval s=sun.at(start,end),b=net.at(start,end),v=volts.at(start,end),state=phase.at(start,end),c=charge.at(start,end),r=special.at(start,end),input=incoming.at(start,end);
             double specialA=r==null?0:r.value(start),specialB=r==null?0:r.value(end);
             // Only independently observed load, with no mobile production or during confirmed night.
-            if(s!=null&&b!=null&&(!e.estimated||e.night)&&Math.max(e.interval.value(start),e.interval.value(end))==0&&specialA==0&&specialB==0){
+            if(input==null&&s!=null&&b!=null&&(!e.estimated||e.night)&&Math.max(e.interval.value(start),e.interval.value(end))==0&&specialA==0&&specialB==0){
                 double load=(s.value(start)+s.value(end)-b.value(start)-b.value(end))/2;
                 if(load>=0&&Double.isFinite(load))samples.add(new PriorSample(start,end,load,v==null?Double.NaN:(v.value(start)+v.value(end))/2,e.site));
             }
@@ -57,6 +60,7 @@ public final class MobileSolarAccounting {
             if(!e.estimated||e.night){result.extra.add(e.slice(a,end));result.mobile.add(m.slice(a,end));continue;}
             if(s==null||b==null)continue;
             double sa=s.value(a),sb=s.value(end),ba=b.value(a),bb=b.value(end),ea=e.interval.value(a),eb=e.interval.value(end);
+            if(input!=null){ba-=input.value(a);bb-=input.value(end);}
             double st=state==null?Double.NaN:state.value(a),stEnd=state==null?Double.NaN:state.value(end);
             boolean limited=st==4||st==5||st==6||st==7||st==247||st==252||stEnd==4||stEnd==5||stEnd==6||stEnd==7||stEnd==247||stEnd==252||c!=null&&Math.max(c.value(a),c.value(end))>=99.5;
             boolean negative=sa+ea-ba<0||sb+eb-bb<0;
@@ -76,6 +80,10 @@ public final class MobileSolarAccounting {
             // Enough measured fixed production can cover the assumed load by itself.
             ma=Math.max(0,ma);mb=Math.max(0,mb);
             if(Math.max(ma,mb)>e.ratedWatts){result.abnormalMillis+=end-a;continue;}
+            // A residual cannot independently identify another solar source.
+            if(ma>ea||mb>eb){
+                result.extra.add(e.slice(a,end));result.mobile.add(m.slice(a,end));continue;
+            }
             int basis=ModelInterval.BALANCED|(limited?ModelInterval.LIMITED:0);
             result.extra.add(new ModelInterval(new Interval(a,end,ma,mb),true,e.ratedWatts,false,e.site,basis));
             result.mobile.add(new ModelInterval(new Interval(a,end,ma,mb),true,m.ratedWatts,false,m.site,basis));

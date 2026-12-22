@@ -98,6 +98,32 @@
       const order=this.config.blockOrder.filter(key=>labels[key]);
       controls.innerHTML='<p>Reihenfolge der Blöcke</p>'+order.map((key,i)=>`<div class="overview-order-row"><span>${labels[key]}</span><button class="quiet" data-block="${key}" data-move="-1" aria-label="${labels[key]} nach oben" ${i===0?'disabled':''}>↑</button><button class="quiet" data-block="${key}" data-move="1" aria-label="${labels[key]} nach unten" ${i===order.length-1?'disabled':''}>↓</button></div>`).join('');
       controls.querySelectorAll('button').forEach(button=>button.onclick=()=>{const i=order.indexOf(button.dataset.block),next=i+Number(button.dataset.move);if(next<0||next>=order.length)return;const a=this.config.blockOrder.indexOf(order[i]),b=this.config.blockOrder.indexOf(order[next]);[this.config.blockOrder[a],this.config.blockOrder[b]]=[this.config.blockOrder[b],this.config.blockOrder[a]];this.commit();controls.querySelector(`[data-block="${button.dataset.block}"][data-move="${button.dataset.move}"]`)?.focus({preventScroll:true});});
+      this.sortStorage();
+    }
+    sortStorage(){
+      const host=$('storage')?.querySelector('.autarpie-dashboard-host'),panel=$('rollerPanel'),watch=$('watch-storage');
+      if(!host||!panel||!watch||!host.contains(this.board))return;
+      const nodes={tiles:host,storage:panel,limits:watch},labels={tiles:'Eigene Kacheln',storage:'Zusatzspeicher',limits:'Ladegrenzen'};
+      const key='autarpie-storage-order-'+screenProfile();
+      let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]');}catch(_){}
+      const order=[...new Set([...(Array.isArray(saved)?saved:[]),...Object.keys(nodes)])].filter(k=>Object.hasOwn(nodes,k));
+      const first=Array.from(host.parentNode.children).find(n=>Object.values(nodes).includes(n));
+      let target=first;
+      for(const id of order){const node=nodes[id];if(node!==target)host.parentNode.insertBefore(node,target);target=node.nextElementSibling;}
+      const controls=$('overviewOrder');controls.querySelector('.storage-order')?.remove();
+      if(!this.editing)return;
+      const section=document.createElement('div');section.className='storage-order';section.innerHTML='<p>Bereiche im Roller-Dashboard</p>';
+      order.forEach((id,i)=>{
+        const row=document.createElement('div');row.className='overview-order-row';row.innerHTML='<span>'+labels[id]+'</span>';
+        for(const d of [-1,1]){
+          const b=document.createElement('button');b.className='quiet';b.textContent=d<0?'↑':'↓';b.disabled=!order[i+d];
+          b.setAttribute('aria-label',labels[id]+(d<0?' nach oben':' nach unten'));
+          b.onclick=()=>{[order[i],order[i+d]]=[order[i+d],order[i]];try{localStorage.setItem(key,JSON.stringify(order));}catch(_){b.textContent='Speichern fehlgeschlagen';return;}this.sortStorage();};
+          row.append(b);
+        }
+        section.append(row);
+      });
+      controls.prepend(section);
     }
     layout() {
       const profile=screenProfile();
@@ -187,6 +213,7 @@
       } catch(_){const missing={points:[],summary:{},error:true};data=m.flow?{solar:missing,consumption:missing,balance:missing,mobile:missing,error:true}:missing;}
       // A fixed period (for example sunset) must retry a failed first read. Its
       // bounds will not move, so caching an error here would hide the retry path.
+      if(m.flow)for(const kind of ['external','rollerNet'])data[kind]??={points:[],summary:{},pending:!!data.pending,error:!!data.error};
       if(!data.pending&&!data.refreshing&&!data.error&&!data.stale&&!data.refreshError){if(this.cache.size>128)this.cache.clear();this.cache.set(key,data);}
       return m.flow?data[m.flow]:data;
     }
@@ -279,7 +306,7 @@
         if(window?.solarFrom!=null&&t.metric==='solar'&&!m.flow&&data){const points=(data.points||[]).filter(p=>p.t>=window.from&&p.t<=window.to);data={...data,points,summary:this.summary(points)};}
         const shown=C.tileDisplayValue(t,data,shunt,solar,snapshot,this.chargeEstimate);
         const value=C.convert(shown.value,t.unit,t.metric,snapshot);
-        const info=globalThis.AutarPieMetricUI?.describe(t,snapshot,shunt,solar,m.resourceCategory==='scooter'?Date.now():now);const estimated=m.modelPower||m.estimated||info?.estimated||data?.summary?.modelledMillis>0;
+        const info=globalThis.AutarPieMetricUI?.describe(t,snapshot,shunt,solar,m.resourceCategory==='scooter'?Date.now():now);const estimated=m.modelPower||m.estimated||info?.estimated||data?.summary?.estimated||data?.summary?.modelledMillis>0;
         const reading=`<strong class="tile-number">${esc(C.format(value,t))}</strong><span class="tile-unit">${!m.status?esc(t.unit):''}${estimated?'<small class="tile-estimate-tag"> · geschätzt</small>':''}</span>`;
         const visual=el.querySelector('.tile-visual');
         if(t.type==='gauge')visual.innerHTML=this.gauge(t,value,reading);
@@ -295,15 +322,15 @@
         if(!window && t.metric==='power' && C.finite(shunt?.power))hint=shunt.power>.4?'Akku wird geladen':shunt.power<-.4?'Akku wird entladen':'Bilanz ausgeglichen';
         if(m.energy&&!data?.error)hint=t.period.mode==='sunrise'?`${this.periodLabel(t,window)} · ${Math.floor((data?.summary?.coverage||0)*100)} %`:`Berechnet · ${this.periodLabel(t,window)} · ${Math.floor((data?.summary?.coverage||0)*100)} % erfasst`;
         if(m.energy&&data?.summary?.interpolatedMillis>0)hint=this.periodLabel(t,window)+' · '+Math.floor((data.summary.measuredCoverage??data.summary.coverage??0)*100)+' % gemessen · kurz interpoliert';
-        if(data?.summary?.modelledMillis>0)hint=this.periodLabel(t,window)+' · '+Math.floor((data.summary.coverage||0)*100)+' % abgedeckt · mit mobilem Modellanteil';
+        if(data?.summary?.estimated||data?.summary?.modelledMillis>0)hint=this.periodLabel(t,window)+' · '+Math.floor((data.summary.coverage||0)*100)+' % abgedeckt · mit mobilem Modellanteil';
         if(t.type==='chart'&&C.usesLiveValue(t))hint=`${shown.at?'Letzter Messwert':C.finite(value)?'Aktuell':'Kein Livewert'} · ${data?.error?'Verlauf nicht verfügbar':(t.period.mode==='sunrise'?'':'Verlauf: ')+this.periodLabel(t,window)}`;
         else if(data?.error)hint='Zeitraum nicht verfügbar';
         if(data?.pending)hint=data.stale?'Letzter Stand · neue Daten werden geladen …':'Daten werden im Hintergrund geladen …';
         else if(data?.refreshError)hint='Letzter Stand · Aktualisierung fehlgeschlagen';
         else if(data?.stale)hint='Letzter Stand · '+hint;
         else if(data?.refreshing)hint+=' · Aktualisierung im Hintergrund';
-        if(m.modelPower||m.estimated||data?.summary?.modelledMillis>0)hint='Geschätzt · '+hint;
-        if(data?.summary?.inconsistentMillis>0)hint+=' · Schätzung und Messbilanz passen teilweise nicht zusammen';
+        if(m.modelPower||m.estimated||data?.summary?.estimated||data?.summary?.modelledMillis>0)hint='Geschätzt · '+hint;
+        if(data?.summary?.inconsistentMillis>0)hint+=' · Ungeklärte Zufuhr oder abweichende Schätzung';
         if(data?.summary?.adjustedMillis>0)hint+=' · bilanzgestützt';
         if(data?.summary?.limitedMillis>0)hint+=' · Ladebegrenzung berücksichtigt';
         if(data?.summary?.missingPriorMillis>0)hint+=' · Ladebegrenzung, Grundbedarf noch unbekannt';

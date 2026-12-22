@@ -16,7 +16,7 @@ import de.wattpit.app.core.SolarEquipment;
 /** Forecast history is separate from measurements. All history work runs off the UI/bridge thread. */
 final class SolarPlanning extends SQLiteOpenHelper {
     static final int ALGORITHM=1722;
-    static final String DAILY_ENERGY_CACHE_VERSION="mobile-day-v2";
+    static final String DAILY_ENERGY_CACHE_VERSION="mobile-day-v3";
     private final RollerLedger rollerLedger;
     private final Context context;
     private final String previewName;
@@ -129,12 +129,13 @@ final class SolarPlanning extends SQLiteOpenHelper {
     void flushInputs()throws Exception{worker.submit(()->{}).get(10,TimeUnit.SECONDS);}
     private MobileSolarDisplay.Model displayModel(long from,long to,String source)throws Exception{
         long lookback=Math.max(0,from/86400000L*86400000L-4L*86400000L);MobileSolarDisplay.Model potential=display.model(lookback,to);
+        TransferFlow transfers=TransferFlow.read(repository,rollerLedger,from,to);
         boolean needsAccounting=false;for(de.wattpit.app.core.EnergyIntegral.ModelInterval m:potential.extra)if(m.estimated&&m.interval.to>from&&m.interval.from<to){needsAccounting=true;break;}
-        if(!needsAccounting){MobileSolarDisplay.Model result=new MobileSolarDisplay.Model();for(de.wattpit.app.core.EnergyIntegral.ModelInterval m:potential.extra){long a=Math.max(from,m.interval.from),b=Math.min(to,m.interval.to);if(b>a)result.extra.add(m.slice(a,b));}for(de.wattpit.app.core.EnergyIntegral.ModelInterval m:potential.mobile){long a=Math.max(from,m.interval.from),b=Math.min(to,m.interval.to);if(b>a)result.mobile.add(m.slice(a,b));}return result;}
+        if(!needsAccounting){MobileSolarDisplay.Model result=new MobileSolarDisplay.Model();for(de.wattpit.app.core.EnergyIntegral.ModelInterval m:potential.extra){long a=Math.max(from,m.interval.from),b=Math.min(to,m.interval.to);if(b>a)result.extra.add(m.slice(a,b));}for(de.wattpit.app.core.EnergyIntegral.ModelInterval m:potential.mobile){long a=Math.max(from,m.interval.from),b=Math.min(to,m.interval.to);if(b>a)result.mobile.add(m.slice(a,b));}result.transfers=transfers;transfers.include(result.extra);return result;}
         List<de.wattpit.app.core.SampleTimeline.Interval> special=new ArrayList<>();JSONArray rows=rollerLedger.read(RollerLedger.source(repository.prefs),lookback,to);
         for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);long a=r.optLong("from"),b=r.optLong("to");double wh=r.optDouble("wh",Double.NaN);if(b>a&&Double.isFinite(wh)&&wh>=0)special.add(new de.wattpit.app.core.SampleTimeline.Interval(a,b,wh*3600000/(b-a),wh*3600000/(b-a)));}
-        de.wattpit.app.core.MobileSolarAccounting.Result adjusted=repository.db.adjustMobileModel(lookback,from,to,source,potential.extra,potential.mobile,special);
-        MobileSolarDisplay.Model result=new MobileSolarDisplay.Model();result.extra.addAll(adjusted.extra);result.mobile.addAll(adjusted.mobile);result.missingPriorMillis=adjusted.missingPriorMillis;result.abnormalMillis=adjusted.abnormalMillis;result.limitedMillis=adjusted.limitedMillis;return result;
+        de.wattpit.app.core.MobileSolarAccounting.Result adjusted=repository.db.adjustMobileModel(lookback,from,to,source,potential.extra,potential.mobile,special,transfers.external);
+        MobileSolarDisplay.Model result=new MobileSolarDisplay.Model();result.extra.addAll(adjusted.extra);result.transfers=transfers;transfers.include(result.extra);result.mobile.addAll(adjusted.mobile);result.missingPriorMillis=adjusted.missingPriorMillis;result.abnormalMillis=adjusted.abnormalMillis;result.limitedMillis=adjusted.limitedMillis;return result;
     }
     private JSONObject modelNotes(JSONObject data,MobileSolarDisplay.Model model)throws Exception{
         data.getJSONObject("summary").put("missingPriorMillis",model.missingPriorMillis).put("abnormalMillis",model.abnormalMillis).put("limitedUnknownMillis",model.limitedMillis).put("mobileAccountingVersion",2);return data;
@@ -143,6 +144,12 @@ final class SolarPlanning extends SQLiteOpenHelper {
         long until=Math.min(to,System.currentTimeMillis());MobileSolarDisplay.Model model=displayModel(from,until,source);
         JSONObject result=repository.db.energyFlow(from,until,solarFrom,solarTo,source,model.extra,model.mobile).put("accountingVersion",2);
         modelNotes(result.getJSONObject("consumption"),model);
+        TransferFlow t=model.transfers;
+        result.put("transfers",t.totals(from,until));
+        result.put("external",repository.db.energyJson(de.wattpit.app.core.EnergyIntegral.calculateIntervals(t.external,from,until,false,true),from,until,"external"));
+        JSONObject net=repository.db.energyJson(de.wattpit.app.core.EnergyIntegral.calculateIntervals(t.net,from,until,false,true),from,until,"rollerNet");
+        net.getJSONObject("summary").put("estimated",!t.draw.isEmpty());
+        result.put("rollerNet",net);
         JSONObject mobile=modelNotes(result.getJSONObject("mobile"),model);
         if(source.equals("all")&&until>from&&until-from<=26L*3600000){
             try{archiveDisplayedMobileDay(from,until,mobile.getJSONObject("summary"),model);}
@@ -230,11 +237,13 @@ final class SolarPlanning extends SQLiteOpenHelper {
         String owner=mobileArchiveOwner();
         JSONObject retained=MobileDayArchive.day(getReadableDatabase(),owner,date.toString());
         JSONObject summary=new JSONObject().put("day",date.toString());
-        if(!refresh&&retained!=null&&retained.has("mobileWh")){
+        String basisToken=AnalysisResultCache.token(repository,this,rollerLedger,Math.max(0,start-5L*86400000),until);
+        if(!refresh&&retained!=null&&basisToken.equals(retained.optString("transferBasis"))&&retained.has("mobileWh")){
             summary=retained;
         }else{
             JSONObject row=dailyEnergy(start,until,weather).getJSONArray("days").getJSONObject(0);
-            for(String field:new String[]{"mobileWh","mobileCoveredMillis","mobilePeriodMillis","mobilePeriods"})
+            summary.put("transferBasis",basisToken);
+            for(String field:new String[]{"externalWh","rollerNetWh","rollerInWh","rollerReturnWh","rollerDrawWh","pairedDischargeWh","observedRatio","balanceWh","mobileWh","mobileCoveredMillis","mobilePeriodMillis","mobilePeriods"})
                 if(row.has(field))summary.put(field,row.get(field));
         }
         JSONObject sun=weatherDay(date.toString());
@@ -264,13 +273,24 @@ final class SolarPlanning extends SQLiteOpenHelper {
     }
     JSONObject energyFlow(long from,long to,long solarFrom,String source)throws Exception{return energyFlow(from,to,solarFrom,to,source);}
     JSONObject dashboardData(long from,long to,String metric)throws Exception{
+        if(metric.equals("externalPower")){
+            TransferFlow t=TransferFlow.read(repository,rollerLedger,from,Math.min(to,System.currentTimeMillis()));
+            JSONArray points=new JSONArray();long previous=0;double last=0;
+            int stride=Math.max(1,(t.external.size()+1199)/1200),i=0;
+            for(var x:t.external){
+                if(i++%stride==0||x.from!=previous||i==t.external.size())
+                    points.put(new JSONObject().put("t",x.to).put("v",x.b).put("gap",x.from!=previous));
+                previous=x.to;last=x.b;
+            }
+            return new JSONObject().put("points",points).put("summary",new JSONObject().put("last",previous>0?last:JSONObject.NULL).put("n",points.length()));
+        }
         if(metric.equals("mobileSolarPower")){long until=Math.min(to,System.currentTimeMillis());MobileSolarDisplay.Model model=displayModel(from,until,"all");return modelNotes(display.power(from,until,model),model);}
-        String kind=metric.equals("mobileSolarEnergy")?"mobile":metric.equals("consumptionEnergy")?"consumption":metric.equals("flowSolarEnergy")?"solar":metric.equals("flowBalanceEnergy")?"balance":null;
+        String kind=metric.equals("externalEnergy")?"external":metric.equals("rollerNetEnergy")?"rollerNet":metric.equals("mobileSolarEnergy")?"mobile":metric.equals("consumptionEnergy")?"consumption":metric.equals("flowSolarEnergy")?"solar":metric.equals("flowBalanceEnergy")?"balance":null;
         return kind==null?repository.db.dashboardData(from,to,metric):energyFlow(from,to,from,to,"all").getJSONObject(kind);
     }
     JSONArray history(long from,long to,String metric,String source)throws Exception{
-        if(metric.equals("mobileSolarPower"))return dashboardData(from,to,metric).getJSONArray("points");
-        String kind=metric.equals("mobileSolarEnergy")?"mobile":metric.equals("consumptionEnergy")?"consumption":metric.equals("flowSolarEnergy")?"solar":metric.equals("flowBalanceEnergy")?"balance":null;
+        if(metric.equals("externalPower")||metric.equals("mobileSolarPower"))return dashboardData(from,to,metric).getJSONArray("points");
+        String kind=metric.equals("externalEnergy")?"external":metric.equals("rollerNetEnergy")?"rollerNet":metric.equals("mobileSolarEnergy")?"mobile":metric.equals("consumptionEnergy")?"consumption":metric.equals("flowSolarEnergy")?"solar":metric.equals("flowBalanceEnergy")?"balance":null;
         return kind==null?repository.db.query(from,to,metric,source):energyFlow(from,to,from,to,source).getJSONObject(kind).getJSONArray("points");
     }
     JSONObject dailyEnergy(long from,long to,JSONObject weather)throws Exception{
@@ -284,6 +304,11 @@ final class SolarPlanning extends SQLiteOpenHelper {
                 MobileSolarDisplay.Model model=displayModel(start,end,"all");
                 part=repository.db.dailyEnergy(start,end,basis,model.extra);
                 appendMobileDay(part.getJSONArray("days"),start,end,model);
+                JSONObject transfers=model.transfers.totals(start,end);
+                for(int k=0;k<part.getJSONArray("days").length();k++){
+                    JSONObject d=part.getJSONArray("days").getJSONObject(k);
+                    for(Iterator<String> it=transfers.keys();it.hasNext();){String key=it.next();d.put(key,transfers.get(key));}
+                }
                 calculated++;
             }else reused++;
             JSONArray values=part.getJSONArray("days"),weatherDays=basis.optJSONArray("days");
