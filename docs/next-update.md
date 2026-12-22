@@ -2,7 +2,7 @@
 
 ## 22.12.2026 · Praxistest 3.6.0 · Fernsteuerung über den S20-Hotspot
 
-Tim hat die Bildübertragung vom G5 zum S20 über dessen Hotspot bestätigt. Nach dem Ausschalten des G5-Displays blieb das Fernbild zunächst schwarz. Das S20 zeigte anschließend „Verbindung beendet“. Beim erneuten Verbinden ohne neuen QR-Code ging das Display des G5 wieder an und der Android-Startbildschirm erschien auf dem S20. Die Ursache des Sitzungsendes ist offen. Die Bedienung bei dauerhaft dunklem G5-Display ist damit nicht belegt.
+Tim hat die Bildübertragung vom G5 zum S20 über dessen Hotspot bestätigt. Nach dem Ausschalten des G5-Displays blieb das Fernbild zunächst schwarz. Das S20 zeigte anschließend „Verbindung beendet“. Beim erneuten Verbinden ohne neuen QR-Code ging das Display des G5 wieder an und der Android-Startbildschirm erschien auf dem S20. Die Ursache des Sitzungsendes ist offen. Ein Doppeltipp auf das übertragene Bild am S20 dunkelte das G5-Display wieder ab. Ob das Fernbild dabei weiterläuft, ist noch offen.
 
 ## 22.12.2026 · Praxisbeobachtung · Ladezustand Joyor T6e Pro
 
