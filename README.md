@@ -1,10 +1,12 @@
-# AutarPie 3.7.0
+# AutarPie 3.7.1
 
 ![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Ladegeräte, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.7.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.7.0/AutarPie-v3.7.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.7.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.7.1 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.7.1/AutarPie-v3.7.1.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.7.1.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+
+**Neu in 3.7.1** · Bei großen Messarchiven konnte die Solarplanung so viel Arbeitsspeicher belegen, dass die App auch während der Nutzung des Fahr-Cockpits abstürzte. AutarPie verarbeitet die Rohdaten jetzt tageweise. Die bisherige Historie und die Lernstände bleiben erhalten. [Hinweise zum Update und zur Prüfung](docs/changes-3.7.1.md).
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -40,7 +42,7 @@ Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys 
 
 ## Roller und Wohnwagen mit dem 608PD laden
 
-**Neu in 3.7.0** · Das bevorzugte Fahrhandy liest und schaltet das Roller-BMS im Stand. Die Zentrale steuert den 608PD. Unter **Roller und Fahr-Cockpit → Geräte für Roller-BMS freigeben** jedes berechtigte Anzeigehandy separat zulassen. Das Fahrhandy benötigt aktive Bereitschaft, aktuelle Bluetooth-Messungen und bestätigten GPS-Stillstand. Im Ladebereich zuerst den Roller freigeben und die Bestätigung abwarten. Erst danach die Ladung starten. Der Schalter gibt den gesamten Roller frei.
+**Seit 3.7.0** · Das bevorzugte Fahrhandy liest und schaltet das Roller-BMS im Stand. Die Zentrale steuert den 608PD. Unter **Roller und Fahr-Cockpit → Geräte für Roller-BMS freigeben** jedes berechtigte Anzeigehandy separat zulassen. Das Fahrhandy benötigt aktive Bereitschaft, aktuelle Bluetooth-Messungen und bestätigten GPS-Stillstand. Im Ladebereich zuerst den Roller freigeben und die Bestätigung abwarten. Erst danach die Ladung starten. Der Schalter gibt den gesamten Roller frei.
 
 Bei Funklücken bleiben die letzten zugeordneten Werte grau sichtbar. Die Zentrale versucht bei überwachter Ladung frühzeitig, die Verbindung wiederherzustellen. Ein ausstehender Stopp erfordert die Kontrolle direkt am Gerät. Vor dem Sperren Ruhemodus und 0 A sowie geringe Last am BMS prüfen.
 
@@ -58,13 +60,13 @@ Die Freigabe erlaubt die Bedienung des gesamten Android-Bildschirms. Nur für ei
 
 **Neustart freigeben** · Am Zentralhandy unter **Anlagenverbund → Neustart vom Anzeigehandy** separat erlauben. Die Bestätigung erfolgt auf der Anzeige unter **Einstellungen → Zentrale neu starten**. Archivabruf und Diagrammdiagnose bleiben unter **Einstellungen → Zentrale & Verbindungen → Aufzeichnung, Archiv & Autostart ›** erreichbar.
 
-[Android-Prüflauf 3.7.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/51101037415) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/5e2e22edc01d07289ff5898bfb2e523842b6d22f) · [Schalten und Laden](docs/changes-3.7.0.md) · [Fernsteuerung](docs/changes-3.6.0.md) · [Energieflüsse und Standladungen](docs/changes-3.5.0.md)
+[Android-Prüflauf 3.7.1](https://github.com/Tim-Gurke/AutarPie/actions/runs/51163259598) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/0188acd25f628d70566b767b13650d726375f2ed) · [Schalten und Laden](docs/changes-3.7.0.md) · [Fernsteuerung](docs/changes-3.6.0.md) · [Energieflüsse und Standladungen](docs/changes-3.5.0.md)
 
 ## Ansichten
 
-AutarPie 3.7.0 mit Beispieldaten aus der Browserprüfung. Die Laderansicht zeigt die letzte Rückmeldung. In der Mitte stehen die Ladegrenzen für den Weg vom Roller zum Wohnwagen. Rechts ist der Zugang zur Zentrale zu sehen.
+AutarPie 3.7.1 mit Beispieldaten aus der Browserprüfung. Die Laderansicht zeigt die letzte Rückmeldung. In der Mitte stehen die Ladegrenzen für den Weg vom Roller zum Wohnwagen. Rechts ist der Zugang zur Zentrale zu sehen.
 
-<img src="docs/images/autarpie-3.7.0-dark.svg" alt="608PD mit Rückmeldung, Eingang und Akkuseite" width="270"> <img src="docs/images/autarpie-3.7.0-light.svg" alt="Aktuelle Ladestände und Grenzen für Alarm und Stopp" width="270"> <img src="docs/images/autarpie-3.7.0-settings.svg" alt="Zentralenstatus am Anzeigehandy" width="270">
+<img src="docs/images/autarpie-3.7.1-dark.svg" alt="608PD mit Rückmeldung, Eingang und Akkuseite" width="270"> <img src="docs/images/autarpie-3.7.1-light.svg" alt="Aktuelle Ladestände und Grenzen für Alarm und Stopp" width="270"> <img src="docs/images/autarpie-3.7.1-settings.svg" alt="Zentralenstatus am Anzeigehandy" width="270">
 
 ### Weitere Ansichten
 
