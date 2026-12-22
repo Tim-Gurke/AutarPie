@@ -1,10 +1,12 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 22.12.2026 · Offen nach 3.7.0 · Fahr-Cockpit auf dem S20 FE wird wiederholt beendet
+## 22.12.2026 · Nach 3.7.0 · Speicherfehler beim Auswerten der Solarhistorie
 
-Android meldet beim Einrichten des Fahrhandys wiederholtes Beenden von AutarPie. Nach dem Verlassen des Fahr-Cockpits ist das Energie-Dashboard sichtbar. „Fahrbetrieb · auch unterwegs“ war bereits ausgewählt. Die Meldung, dass vor einem Wechsel die Bereitschaft zu beenden ist, ist bei laufender Bereitschaft vorgesehen. Der genaue Auslöser des Absturzes ist offen.
+Drei Prozessabbrüche auf einem Anzeigehandy sind als OutOfMemoryError bei 256 MiB Java-Heap belegt. Die Aufrufkette führt von SolarPlanning.request über HistoryDb.planningObservations und EnergyIntegral.powerIntervals zu SampleTimeline.intervals. Der Prozessabbruch beendet auch das geöffnete Fahr-Cockpit. Die Moduswahl „Fahrbetrieb · auch unterwegs“ ist korrekt. Der spätere Befund ersetzt den anfänglichen Verdacht auf einen Fehler im Modusdialog.
 
-Prüfen, wann der Fehler auftritt (Beenden der Bereitschaft, Modusdialog, Rückkehr oder selbständig). Android-Absturzprotokoll der App auswerten, sofern verfügbar. Mit zugewiesenem Fahrhandy beim Stoppen und erneuten Öffnen prüfen, ob Cockpit, BMS-Dienst und Übergabe stabil bleiben. Keine privaten Protokolle ins Repository übernehmen.
+Vorbereitete Korrektur ohne APK · Messreihen und Intervalllisten je lokalem Kalendertag verarbeiten. Zeitliche Randwerte für die Leistungsberechnung erhalten. Kein Kürzen der Historie, kein Zurücksetzen der Lernstände. Die bisherige Transaktion übernimmt die Ergebnisse erst nach vollständiger Berechnung.
+
+Synthetische Prüfung mit SQLite, sieben Tagen und 256 MiB Java-Heap · Die bisherige Fassung scheitert beim Aufbau der Batterie-Messreihen. Die korrigierte Fassung berechnet 21 Zeitabschnitte einschließlich Zeitumstellung und Messlücke. Ein Test auf dem betroffenen Handy mit seinem eigenen Archiv steht noch aus. Private Protokolle bleiben außerhalb des Projekts.
 
 ## 22.12.2026 · Sammelupdate 3.7.0
 

@@ -37,13 +37,19 @@ incoming=service[start:end]
 (generated/'IncomingHarness.java').write_text('package de.wattpit.app;\nimport java.util.*;import java.util.concurrent.*;import java.io.IOException;import de.wattpit.app.core.*;\nfinal class IncomingHarness {\n static UUID uuid(int n){return UUID.fromString(String.format(Locale.ROOT,"306b%04x-b081-4037-83dc-e59fcc3cdfd0",n));}\n static final UUID CONTROL=uuid(2),DATA=uuid(3),BULK=uuid(4);\n final ArchiveLink link=new ArchiveLink();final Queue<byte[]> received=new LinkedBlockingQueue<>(512);boolean cancelled;int receiveQueuePeak;java.io.IOException receiveFailure;void failOperation(Exception e){}\n static final class BluetoothGattCharacteristic {final UUID id;BluetoothGattCharacteristic(UUID id){this.id=id;}UUID getUuid(){return id;}}\n void feed(int channel,byte[] bytes){incoming(new BluetoothGattCharacteristic(uuid(channel)),bytes);}\n'+incoming+'\n}')
 classes = out / 'classes'
 classes.mkdir(exist_ok=True)
-sources = app_sources(root) + list((root / 'tools/testing').rglob('*.java')) + list(generated.glob('*.java')) + [root / 'tools/ArchiveStorageProof.java', root / 'tools/ArchiveClockProof.java', root / 'tools/SolarPlanningProof.java', root / 'tools/MobileDisplayProof.java', root / 'tools/WeatherContractProof.java', root / 'app/src/test/java/de/wattpit/app/core/CapturedVictronDevice.java']
+sources = app_sources(root) + list((root / 'tools/testing').rglob('*.java')) + list(generated.glob('*.java')) + [root / 'tools/ArchiveStorageProof.java', root / 'tools/ArchiveClockProof.java', root / 'tools/SolarPlanningProof.java', root / 'tools/PlanningMemoryProof.java', root / 'tools/MobileDisplayProof.java', root / 'tools/WeatherContractProof.java', root / 'app/src/test/java/de/wattpit/app/core/CapturedVictronDevice.java']
 native_cp=os.pathsep.join(map(str,[args.android_jar.resolve(),*args.android_jar.resolve().parent.glob('zxing-*.jar')]))
 subprocess.run(['java', 'com.sun.tools.javac.Main', '-cp', native_cp, '-d', str(classes), *map(str, sources)], check=True)
 classpath = os.pathsep.join(map(str, [classes, args.android_jar.resolve(), args.sqlite_jar.resolve(), args.slf4j_jar.resolve(),*args.android_jar.resolve().parent.glob('zxing-*.jar')]))
 database = Path(tempfile.mkdtemp(prefix='database-', dir=out)) / 'proof.db'
-log = []
-phases = {}
+# Isolate the dense synthetic history from other tests and bound the Java heap.
+memory = subprocess.run(['java', '-Xmx256m', '-cp', classpath, 'de.wattpit.app.PlanningMemoryProof',
+                         str(database.with_name('planning-memory.db')), '7'], capture_output=True, text=True)
+print(memory.stdout + memory.stderr, end='', flush=True)
+memory.check_returncode()
+log = [memory.stdout + memory.stderr]
+phases = {'planning_memory': {'exit_code': memory.returncode,
+                             'checks': [line[5:] for line in memory.stdout.splitlines() if line.startswith('PASS ')]}}
 for phase in ['atomic_write', 'atomic_resume', 'live_and_offline', 'metadata_resume', 'config_write', 'config_resume', 'capture_write', 'capture_resume', 'capture_gap', 'manual_queue', 'daily_energy', 'solar_planning', 'mobile_display', 'weather_contract', 'unavailable_current', 'clock_diagnostic_write', 'clock_diagnostic_resume', 'clock_alignment_write', 'clock_alignment_resume', 'clock_alignment_failure', 'clock_alignment_reset']:
     phase_db = database.with_name('mobile.db') if phase == 'mobile_display' else database
     run = subprocess.run(['java', '-cp', classpath, 'de.wattpit.app.ArchiveStorageProof', str(phase_db), phase, str(root / 'app/src/test/resources/victron/smartshunt-trends.tsv'), str(out/'weather-contract-fixture.json')], capture_output=True, text=True)

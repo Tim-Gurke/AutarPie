@@ -369,43 +369,82 @@ final class HistoryDb extends SQLiteOpenHelper {
     JSONArray planningObservations(long from,long to,JSONObject weather,String solarDevice,String shuntDevice,List<Long> changes)throws Exception{
         java.time.ZoneId zone;try{zone=java.time.ZoneId.of(weather.optString("timezone",java.time.ZoneId.systemDefault().getId()));}catch(Exception e){zone=java.time.ZoneId.systemDefault();}
         java.time.LocalDate day=java.time.Instant.ofEpochMilli(from).atZone(zone).toLocalDate();
-        List<EnergyIntegral.Sample> solarSamples=planningSamples(from,to,"solar",solarDevice);
-        List<SampleTimeline.Interval> solar=SampleTimeline.energyIntervals(solarSamples,from,to,false,false);
-        List<SampleTimeline.Interval> battery=EnergyIntegral.powerIntervals(planningSamples(from,to,"batteryPower",shuntDevice),planningSamples(from,to,"batteryVoltage",shuntDevice),planningSamples(from,to,"batteryCurrent",shuntDevice),from,to,false);
-        List<SampleTimeline.Interval> states=SampleTimeline.intervals(planningSamples(from,to,"state",solarDevice),from,to,false);
-        List<SampleTimeline.Interval> volts=SampleTimeline.intervals(planningSamples(from,to,"solarVoltage",solarDevice),from,to,false);
-        List<SampleTimeline.Interval> amps=SampleTimeline.intervals(planningSamples(from,to,"solarCurrent",solarDevice),from,to,true);
-        List<SampleTimeline.Interval> errors=SampleTimeline.intervals(planningSamples(from,to,"error",solarDevice),from,to,false);
+        if(from<0||to<=from)throw new IllegalArgumentException("Ungültiger Zeitraum.");
+        JSONArray days=weather.optJSONArray("days"),rows=new JSONArray();
+        // Keep only one local day's raw streams and interval/event lists alive at a time.
+        // Derive power before clipping at midnight, including support on both sides.
+        long padding=planningPadding(from,to,solarDevice,shuntDevice);
+        while(day.atStartOfDay(zone).toInstant().toEpochMilli()<to){
+            long start=day.atStartOfDay(zone).toInstant().toEpochMilli();
+            long end=day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+            if(end>from&&end>start){
+                long left=Math.max(0,Math.max(start,from)-padding);
+                long right=Math.min(System.currentTimeMillis(),Math.min(end,to)+padding);
+                planningDay(day,zone,start,end,from,to,left,right,solarDevice,shuntDevice,days,changes,rows);
+            }
+            day=day.plusDays(1);
+        }
+        return rows;
+    }
+    private long planningPadding(long from,long to,String solarDevice,String shuntDevice){
+        long limit=EnergyIntegral.LOOKAROUND;
+        String[] args={solarDevice==null?"":solarDevice,shuntDevice==null?"":shuntDevice,
+            Long.toString(Math.max(0,from-limit)),Long.toString(to+limit)};
+        try(Cursor c=getReadableDatabase().rawQuery(
+                "SELECT MAX(period) FROM readings WHERE device IN (?,?) AND ts BETWEEN ? AND ? AND origin!='csv'",args)){
+            int period=c.moveToFirst()&&!c.isNull(0)?c.getInt(0):0;
+            return Math.min(limit,Math.max(SampleTimeline.limit("live",0),SampleTimeline.limit("archive",period)));
+        }
+    }
+    private List<EnergyIntegral.Sample> planningWindow(long left,long right,String metric,String device){
+        List<EnergyIntegral.Sample> result=new ArrayList<>();
+        if(device==null||device.isEmpty()||right<=left)return result;
+        HistoryQuery query=HistoryQuery.raw(left,right,metric,"all");
+        try(Cursor c=getReadableDatabase().rawQuery(query.sql,query.args)){
+            while(c.moveToNext()){
+                if(!device.equals(c.getString(3)))continue;
+                String origin=c.getString(4);
+                if(!"csv".equals(origin))result.add(new EnergyIntegral.Sample(c.getLong(0),c.getDouble(1),c.getInt(2),device,origin));
+            }
+        }
+        return result;
+    }
+    private void planningDay(java.time.LocalDate day,ZoneId zone,long start,long end,long from,long to,
+                             long left,long right,String solarDevice,String shuntDevice,JSONArray days,
+                             List<Long> changes,JSONArray rows)throws Exception{
+        List<SampleTimeline.Interval> solar=SampleTimeline.energyIntervals(planningWindow(left,right,"solar",solarDevice),from,to,false,false);
+        List<SampleTimeline.Interval> battery=EnergyIntegral.powerIntervals(planningWindow(left,right,"batteryPower",shuntDevice),planningWindow(left,right,"batteryVoltage",shuntDevice),planningWindow(left,right,"batteryCurrent",shuntDevice),from,to,false);
+        List<SampleTimeline.Interval> states=SampleTimeline.intervals(planningWindow(left,right,"state",solarDevice),from,to,false);
+        List<SampleTimeline.Interval> volts=SampleTimeline.intervals(planningWindow(left,right,"solarVoltage",solarDevice),from,to,false);
+        List<SampleTimeline.Interval> amps=SampleTimeline.intervals(planningWindow(left,right,"solarCurrent",solarDevice),from,to,true);
+        List<SampleTimeline.Interval> errors=SampleTimeline.intervals(planningWindow(left,right,"error",solarDevice),from,to,false);
         TreeSet<Long> energyCuts=new TreeSet<>(),statusCuts=new TreeSet<>();
         planningRunCuts(energyCuts,solar,0);planningRunCuts(energyCuts,battery,0);
         planningRunCuts(statusCuts,states,1);planningRunCuts(statusCuts,errors,2);planningRunCuts(statusCuts,volts,0);planningRunCuts(statusCuts,amps,0);
-        JSONArray days=weather.optJSONArray("days"),rows=new JSONArray();
-        while(day.atStartOfDay(zone).toInstant().toEpochMilli()<to){
-            long start=day.atStartOfDay(zone).toInstant().toEpochMilli(),end=day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),rise=start,set=end;
-            if(days!=null)for(int i=0;i<days.length();i++){JSONObject d=days.getJSONObject(i);if(day.toString().equals(d.optString("day"))){long r=d.optLong("sunrise"),s=d.optLong("sunset");if(r>=start&&s>r&&s<=end){rise=r;set=s;}break;}}
-            long[] bounds={start,day.atTime(11,0).atZone(zone).toInstant().toEpochMilli(),day.atTime(16,0).atZone(zone).toInstant().toEpochMilli(),end};
-            for(int slot=0;slot<3;slot++){
-                long a=bounds[slot],b=bounds[slot+1];if(a<from||a>=to)continue;
-                JSONObject row=planningFlow(a,b,rise,set,solar,battery,states).put("day",day.toString()).put("slot",slot);
-                TreeSet<Long> cuts=new TreeSet<>();long endOfData=Math.min(b,to);cuts.add(a);cuts.add(endOfData);
-                for(long t=a+3600000;t<endOfData;t+=3600000)cuts.add(t);
-                if(rise>a&&rise<endOfData)cuts.add(rise);if(set>a&&set<endOfData)cuts.add(set);
-                for(long t:changes)if(t>a&&t<endOfData)cuts.add(t);
-                JSONArray segments=new JSONArray();Long previous=null;
-                for(long next:cuts){if(previous!=null&&next>previous){
-                    JSONObject segment=planningSegment(previous,next,rise,set,solar,battery,states,volts,amps,errors);
-                    TreeSet<Long> pieces=new TreeSet<>(energyCuts.subSet(previous,false,next,false));
-                    if(segment.getLong("lightMillis")>0)pieces.addAll(statusCuts.subSet(previous,false,next,false));
-                    if(!pieces.isEmpty()){
-                        pieces.add(previous);pieces.add(next);JSONArray observed=new JSONArray();Long part=null;
-                        for(long edge:pieces){if(part!=null)observed.put(planningSegment(part,edge,rise,set,solar,battery,states,volts,amps,errors));part=edge;}
-                        segment.put("usageSegments",observed);
-                    }
-                    segments.put(segment);
-                }previous=next;}
-                rows.put(row.put("segments",segments));
-            }day=day.plusDays(1);
-        }return rows;
+        long rise=start,set=end;
+        if(days!=null)for(int i=0;i<days.length();i++){JSONObject d=days.getJSONObject(i);if(day.toString().equals(d.optString("day"))){long r=d.optLong("sunrise"),s=d.optLong("sunset");if(r>=start&&s>r&&s<=end){rise=r;set=s;}break;}}
+        long[] bounds={start,day.atTime(11,0).atZone(zone).toInstant().toEpochMilli(),day.atTime(16,0).atZone(zone).toInstant().toEpochMilli(),end};
+        for(int slot=0;slot<3;slot++){
+            long a=bounds[slot],b=bounds[slot+1];if(a<from||a>=to)continue;
+            JSONObject row=planningFlow(a,b,rise,set,solar,battery,states).put("day",day.toString()).put("slot",slot);
+            TreeSet<Long> cuts=new TreeSet<>();long endOfData=Math.min(b,to);cuts.add(a);cuts.add(endOfData);
+            for(long t=a+3600000;t<endOfData;t+=3600000)cuts.add(t);
+            if(rise>a&&rise<endOfData)cuts.add(rise);if(set>a&&set<endOfData)cuts.add(set);
+            for(long t:changes)if(t>a&&t<endOfData)cuts.add(t);
+            JSONArray segments=new JSONArray();Long previous=null;
+            for(long next:cuts){if(previous!=null&&next>previous){
+                JSONObject segment=planningSegment(previous,next,rise,set,solar,battery,states,volts,amps,errors);
+                TreeSet<Long> pieces=new TreeSet<>(energyCuts.subSet(previous,false,next,false));
+                if(segment.getLong("lightMillis")>0)pieces.addAll(statusCuts.subSet(previous,false,next,false));
+                if(!pieces.isEmpty()){
+                    pieces.add(previous);pieces.add(next);JSONArray observed=new JSONArray();Long part=null;
+                    for(long edge:pieces){if(part!=null)observed.put(planningSegment(part,edge,rise,set,solar,battery,states,volts,amps,errors));part=edge;}
+                    segment.put("usageSegments",observed);
+                }
+                segments.put(segment);
+            }previous=next;}
+            rows.put(row.put("segments",segments));
+        }
     }
     /** Split only at real gaps or changes in Bulk/error eligibility, never at every sample. */
     private static void planningRunCuts(TreeSet<Long> cuts,List<SampleTimeline.Interval> intervals,int condition){
