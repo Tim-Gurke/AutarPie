@@ -1,5 +1,13 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Offen nach 3.6.0 · 608PD bei ausgeschaltetem Zentraldisplay suchen
+
+Die am S10 ausgelöste Suche der Zentrale meldete trotz eingeschaltetem 608PD keinen Treffer. Tim möchte jeden weiteren Lader per Suche auswählen können, ohne seine Bluetooth-Adresse einzutippen. Der Displayzustand beim ersten Versuch und die Ursache sind noch offen.
+
+Im gestrigen Mitschnitt des S10 liegen sowohl BLE-Werbepakete mit passender Herstellerkennung und Modellbytes als auch Scanantworten mit 608PD im Namen vor. Beide Varianten passen zur nachträglichen Prüfung in ChargerDiscovery. Der tatsächliche Empfang auf dem G5 ist damit offen. 3.6.0 startet den 15-Sekunden-Scan mit leerer Filterliste. Android kann ungefilterte Scans bei ausgeschaltetem Bildschirm anhalten. Siehe [BluetoothLeScanner](https://developer.android.com/reference/android/bluetooth/le/BluetoothLeScanner).
+
+Für das Update geeignete Android-Scanfilter und die Erkennung über Herstellerdaten und Namen prüfen. Ausbleibenden Empfang von nicht passenden Ergebnissen unterscheiden, ohne fremde Geräte offenzulegen. Vergleich am G5 mit Display an und aus, Suche über die Anzeige, weitere Geräte ohne bekannte Adresse, getrennte Profile und bestehende Verbindungen prüfen. Erkennung, Kopplung und erste gültige Messwerte getrennt bestätigen.
+
 ## 22.12.2026 · Offen nach 3.6.0 · Rollerladung an allen Geräten im Anlagenverbund bedienen
 
 Tim sperrt das Roller-BMS nach dem Parken bewusst. Zum Rückladen vom Roller in den Wohnwagen soll der gesamte Ablauf direkt im Ladebereich jeder berechtigten Anzeige (S10, S20) und an der Zentrale (G5) möglich sein. Dazu gehören die Freigabe des BMS-Lastausgangs, Start, Stromeinstellung, Überwachung und Stopp des 608PD sowie das erneute Sperren des BMS. Kein Wechsel ins Fahr-Cockpit, kein Fahrtstart und kein Griff zu einem zweiten Handy erforderlich.
