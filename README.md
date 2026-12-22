@@ -42,7 +42,7 @@ Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys 
 
 **Optionaler Neustart der Zentrale** · Am Zentralhandy unter „Anlagenverbund“ lokal freigeben. Diese Funktion setzt eine vorhandene Superuser-Verwaltung voraus. Auf dem gekoppelten Anzeigehandy „Aufzeichnung, Archiv & Autostart“ öffnen und den Neustart bestätigen. Hier stehen auch die Diagnosezeiten für Diagrammabrufe.
 
-[Android-Prüflauf 3.5.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/50932529969) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/6aec88379c923e48a9c3043eb22e0ebc3cde8d0d) · [Anleitung zum Sammelupdate](docs/changes-3.5.0.md) · [608PD und Ladegrenzen](docs/changes-3.4.0.md)
+[Android-Prüflauf 3.5.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/50934044473) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/7c8f22bb1096cb007ef12e907274136d56ab6631) · [Anleitung zum Sammelupdate](docs/changes-3.5.0.md) · [608PD und Ladegrenzen](docs/changes-3.4.0.md)
 
 ## Ansichten
 
