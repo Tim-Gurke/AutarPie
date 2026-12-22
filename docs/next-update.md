@@ -1,10 +1,14 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 22.12.2026 · Offen nach 3.6.0 · Bluetooth-Status 133 nach Start am 608PD
+## 22.12.2026 · Offen nach 3.6.0 · 608PD bei kurzen Unterbrechungen zuverlässig bedienen
 
 Praxistest · Die erneute Suche fand den Lader mit eingeschaltetem G5-Display. Auch das Häkchen für Bluetooth war inzwischen gesetzt. Eine Ursache des ersten Fehlschlags ist damit nicht isoliert. Die Einrichtung gelang. Um 15:34 meldete die Anzeige gültige 608PD-Werte im Ruhemodus. Tim stellte die Ladung ein und tippte auf Start. Anschließend zeigte die Anzeige um 15:41 Bluetooth-Status 133 und fehlende Laderdaten. Direkt am Lader stellte Tim anschließend Ruhemodus fest, einen Ladestart beobachtete er nicht. Ob der Startauftrag den Lader erreicht hat und was den Verbindungsabbruch ausgelöst hat, ist ungeklärt. Die grüne Zeile zum Wohnwagenakku zeigt die Nettostromrichtung am Shunt.
 
-Prüfen · Zeitpunkt der letzten gültigen Antwort, Übermittlung des Startbefehls, Verbindungsabbruch, Wiederanmeldung und tatsächlich bestätigten Betriebszustand abgleichen. Messausfall und Stoppanforderung vor und nach der ersten Ladebestätigung getrennt testen. Keinen automatischen Neustart der Ladung auslösen. Bei fehlenden Laderdaten den unbestätigten Zustand deutlich anzeigen.
+Fortsetzung · Die Anzeige wechselte zwischen grauen und farbigen Werten. Beim Versuch um 15:45 meldete sie „Lader oder Datenstand geändert. Bitte neu auswählen.“ In 3.6.0 beendet sendPd diesen Versuch bereits auf dem Anzeigehandy vor der Übergabe an die Zentrale. Die konkrete Bedingung ist aus dem Sammelhinweis nicht ersichtlich. Tim bestätigte beim dritten Anlauf zügig. Um 15:47 zeigten der gemeldete Ladebetrieb und der gemessene Strom passend zum Auftrag, dass der Start gelang. Ob kurze Funkunterbrechungen, verzögerte Datenübertragung oder andere Zustandswechsel die vorigen Probleme verursacht haben, bleibt offen.
+
+Wunsch · Zeit zum Einstellen lassen. Bei einer kurzen Datenlücke die Eingaben für denselben Lader erhalten, aktuelle Werte anfordern und deutlich zwischen Warten, geänderter Verbindung und Gerätewechsel unterscheiden. Nur mit frischen, plausiblen Werten und gültigen Grenzen einen ausdrücklich bestätigten Start zulassen. Einen veralteten Auftrag niemals nachträglich ausführen. Beim Gerätewechsel keine Eingaben übertragen.
+
+Prüfen · Langsames Bestätigen bei laufenden Messwerten, kurze Lücke, geänderte Sitzung, parallele Synchronisation, Zeitversatz zwischen Anzeige und G5, doppelte Eingaben sowie Abbruch im Ladebetrieb. Zeitpunkt der letzten gültigen Antwort, Übermittlung des Startbefehls, Verbindungsabbruch, Wiederanmeldung und tatsächlich bestätigten Betriebszustand abgleichen. Messausfall und Stoppanforderung vor und nach der ersten Ladebestätigung getrennt testen. Keinen automatischen Neustart der Ladung auslösen. Bei fehlenden Laderdaten den unbestätigten Zustand deutlich anzeigen.
 
 ## 22.12.2026 · Offen nach 3.6.0 · 608PD bei ausgeschaltetem Zentraldisplay suchen
 
