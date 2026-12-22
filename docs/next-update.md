@@ -1,5 +1,13 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Offen nach 3.6.0 · Direkten Step-Up als eigenen Ladeweg erhalten
+
+Tim lädt den Roller direkt aus dem Wohnwagen über den Step-Up. Trotz aktiver automatischer Sondernutzung und 268 W am BMS war keine Sondernutzung aktiv. Im Profil standen Lastausgang, 126 W und 0,9. Nach Auswahl von „Anderer Ladeweg“ und „Profil speichern“ lief die Zuordnung wieder. Der genaue Auslöser des Profilwechsels ist offen.
+
+Im Quellstand 86bfb9f überschreibt EnergyStore.configure beim vollständigen Speichern der Lastausgangskonfiguration mit Zuordnung E-Scooter auch Ladeweg, Leistung, Wirkungsgrad, Grundbedarf und Ziel im Rollerprofil. Der Vorschlag von 140 W mal 0,9 ergibt genau 126 W. Das ist ein Indiz. Ein Update als Auslöser ist nicht belegt. Bei „Lastausgang“ erwartet RollerStore zudem frische Ausgangsmesswerte. Erneutes Speichern des Profils setzt auch eine manuelle Automatikpause zurück.
+
+Für das nächste Sammelupdate den direkten Step-Up ausdrücklich auswählbar machen und eine unbeabsichtigte Änderung des gewählten Ladewegs samt Profilwerten verhindern. Herkunft des Wirkungsgrads sichtbar machen. Mit automatischer Zuordnung, wechselnder BMS-Leistung, Auswärtsladung, Speichern der Ausgangseinstellungen, Synchronisation und Neustart prüfen. Die Zuordnung zu Wohnwagen oder fremder Quelle ist getrennt von der gemessenen Ladeenergie zu prüfen.
+
 ## 22.12.2026 · 3.6.0 · Zentrale und lokale Fernsteuerung
 
 [Umsetzung und Bedienweg](changes-3.6.0.md). Die nachfolgenden Entwicklungswünsche vom 22.12. sind im Quellstand 3.6.0 enthalten. Veröffentlichung und Prüflauf sind anhand des Releases zu prüfen. Die historischen Einträge bleiben zur Nachvollziehbarkeit erhalten.
