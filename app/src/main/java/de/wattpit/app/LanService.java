@@ -18,6 +18,7 @@ public final class LanService extends Service {
     }
     @android.annotation.SuppressLint("WakelockTimeout")
     @Override public int onStartCommand(Intent intent,int flags,int startId){
+        if(intent!=null&&"endScreen".equals(intent.getAction()))ScreenHost.stop();
         LanSync lan=LanSync.get(this);if(!lan.host()&&(!lan.viewer()||!lan.backgroundPresenceEnabled())){stopSelf();return START_NOT_STICKY;}
         NotificationChannel channel=new NotificationChannel(CHANNEL,"Anlagenverbund",NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);

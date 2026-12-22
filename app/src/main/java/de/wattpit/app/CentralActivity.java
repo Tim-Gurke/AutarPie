@@ -124,6 +124,7 @@ public final class CentralActivity extends Activity {
         locationConfirmButton=button(lanCard,"Vorgeschlagenen Wetterort prüfen",this::confirmViewerLocation);
         locationConfirmButton.setVisibility(View.GONE);
         text(lanCard,"Alle Handys müssen im selben WLAN sein. Den Code in AutarPie unter Anlagenverbund einlesen oder einfügen.",14,MUTED);
+        button(lanCard,"Fernsteuerung freigeben",()->ScreenAccess.manage(this,lan));
         button(lanCard,"Neustart vom Anzeigehandy",()->{
             boolean on=CentralRestart.enabled(this);
             new AlertDialog.Builder(this).setTitle("Neustart vom Anzeigehandy")

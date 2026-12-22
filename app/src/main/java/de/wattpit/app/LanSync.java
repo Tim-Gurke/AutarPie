@@ -477,7 +477,18 @@ final class LanSync {
     }
     private final ThreadLocal<Long> connectTiming=ThreadLocal.withInitial(()->0L);
     long lastConnectNanos(){return connectTiming.get();}
+    String screenGroup(){return config.optString("id");}
+    String screenPeer(){return prefs.getString("deviceId","");}
+    interface ScreenClient { void connected(Socket socket,String nonce)throws Exception; }
+    void screen(ScreenClient client)throws Exception{
+        JSONObject plant=config;
+        if(!viewer()||!plant.optString("role").equals("viewer"))throw new IOException();
+        rpc(plant,"screen1",new JSONArray(),client);
+    }
     private JSONObject rpc(JSONObject target,String method,JSONArray args)throws Exception{
+        return rpc(target,method,args,null);
+    }
+    private JSONObject rpc(JSONObject target,String method,JSONArray args,ScreenClient clientScreen)throws Exception{
         connectTiming.set(0L);List<String> hosts=new ArrayList<>();int port=target.getInt("port");
         if(target==config&&LanWire.localAddress(resolvedHost)){hosts.add(resolvedHost);if(resolvedPort>0)port=resolvedPort;}
         JSONArray listed=target.getJSONArray("addresses");for(int i=0;i<listed.length();i++)if(!hosts.contains(listed.getString(i)))hosts.add(listed.getString(i));
@@ -501,6 +512,12 @@ final class LanSync {
             String nonce=LanWire.random(18);JSONObject request=new JSONObject().put("group",target.getString("id")).put("nonce",nonce).put("at",System.currentTimeMillis())
                 .put("peer",prefs.getString("deviceId","")).put("name",Build.MODEL).put("method",method).put("args",args);
             byte[] key=LanWire.key(target.getString("key"));LanWire.write(socket.getOutputStream(),key,request.toString(),LanWire.MAX_REQUEST);
+            if(clientScreen!=null){
+                if(target!=config)throw new IllegalArgumentException("Anlage gewechselt.");
+                try{clientScreen.connected(socket,nonce);}
+                catch(Exception e){throw new IllegalArgumentException("Verbindung beendet. Freigabe und Zentralenstatus prüfen.",e);}
+                return new JSONObject();
+            }
             JSONObject response=new JSONObject(LanWire.read(socket.getInputStream(),key,LanWire.MAX_RESPONSE));
             if(!nonce.equals(response.optString("nonce")))throw new IOException("Falsche Antwort.");if(response.has("error")){if(command)throw new IllegalArgumentException(response.getString("error"));throw new IOException(response.getString("error"));}
             if(target==config){resolvedHost=host;resolvedPort=port;}return response.getJSONObject("data");
@@ -585,6 +602,10 @@ final class LanSync {
             JSONObject request=new JSONObject(LanWire.read(socket.getInputStream(),key,LanWire.MAX_REQUEST));String nonce=request.getString("nonce");
             if(!host()||!active.getString("id").equals(request.optString("group"))||!nonce.matches("[A-Za-z0-9_-]{24}")||Math.abs(System.currentTimeMillis()-request.optLong("at"))>120000)return;
             synchronized(requests){if(requests.containsKey(nonce))return;requests.put(nonce,true);if(requests.size()>512)requests.remove(requests.keySet().iterator().next());}
+            if("screen1".equals(request.optString("method"))){
+                if(active==config)ScreenHost.serve(context,this,socket,request);
+                return;
+            }
             if(BULK_ANALYSIS.contains(request.optString("method"))){
                 analysisConnections.execute(new SocketWork(socket,()->reply(socket,active,request,key,nonce)));
                 transferred=true;
@@ -696,6 +717,7 @@ final class LanSync {
         lastPlanRequest=now;WeatherClient.refresh(repository,false);if(!repository.archiveBusy)planning.captureNative();
     }
     synchronized void stopHost(){
+        ScreenHost.stop();
         if(host())RollerHandover.get(context).reset();
         hosting=false;if(server!=null)try{server.close();}catch(IOException ignored){}
         if(acceptor!=null)acceptor.shutdownNow();stopConnections(connections);stopConnections(analysisConnections);if(planning!=null){planning.shutdown();planning=null;}

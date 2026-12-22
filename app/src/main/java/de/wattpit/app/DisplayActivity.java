@@ -340,6 +340,11 @@ public final class DisplayActivity extends Activity {
         }
 
         private String localControl(String action,JSONArray args){try{if(AppRole.viewerOnly(DisplayActivity.this)&&!lan.viewer())return "Bitte zuerst eine Zentrale koppeln oder die Betriebsart ändern.";lan.localControl(action,args,solarPlanning);return "";}catch(Exception e){return Repository.safeError(e);}}
+        @JavascriptInterface public void openCentralScreen(){
+            runOnUiThread(()->{
+                if(foreground&&lan.viewer())startActivity(new Intent(DisplayActivity.this,ScreenActivity.class));
+            });
+        }
         @JavascriptInterface public void confirmCentralRestart(){
             runOnUiThread(()->{
                 if(!foreground||!lan.viewer()||!lan.state().optBoolean("connected"))return;
