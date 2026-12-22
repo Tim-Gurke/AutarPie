@@ -8,6 +8,10 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### [3.7.1 · Speicherbedarf der Solarplanung](docs/changes-3.7.1.md)
+
+22.12.2026 · Bei großen Messarchiven verarbeitet AutarPie die Rohdaten tageweise. Das behebt den reproduzierten Speicherabbruch, der auch das Fahr-Cockpit schließen konnte. Der Lernzeitraum und die Rollen der Geräte bleiben erhalten.
+
 ### [3.7.0 · Roller und 608PD](docs/changes-3.7.0.md)
 
 22.12.2026 · Frühe Wiederanmeldung, gekennzeichnete letzte Messungen, getrennte BMS-Schaltfreigaben, Ladebedienung an der Zentrale, eindeutige Ladegrenzen, direkter Step-Up und geschütztes Rollerprofil.

@@ -1,14 +1,16 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 22.12.2026 · Nach 3.7.0 · Speicherfehler beim Auswerten der Solarhistorie
+## 22.12.2026 · Akutfix 3.7.1 · Speicherfehler beim Auswerten der Solarhistorie
 
 Drei Prozessabbrüche auf einem Anzeigehandy sind als OutOfMemoryError bei 256 MiB Java-Heap belegt. Die Aufrufkette führt von SolarPlanning.request über HistoryDb.planningObservations und EnergyIntegral.powerIntervals zu SampleTimeline.intervals. Der Prozessabbruch beendet auch das geöffnete Fahr-Cockpit. Die Moduswahl „Fahrbetrieb · auch unterwegs“ ist korrekt. Der spätere Befund ersetzt den anfänglichen Verdacht auf einen Fehler im Modusdialog.
 
-Vorbereitete Korrektur ohne APK · Messreihen und Intervalllisten je lokalem Kalendertag verarbeiten. Zeitliche Randwerte für die Leistungsberechnung erhalten. Kein Kürzen der Historie, kein Zurücksetzen der Lernstände. Die bisherige Transaktion übernimmt die Ergebnisse erst nach vollständiger Berechnung.
+[Korrektur für 3.7.1](changes-3.7.1.md) · Messreihen und Intervalllisten je lokalem Kalendertag verarbeiten. Zeitliche Randwerte für die Leistungsberechnung erhalten. Kein Kürzen der Historie, kein Zurücksetzen der Lernstände. Die bisherige Transaktion übernimmt die Ergebnisse erst nach vollständiger Berechnung.
 
 Synthetische Prüfung mit SQLite, sieben Tagen und 256 MiB Java-Heap · Die bisherige Fassung scheitert beim Aufbau der Batterie-Messreihen. Die korrigierte Fassung berechnet 21 Zeitabschnitte einschließlich Zeitumstellung und Messlücke. Ein Test auf dem betroffenen Handy mit seinem eigenen Archiv steht noch aus. Private Protokolle bleiben außerhalb des Projekts.
 
-Prüfstand 5e80e0e · Alle 245 Prüfungen des lokalen Archiv- und Speichertests bestanden, darunter 77 zur Solarplanung. Ein zusätzlicher Vergleich mit dem veröffentlichten Rechenweg ergab 38 identische Auswertungsabschnitte bei gemischten Live- und Archivwerten, verschobenen Startzeiten und beiden Zeitumstellungen. Der Langzeittest mit begrenztem Speicher verwendet synthetische Messwerte. Die JVM-Prüfung umfasst keinen Android-Gerätebetrieb. Ein APK-Bau und eine Veröffentlichung für die Korrektur stehen aus.
+Prüfstand 5e80e0e · Alle 245 Prüfungen des lokalen Archiv- und Speichertests bestanden, darunter 77 zur Solarplanung. Ein zusätzlicher Vergleich mit dem veröffentlichten Rechenweg ergab 38 identische Auswertungsabschnitte bei gemischten Live- und Archivwerten, verschobenen Startzeiten und beiden Zeitumstellungen. Der Langzeittest mit begrenztem Speicher verwendet synthetische Messwerte. Die JVM-Prüfung umfasst keinen Android-Gerätebetrieb. Den veröffentlichten Stand belegt das zugehörige GitHub-Release.
+
+Der freigegebene Akutfix beschränkt sich auf den Speicherfehler. Für die graue Rollerbilanz und den Wirkungsgrad fehlen weiter vergleichbare Messungen. Die optionale Fernbedienung mit dunklem Zentraldisplay bleibt wegen der noch offenen Sperrgeste zurückgestellt. Alle unten genannten Praxistests bleiben offen.
 
 ## 22.12.2026 · Sammelupdate 3.7.0
 

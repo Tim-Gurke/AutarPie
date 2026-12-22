@@ -12,7 +12,7 @@ const wait=require('./browser-wait.cjs');
     window.testPD={calls:[],mode:0,age:0,token:'00000000-0000-0000-0000-000000000001',viewer:false};
     const c={name:'Lader Test',mac:'00:00:00:00:00:04',role:'house-source',scooterSource:true,enabled:true,hasAuth:true};
     testPD.limits={reserve:35,reserveAlarm:40,target:85,targetAlarm:80,scooterAlarm:35,scooterReserve:30,houseAlarm:75,houseGoal:80,forwardAlarm:true,reverseAlarm:true,reverseStop:true,reminder:true};
-    WattPit.appVersion=()=>'3.7.0';
+    WattPit.appVersion=()=>'3.7.1';
     WattPit.saveLoadConfiguration=json=>{
      const edit=JSON.parse(json);if(edit.edit==='limits')testPD.limits=edit;
      else if(edit.edit==='pv')testPD.monitor=edit.enabled;
