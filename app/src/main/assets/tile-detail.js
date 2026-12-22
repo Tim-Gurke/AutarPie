@@ -155,7 +155,7 @@
       const number=`<strong class="detail-number">${esc(C.format(value,this.tile))}</strong><span>${esc(m.status?'':this.tile.unit)}${m.modelPower||m.estimated||primary.data.summary?.modelledMillis>0?' · geschätzt':''}</span>`;
       this.value=value;reading.innerHTML=this.tile.type==='gauge'?this.gauge():`<div class="detail-number-row">${number}</div>`;
       if(this.d.supplyUnitHint(this.tile))reading.insertAdjacentHTML('beforeend',`<p class="detail-container-size">${esc(this.d.supplyUnitHint(this.tile))}</p>`);
-      reading.insertAdjacentHTML('beforeend',`<p>${esc(shown.at?'Letzter Messwert':this.tile.metric==='chargeTime'?C.chargeHint(chargeEstimate):{live:'Aktuell',last:'Letzter Wert',avg:'Durchschnitt',min:'Minimum',max:'Maximum'}[this.valueMode])}</p>${m.liveOnly&&m.hint?`<p class="detail-live-note">${esc(m.hint)}</p>`:''}`);
+      reading.insertAdjacentHTML('beforeend',`<p>${esc(shown.at?'Letzter Messwert · '+new Date(shown.at).toLocaleString('de-DE'):this.tile.metric==='chargeTime'?C.chargeHint(chargeEstimate):{live:'Aktuell',last:'Letzter Wert',avg:'Durchschnitt',min:'Minimum',max:'Maximum'}[this.valueMode])}</p>${m.liveOnly&&m.hint?`<p class="detail-live-note">${esc(m.hint)}</p>`:''}`);
       $('detailCompareCount').textContent=this.selected.size>1?'('+String(this.selected.size-1)+')':'';
       $('detailLegend').innerHTML=this.series.map((s,i)=>`<span><i style="background:${this.color(s,i)}"></i>${esc(label(s.tile))} · ${esc(s.tile.unit)}</span>`).join('');
       const notes=[this.base.note||'',m.hint||''];

@@ -35,5 +35,15 @@ public final class AutarPieConfigurationProof {
         RollerLedger ledger=new RollerLedger(c,"autarpie-raw-proof.db");long a=System.currentTimeMillis()-20000,b=a+10000;String source="synthetic-plant";ledger.rawAdd(source,"synthetic-bms",a,a,b,100,200,0,1);
         check(ledger.read(source,a,b).length()==0,"central raw collection does not calculate charger input energy");ledger.derive(a,b);JSONArray intervals=ledger.read(source,a,b);check(intervals.length()==1&&Math.abs(intervals.getJSONObject(0).getDouble("wh")-150.0/360)<.000001,"display-side analysis derives energy only from recorded finite BMS intervals");JSONObject summary=ledger.summary(source,a,b);check(summary.getLong("observedMillis")==10000&&summary.getLong("gapMillis")==0,"display summaries retain measured coverage and do not fill gaps");ledger.close();
         de.wattpit.app.core.Reading one=new de.wattpit.app.core.Reading();one.timestamp=a;one.device="sample-regulator";one.kind="solar";one.origin="live";one.period=10;one.voltage=12.0;one.load=2.0;repo.db.insert(one);de.wattpit.app.core.Reading two=new de.wattpit.app.core.Reading();two.timestamp=b;two.device=one.device;two.kind="solar";two.origin="live";two.period=10;two.voltage=12.0;two.load=2.0;repo.db.insert(two);JSONObject load=repo.db.energyData(a,b,"loadEnergy","all");check(Math.abs(load.getJSONObject("summary").getDouble("last")-24.0/360)<.000001,"load-output Wh integrate the saved output current without adding another consumption stream");repo.db.close();
+        RollerStore roller=RollerStore.get(c);
+        JSONObject direct=RollerStore.checked(new JSONObject()).put("chargePath","step-up").put("idleWatts",0)
+                .put("chargeWatts",268).put("conversionEfficiency",.93).put("autoSpecialUse",true);
+        roller.configure(direct.toString());
+        String original=roller.snapshot().getJSONObject("profile").toString();
+        JSONObject rules=new JSONObject().put("target",85).put("reserve",35).put("houseTarget",90)
+                .put("forecastReserveWh",200).put("startW",150).put("stopW",100).put("delaySeconds",30)
+                .put("powerW",140).put("efficiency",.9).put("mode","live").put("enabled",false);
+        EnergyStore.configure(repo,new JSONObject().put("assignment","scooter").put("monitor",true).put("rules",rules).toString());
+        check(original.equals(roller.snapshot().getJSONObject("profile").toString()),"saving a 140 W output cannot overwrite the 268 W direct Step-Up profile");
     }
 }

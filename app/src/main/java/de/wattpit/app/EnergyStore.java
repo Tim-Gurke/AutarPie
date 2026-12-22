@@ -38,7 +38,7 @@ final class EnergyStore {
             l.put("targetAlarm",Math.min(clean.getDouble("target"),l.optDouble("targetAlarm",80)));
             result.put("limits",l);
         }
-        if(assignment.equals("scooter")){RollerStore roller=RollerStore.get(repo.applicationContext());JSONObject profile=roller.snapshot().getJSONObject("profile");profile.put("chargePath",powerPath.equals("relay")?"relay":"load-output").put("idleWatts",0).put("conversionEfficiency",clean.getDouble("efficiency")).put("chargeWatts",clean.getDouble("powerW")*clean.getDouble("efficiency")).put("targetPercent",clean.getDouble("target"));if(clean.optBoolean("enabled"))profile.put("autoSpecialUse",true).put("planCharge",true);roller.configure(profile.toString());}
+        // The output configuration does not own the battery profile or its automation pause.
         if(!repo.prefs.edit().putString(KEY,result.toString()).commit())throw new java.io.IOException();plan=new JSONObject();authority="";goalReached=false;manualOff=false;repo.prefs.edit().putBoolean("outputManualOff",false).putBoolean("outputGoalReached",false).apply();
     }
     static void live(Repository repo,String mac,JSONObject sample)throws JSONException{

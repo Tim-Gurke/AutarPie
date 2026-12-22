@@ -59,3 +59,6 @@ body{background:var(--ap-app-background);background-attachment:fixed;letter-spac
 .ap-station-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 #settings button.ap-central-button{min-height:48px;color:white!important;background:#075bb9!important;border:1px solid #6ab5ff!important;border-radius:12px;padding:10px;font-weight:700}
 #settings button.ap-central-button:disabled{opacity:.63;background:#3e526a!important}
+
+.pd-outdated .ap-energy-values,.pd-outdated>.muted{filter:grayscale(1);opacity:.8}
+.charge-watch .watch-grid small{display:block;color:var(--muted)}

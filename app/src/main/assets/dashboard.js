@@ -322,9 +322,10 @@
         if(this.supplyUnitHint(t))hint+=' · '+this.supplyUnitHint(t);
         if(!window && t.metric==='solar' && solar?.state!=null)hint=C.PHASES[solar.state] || 'Ladephase '+solar.state;
         if(!window && t.metric==='power' && C.finite(shunt?.power))hint=shunt.power>.4?'Akku wird geladen':shunt.power<-.4?'Akku wird entladen':'Bilanz ausgeglichen';
-        if(m.energy&&!data?.error)hint=t.period.mode==='sunrise'?`${this.periodLabel(t,window)} · ${Math.floor((data?.summary?.coverage||0)*100)} %`:`Berechnet · ${this.periodLabel(t,window)} · ${Math.floor((data?.summary?.coverage||0)*100)} % erfasst`;
-        if(m.energy&&data?.summary?.interpolatedMillis>0)hint=this.periodLabel(t,window)+' · '+Math.floor((data.summary.measuredCoverage??data.summary.coverage??0)*100)+' % gemessen · kurz interpoliert';
-        if(data?.summary?.estimated||data?.summary?.modelledMillis>0)hint=this.periodLabel(t,window)+' · '+Math.floor((data.summary.coverage||0)*100)+' % abgedeckt · mit mobilem Modellanteil';
+        const percent=v=>!Number.isFinite(v)?'—':v>0&&v<.01?'< 1':Math.floor(v*100);
+        if(m.energy&&!data?.error)hint=t.period.mode==='sunrise'?`${this.periodLabel(t,window)} · ${percent(data?.summary?.coverage)} %`:`Berechnet · ${this.periodLabel(t,window)} · ${percent(data?.summary?.coverage)} % erfasst`;
+        if(m.energy&&data?.summary?.interpolatedMillis>0)hint=this.periodLabel(t,window)+' · '+percent(data.summary.measuredCoverage??data.summary.coverage)+' % gemessen · kurz interpoliert';
+        if(data?.summary?.estimated||data?.summary?.modelledMillis>0)hint=this.periodLabel(t,window)+' · '+percent(data.summary.coverage)+' % abgedeckt · mit mobilem Modellanteil';
         if(t.type==='chart'&&C.usesLiveValue(t))hint=`${shown.at?'Letzter Messwert':C.finite(value)?'Aktuell':'Kein Livewert'} · ${data?.error?'Verlauf nicht verfügbar':(t.period.mode==='sunrise'?'':'Verlauf: ')+this.periodLabel(t,window)}`;
         else if(data?.error)hint='Zeitraum nicht verfügbar';
         if(data?.pending)hint=data.stale?'Letzter Stand · neue Daten werden geladen …':'Daten werden im Hintergrund geladen …';
@@ -339,12 +340,13 @@
         if(data?.summary?.abnormalMillis>0)hint+=' · auffällige Messwerte';
         if(m.energy&&C.finite(value)&&data?.summary?.coverage<.995)hint='Teilsumme · '+hint;
         if(data?.updateRequired)hint='Bitte auch das Hauptgerät auf 1.6.10 oder neuer aktualisieren';
-        const coverage=m.energy?Math.floor((data?.summary?.coverage||0)*100)+' % des Zeitraums abgedeckt'+(data?.summary?.interpolatedMillis>0?' · davon '+(data.summary.interpolatedMillis/60000).toLocaleString('de-DE',{maximumFractionDigits:1})+' min kurz interpoliert':''):'';
+        const coverage=m.energy?percent(data?.summary?.coverage)+' % des Zeitraums abgedeckt'+(data?.summary?.interpolatedMillis>0?' · davon '+(data.summary.interpolatedMillis/60000).toLocaleString('de-DE',{maximumFractionDigits:1})+' min kurz interpoliert':''):'';
         const cachedRoller=C.usesLiveValue(t)&&(m.kind==='roller'||info?.stale)&&!snapshot.roller?.fresh&&snapshot.roller?.lastKnown?.at;el.classList.toggle('cached-reading',!!cachedRoller);
         if(!C.usesLiveValue(t)){delete el.dataset.bmsAt;delete el.dataset.readingState;}
         const status=C.dataStatus(t,data,snapshot,shunt,solar,Date.now(),info);
         if(shown.at){status.at=shown.at;status.stale=true;}
         if(status.stale&&!cachedRoller){if(!/Letzter Stand|geladen|verfügbar/.test(hint))hint='Letzter Stand · '+hint;if(status.at)hint+=' · Stand '+new Date(status.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+        if(m.kind==='isdt'&&status.stale&&status.at)hint='Letzter Stand · '+new Date(status.at).toLocaleString('de-DE')+(snapshot.energy?.charger?.disconnected?' · Bluetooth getrennt':'');
         if(cachedRoller)hint='Letzter Stand – keine aktuellen BMS-Daten · '+new Date(snapshot.roller.lastKnown.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · Roller nicht erreichbar';
         if(C.usesLiveValue(t)&&(m.kind==='roller'||t.metric==='rollerRange')){const at=snapshot.roller?.fresh?snapshot.roller?.live?.at:snapshot.roller?.lastKnown?.at;globalThis.WattRoller.markTile(el,at,!!cachedRoller,hint);el.setAttribute('aria-label',(t.title||m.label)+(cachedRoller?' · '+hint:'')+' anpassen');}
         this.markDataStatus(el,status,t.title||m.label);

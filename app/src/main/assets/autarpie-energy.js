@@ -16,7 +16,7 @@
   poll(){try{this.state=app.snapshot.energy||JSON.parse(app.native?.energySnapshot?.()||'{}');}catch(_){this.state={};}app.snapshot.energy=this.state;this.render();this.renderDiscovery();this.plan();if($('history').classList.contains('active'))this.phases();}
   render(){const s=this.state,o=s.output||{},fresh=Date.now()-o.at<45000&&Date.now()>=o.at,c=s.config||{},bms=app.roller?.state,charging=fresh&&o.state===1&&(c.powerPath==='relay'||o.current>.1)&&bms?.fresh&&bms.live?.current>.1;
    for(const panel of document.querySelectorAll('[data-energy-panel]')){const key=JSON.stringify([s,bms?.fresh,charging,Math.floor(Date.now()/10000)]);if(panel.dataset.render===key)continue;panel.dataset.render=key;const assigned=({unassigned:'Nicht zugeordnet',scooter:'E-Scooter',model:'Modellbau',other:'Anderer Verbraucher'})[c.assignment]||'Nicht zugeordnet';panel.innerHTML=`<div class="section-heading"><div><p class="eyebrow">${esc(assigned)}</p><h2>${c.powerPath==='relay'?'Lastausgang · Relais':'Lastausgang'}</h2></div><button class="quiet" data-energy-rules>Einrichten</button></div><div class="ap-energy-values"><div><strong>${fresh?o.state===1?'An':o.state===0?'Aus':'—':'—'}</strong><span>Bestätigter Zustand</span></div><div><strong>${num(fresh?o.current:null,2)} A</strong><span>Ausgangsstrom</span></div><div><strong>${num(fresh&&typeof o.current==='number'&&typeof o.voltage==='number'?o.current*o.voltage:null)} W</strong><span>${c.powerPath==='relay'?'Relaisspule · gemessen':'Ausgangsleistung'}</span></div></div><p class="muted">${s.queued!==undefined?'Schaltwunsch vorgemerkt · '+esc(s.queueReason||'Warte auf den Regler'):s.requested!==undefined?'Schaltauftrag gesendet · Bestätigung wird erwartet.':charging?'Rollerladung durch Lastausgang und BMS bestätigt.':s.goalReached?'Ladeziel erreicht · automatische Wiederaufnahme gesperrt.':s.manualOff?'Manuell aus · Automatik pausiert bis zur erneuten Freigabe.':s.plan?.reason||'Keine automatische Ladung freigegeben.'}</p>${s.outputError?`<p class="form-error">${esc(s.outputError)}</p>`:''}<div class="form-actions"><button class="quiet" data-output="false" ${s.queued===false||s.requested===false||s.queued===undefined&&s.requested===undefined&&fresh&&o.state===0||!app.native?.setLoadOutput?'disabled':''}>Ausschalten</button><button class="secondary" data-output="true" ${s.queued===true||s.requested===true||s.queued===undefined&&s.requested===undefined&&fresh&&o.state===1||!app.native?.setLoadOutput?'disabled':''}>Einschalten</button></div>`;panel.querySelector('[data-energy-rules]').onclick=()=>this.openRules();panel.querySelectorAll('[data-output]').forEach(b=>b.onclick=async()=>{b.disabled=true;const error=await app.native?.setLoadOutput?.(b.dataset.output==='true');app.toast(error||'Schaltauftrag übermittelt. Der bestätigte Zustand folgt vom Regler.');app.poll();});}
-   const m=s.charger||{},mc=s.chargerConfig||{},mf=mc.enabled!==false&&Date.now()-m.at<10000&&Date.now()>=m.at,p=$('apChargerPanel');p.innerHTML=`<div class="section-heading"><div><p class="eyebrow">${mc.role==='house-source'?'EXTERNE BATTERIELADUNG':'LADEGERÄTE'}</p><h2>${esc(mc.name||'608PD')}</h2></div><button class="quiet" id="apChargerSetup">Einrichten</button></div><p class="muted">${mf?({0:'Bereit',1:'Laden',3:'Powerbank / Entladen'})[m.mode]:'Keine aktuellen Laderdaten'}</p><div class="ap-energy-values"><div><strong>${num(mf?m.voltage:null,2)} V</strong><span>Akkuspannung</span></div><div><strong>${num(mf?m.current:null,2)} A</strong><span>Akkustrom</span></div><div><strong>${num(mf?m.capacity:null,0)} mAh</strong><span>Gezählte Kapazität</span></div><div><strong>${num(mf?m.elapsed/60:null)} min</strong><span>Laufzeit</span></div></div><p class="muted">${mf?(m.cells||[]).map((v,i)=>'Zelle '+(i+1)+': '+num(v,3)+' V').join(' · '):''}</p>${s.chargerError?`<p class="form-error">${esc(s.chargerError)}</p>`:''}<div class="form-actions"><button class="quiet" id="apChargerStop" ${!mf||m.mode===0?'disabled':''}>Beenden</button><button class="secondary" id="apChargerStart" ${!mf||m.mode!==0||mc.role!=='model'?'disabled':''}>3S-Ladeprofil starten</button></div><p class="muted">Powerbank-Modus am Gerät starten. Externe Wohnwagenladung wird als eigene Quelle eingeordnet; sie ist bereits in der Shuntbilanz enthalten.</p>` ;this.renderProfiles();
+   const m=s.charger||{},mc=s.chargerConfig||{},known=m.at>0&&m.device===mc.mac,mf=known&&!m.disconnected&&mc.enabled!==false&&Date.now()-m.at<10000&&Date.now()>=m.at,p=$('apChargerPanel');p.innerHTML=`<div class="section-heading"><div><p class="eyebrow">${mc.role==='house-source'?'EXTERNE BATTERIELADUNG':'LADEGERÄTE'}</p><h2>${esc(mc.name||'608PD')}</h2></div><button class="quiet" id="apChargerSetup">Einrichten</button></div><p class="muted">${known?(mf?'':'Letzter Stand · ')+(({0:'Bereit',1:'Laden',3:'Powerbank / Entladen'})[m.mode]||'Modus unbekannt')+' · '+new Date(m.at).toLocaleString('de-DE')+(mf?'':m.disconnected?' · Bluetooth getrennt':' · keine aktuellen Daten'):'Keine aktuellen Laderdaten'}</p><div class="ap-energy-values"><div><strong>${num(known?m.voltage:null,2)} V</strong><span>Akkuspannung</span></div><div><strong>${num(known?m.current:null,2)} A</strong><span>Akkustrom</span></div><div><strong>${num(known?m.capacity:null,0)} mAh</strong><span>Gezählte Kapazität</span></div><div><strong>${num(known?m.elapsed/60:null)} min</strong><span>Laufzeit</span></div></div><p class="muted">${known?(m.cells||[]).map((v,i)=>'Zelle '+(i+1)+': '+num(v,3)+' V').join(' · '):''}</p>${s.chargerError?`<p class="form-error">${esc(s.chargerError)}</p>`:''}<div class="form-actions"><button class="quiet" id="apChargerStop" ${!mf||m.mode===0?'disabled':''}>Beenden</button><button class="secondary" id="apChargerStart" ${!mf||m.mode!==0||mc.role!=='model'?'disabled':''}>3S-Ladeprofil starten</button></div><p class="muted">Powerbank-Modus am Gerät starten. Externe Wohnwagenladung wird als eigene Quelle eingeordnet; sie ist bereits in der Shuntbilanz enthalten.</p>` ;this.renderProfiles();
    if(mc.mac&&app.native?.saveCharger){
      const choices=document.createElement('div');choices.className='form-actions';
      const selected=mc.role==='house-source'&&mc.scooterSource?'scooter':mc.role;
@@ -30,6 +30,12 @@
    }
    $('apChargerSetup').onclick=()=>this.openCharger();$('apChargerStop').onclick=()=>this.chargerCommand('stop');$('apChargerStart').onclick=()=>{app.openModal('Ladeprofil prüfen','<p>Lader: <strong>'+esc(mc.name||'608PD')+'</strong></p><p><strong>3S LiPo · 4,21 V pro Zelle · 0,50 A</strong></p><p>Dieses Profil wurde in der Aufzeichnung beobachtet. Nur starten, wenn es zum angeschlossenen Akku passt. Andere Profile am Lader einstellen und starten.</p><div class="form-actions"><button id="apChargeCancel" class="quiet">Abbrechen</button><button id="apChargeConfirm" class="primary">Dieses Profil starten</button></div>');$('apChargeCancel').onclick=app.closeModal;$('apChargeConfirm').onclick=()=>this.chargerCommand('start',mc.mac);};
    this.renderChargerControls(p,mc,m,mf);
+   p.classList.toggle('pd-outdated',!!known&&!mf);
+   if(s.watch?.pending||(s.watch?.pd===mc.mac&&mc.mac&&!mf)){
+    const alert=document.createElement('p');alert.className='form-error';alert.setAttribute('role','alert');
+    alert.textContent=(s.watch.pending?'Stopp unbestätigt':'Ladezustand unbestätigt')+' · Jetzt direkt am 608PD prüfen.';
+    p.querySelector('.section-heading').after(alert);
+   }
    this.renderLimits(mc,m,mf);
   }
   async editEnergy(input){
@@ -63,7 +69,8 @@
     const find=key=>card.querySelector('[data-watch="'+key+'"]');
     const reverse=model||(this.reverseTab??!!w.pd);
     const assigned=this.state.config?.assignment==='scooter';
-    const stop=reverse||assigned&&!w.direct;
+    const path=app.roller?.state?.profile?.chargePath;
+    const stop=reverse||assigned&&!w.direct&&!['step-up','away'].includes(path);
     const keys=reverse?['scooterAlarm','scooterReserve','houseAlarm','houseGoal']:['reserveAlarm','reserve','targetAlarm','target'];
     const alarm=reverse?'reverseAlarm':'forwardAlarm';
     const l=w.limits,key=JSON.stringify([reverse,stop,l,!!source]);
@@ -71,12 +78,12 @@
      card.dataset.key=key;
      const check=(id,title)=>`<label class="check-field"><input data-setting="${id}" type="checkbox" ${l[id]?'checked':''}>${title}</label>`;
      const entry=(id,label)=>`<input type="number" inputmode="numeric" min="0" max="100" step="1" required data-setting="${id}" aria-label="${label} in Prozent" value="${Number(l[id])}">`;
-     const row=(title,side,i)=>`<span>${title}<strong data-watch="${side}"></strong></span>${entry(keys[i],title+' Alarm')}${stop?entry(keys[i+1],title+' Stopp'):'<span>Manuell</span>'}`;
+     const row=(title,side,i)=>`<span>${title}<small> · ${i?'Ziel ≥':'Reserve ≤'}</small><strong data-watch="${side}"></strong></span>${entry(keys[i],title+' Alarm')}${stop?entry(keys[i+1],title+' Stopp'):'<span>Manuell</span>'}`;
      card.innerHTML=`<p class="eyebrow">LADEGRENZEN · %</p>
       ${model?'<h2>Roller → Wohnwagen</h2>':`<div class="watch-tabs"><button data-watch="forward" class="${reverse?'quiet':'secondary'}">Wohnwagen → Roller</button><button data-watch="reverse" class="${reverse?'secondary':'quiet'}">Roller → Wohnwagen</button></div>`}
       <div class="watch-grid"><span>Akku · aktuell</span><span>Alarm</span><span>Stopp</span>
-      ${row(reverse?'Rollerreserve':'Wohnwagenreserve',reverse?'scooter':'house',0)}
-      ${row(reverse?'Wohnwagenziel':'Rollerziel',reverse?'house':'scooter',2)}</div>
+      ${row(reverse?'Roller':'Wohnwagen',reverse?'scooter':'house',0)}
+      ${row(reverse?'Wohnwagen':'Roller',reverse?'house':'scooter',2)}</div>
       ${check(alarm,'Akustischer Alarm')}
       ${reverse?check('reverseStop','608PD automatisch stoppen')+check('reminder','Nach Stopp ans Abstecken erinnern'):''}
       <p data-watch="help" class="muted"></p><button class="secondary" data-watch="save" disabled>Grenzen speichern</button>
@@ -106,7 +113,7 @@
     const current=Date.now()-w.sampledAt>=0&&Date.now()-w.sampledAt<10000;
     for(const id of ['scooter','house'])find(id).textContent=current&&Number.isFinite(w[id])?num(w[id])+' %':'—';
     find('help').textContent=reverse?'Die erste erreichte Grenze gilt. Bei Messausfall fordert die Zentrale einen Stopp an.':stop?'Stopp gilt am zugeordneten Reglerausgang. Beim direkt angeschlossenen Step-Up bitte manuell abstecken.':'Direkter Step-Up · bei Alarm selbst abstecken.';
-    find('status').textContent=[w.audible===false?'Ton oder Benachrichtigungen am Hauptgerät deaktiviert.':'',w.pending?'Stopp noch unbestätigt.':'',w.at?new Date(w.at).toLocaleTimeString('de-DE')+' · '+w.message:''].filter(Boolean).join(' ');
+    find('status').textContent=[w.audible===false?'Ton oder Benachrichtigungen am Hauptgerät deaktiviert.':'',w.pending?'Stopp unbestätigt · Jetzt am 608PD prüfen.':'',w.at?'Letztes Ereignis · '+new Date(w.at).toLocaleTimeString('de-DE')+' · '+w.message:''].filter(Boolean).join(' ');
     const action=find('action'),off=find('stop');
     off.hidden=!(reverse&&!model&&source&&fresh&&m.mode===1);
     off.onclick=()=>this.chargerCommand('stop',c.mac);
@@ -125,7 +132,7 @@
    }
   }
   renderChargerControls(panel,c,m,fresh){
-   const pd=m.pd,house=c.role==='house-source',idle=m.mode===0;
+   const known=m.device===c.mac&&m.at>0,pd=m.pd,house=c.role==='house-source',idle=m.mode===0;
    const start=$('apChargerStart'),stop=$('apChargerStop');
    start.hidden=house;
    stop.textContent='Stopp';
@@ -141,9 +148,9 @@
    const details=document.createElement('div');details.className='ap-pd';
    const goal=pd.ma&&fresh?'Letzter Auftrag · '+num(pd.ma/1000,1)+' A · '+num(pd.mv/1000,3)+' V/Zelle':'';
    details.innerHTML=`
-    <div class="ap-energy-values"><div><strong>${num(fresh?m.inputVoltage:null,2)} V</strong><span>Eingang</span></div>
-     <div><strong>${num(fresh?m.inputWatts:null,0)} W</strong><span>Eingangsleistung</span></div>
-     <div><strong>${num(fresh?m.voltage*m.current:null,1)} W</strong><span>Akkuseite · berechnet</span></div></div>
+    <div class="ap-energy-values"><div><strong>${num(known?m.inputVoltage:null,2)} V</strong><span>Eingang</span></div>
+     <div><strong>${num(known?m.inputWatts:null,0)} W</strong><span>Eingangsleistung</span></div>
+     <div><strong>${num(known&&Number.isFinite(m.voltage)&&Number.isFinite(m.current)?m.voltage*m.current:null,1)} W</strong><span>Akkuseite · berechnet</span></div></div>
     ${goal?`<p>${goal}</p>`:''}
     ${fresh&&pd.message?`<p class="muted" role="status">${esc(pd.message)}</p>`:''}
     ${house?`<button class="primary" id="apLife" ${disabled(allowed&&voltageOk&&(idle||changing))}>${idle?'LiFe 4S · Ladung einrichten':'Ladestrom ändern'}</button>
@@ -162,9 +169,27 @@
   async sendPd(c,m,op,mv=0,ma=0){
    if(this.pdSending)return;
    const latest=this.state.charger,mac=c.mac;
-   if(mac!==this.state.chargerConfig?.mac||mac!==latest?.device||latest?.pd?.token!==m.pd.token||
-      latest.pd.pending||Date.now()<latest.at||Date.now()-latest.at>=10000||!app.native?.chargerCommandFor){
-    app.closeModal();app.toast('Lader oder Datenstand geändert. Bitte neu auswählen.');return;
+   const wait=message=>{
+    if($('apPdNotice'))$('apPdNotice').textContent=message;
+    else app.toast(message);
+    app.poll();
+   };
+   if(mac!==this.state.chargerConfig?.mac||latest?.device&&mac!==latest.device){
+    app.closeModal();app.toast('Anderer Lader gewählt. Eingaben verworfen.');return;
+   }
+   if(!latest?.pd?.token||latest.disconnected||!Number.isFinite(latest.at)||Date.now()<latest.at||
+      Date.now()-latest.at>=10000||!app.native?.chargerCommandFor){
+    wait('Keine frische Messung. Gerätezeit und Verbindung prüfen, danach erneut bestätigen.');return;
+   }
+   if(latest.pd.pending){wait('Der Lader bestätigt noch den vorigen Auftrag.');return;}
+   if(latest.pd.token!==m.pd.token){
+    if(['begin','change'].includes(op)&&latest.mode===m.mode&&c.role===this.state.chargerConfig.role&&
+       !!c.scooterSource===!!this.state.chargerConfig.scooterSource&&(!latest.mode||latest.pd.mv===mv)&&$('apPdConfirm')){
+     this.lifeDialog(this.state.chargerConfig,latest,op);
+     $('apPdMv').value=String(mv);$('apPdMa').value=String(ma);$('apPdMa').onchange();
+     wait('Verbindung oder Zustand geändert. Neue Messwerte prüfen und erneut bestätigen.');
+    }else{app.closeModal();app.toast('Zustand geändert. Auftrag verworfen, bitte neu auswählen.');}
+    return;
    }
    this.pdSending=true;
    try{
@@ -202,9 +227,9 @@
     ${save?`<p>Überschreibt Platz 5 · ${esc(this.slotLabel(s))}. Keine Ladung.</p>`:''}
     ${field('Ladeschlussspannung je Zelle',voltage)}
     ${field('Ladestrom am Akku',select('apPdMa',currents,ma))}
-    <p class="muted" id="apPdRange" role="status" hidden>Über 4 A ist die Steuerung bisher nur simuliert. Prüfe, ob Ladeweg und Akku für den gewählten Strom ausgelegt sind.</p>
+    <p class="muted" id="apPdRange" role="status" hidden>4 A und 10 A wurden am Testgerät zurückgemeldet. Kein Dauerlasttest. Prüfe, ob Ladeweg und Akku für den gewählten Strom ausgelegt sind.</p>
     <p class="muted">${change?'Der Lader erhält den neuen Strom im laufenden Vorgang.':save?'Die übrigen vier Plätze bleiben erhalten.':'Akkutyp und Zellenzahl am angeschlossenen Akku prüfen. Der Lader meldet den tatsächlichen Strom separat.'}</p>
-    <div class="form-actions"><button class="quiet" id="apPdCancel">Abbrechen</button>
+    <p role="status" id="apPdNotice"></p><div class="form-actions"><button class="quiet" id="apPdCancel">Abbrechen</button>
     <button class="primary" id="apPdConfirm">${save?'Platz 5 überschreiben':change?'Strom übernehmen':'LiFe 4S starten'}</button></div>`);
    $('apPdMv').disabled=change;
    const current=$('apPdMa'),confirm=$('apPdConfirm'),label=confirm.textContent;
@@ -239,7 +264,7 @@
    $('apRuleCancel').onclick=app.closeModal;$('apRuleSave').onclick=async()=>{try{const rules={...r,enabled:$('apRuleEnabled').checked,mode:$('apRuleMode').value};for(const id of ['target','reserve','houseTarget','forecastReserveWh','startW','stopW','delaySeconds','powerW','efficiency']){const input=$('apRule-'+id);if(!input.value.trim()||!input.checkValidity())throw Error('Bitte alle Ladegrenzen innerhalb der angegebenen Bereiche eingeben.');rules[id]=Number(input.value);}if(rules.stopW>=rules.startW)throw Error('Die Stoppschwelle muss unter der Startschwelle liegen.');if(rules.enabled&&$('apAssignment').value!=='scooter')throw Error('Für die Rollerautomatik den Ausgang dem E-Scooter zuordnen.');const config={powerPath:$('apPowerPath').value,regulator:$('apOutputRegulator').value,assignment:$('apAssignment').value,monitor:$('apOutputMonitor').checked,exclusiveScooter:$('apExclusiveScooter').checked,rules};if(rules.enabled&&!config.monitor)throw Error('Die automatische Ladung benötigt die aktive Messung des Lastausgangs.');const error=await app.native?.saveLoadConfiguration?.(JSON.stringify(config));if(error)throw Error(error);this.state.config=config;this.ruleState={};this.lastPlanAt=0;app.closeModal();app.poll();}catch(e){$('apRuleError').textContent=e.message;}};
   }
   profiles(){return this.state.chargerProfiles||[this.state.chargerConfig||{}].filter(p=>p.mac);}
-  renderProfiles(){const profiles=this.profiles();if(profiles.length<2)return;const host=document.createElement('div');host.className='ap-charger-profiles';host.setAttribute('aria-label','Gespeicherte Ladegeräte');for(const profile of profiles){const button=document.createElement('button'),sample=profile.sample||{},fresh=profile.enabled!==false&&sample.at>0&&Date.now()>=sample.at&&Date.now()-sample.at<10000;button.className=profile.mac===this.state.chargerConfig?.mac?'secondary':'quiet';button.textContent=(profile.name||'608PD')+' · '+(fresh?({0:'Bereit',1:'Laden',3:'Powerbank / Entladen'})[sample.mode]:'Keine aktuellen Daten');button.dataset.charger=profile.mac;button.setAttribute('aria-pressed',String(profile.mac===this.state.chargerConfig?.mac));button.onclick=async()=>{const error=await app.native?.selectCharger?.(profile.mac);if(error){app.toast(error);return;}this.state.chargerConfig=profile;this.state.charger=sample;this.state.chargerError=profile.error||'';this.render();app.poll();};host.append(button);}$('apChargerPanel').querySelector('.section-heading').after(host);}
+  renderProfiles(){const profiles=this.profiles();if(profiles.length<2)return;const host=document.createElement('div');host.className='ap-charger-profiles';host.setAttribute('aria-label','Gespeicherte Ladegeräte');for(const profile of profiles){const button=document.createElement('button'),sample=profile.sample||{},fresh=!sample.disconnected&&profile.enabled!==false&&sample.at>0&&Date.now()>=sample.at&&Date.now()-sample.at<10000;button.className=profile.mac===this.state.chargerConfig?.mac?'secondary':'quiet';button.textContent=(profile.name||'608PD')+' · '+(fresh?({0:'Bereit',1:'Laden',3:'Powerbank / Entladen'})[sample.mode]:'Keine aktuellen Daten');button.dataset.charger=profile.mac;button.setAttribute('aria-pressed',String(profile.mac===this.state.chargerConfig?.mac));button.onclick=async()=>{const error=await app.native?.selectCharger?.(profile.mac);if(error){app.toast(error);return;}this.state.chargerConfig=profile;this.state.charger=sample;this.state.chargerError=profile.error||'';this.render();app.poll();};host.append(button);}$('apChargerPanel').querySelector('.section-heading').after(host);}
   openCharger(mac=null){const profiles=this.profiles(),c=mac===''?{}:profiles.find(p=>p.mac===(mac||this.state.chargerConfig?.mac))||this.state.chargerConfig||{};
    app.openModal('608PD einrichten',`<div class="ap-charger-profiles">${profiles.map(p=>`<button class="quiet" data-charger-edit="${esc(p.mac)}">${esc(p.name||'608PD')} · ${esc(p.mac)}</button>`).join('')}<button class="secondary" id="apChargerNew" ${profiles.length>=3?'disabled':''}>Weiteren 608PD hinzufügen (${profiles.length}/3)</button></div>${field('Name',`<input id="apChargerName" maxlength="60" value="${esc(c.name||'608PD')}">`)}<button class="secondary" id="apFindChargers">608PD in Reichweite suchen</button><p class="muted" id="apDiscoveryStatus"></p><div class="ap-charger-found" id="apDiscoveryResults"></div>${field('Bluetooth-Adresse',`<input id="apChargerMac" value="${esc(c.mac||'')}" placeholder="AA:BB:CC:DD:EE:FF">`)}${field('Energiepfad',select('apChargerRole',[['model','Modellbauakku laden / als Powerbank nutzen'],['house-source','Powerbank → 608PD → Wohnwagenakku'],['scooter','Roller → Step-down → 608PD → Wohnwagenakku'],['other','Andere Anwendung']],c.scooterSource?'scooter':c.role||'model'))}${field('Akkubezeichnung im Journal (optional)',`<input id="apBatteryLabel" maxlength="60" value="${esc(c.batteryLabel||'')}">`)}<p class="muted" id="apPairStatus"></p><button class="primary" id="apChargerPair">${c.hasAuth?'Gespeicherte Verbindung verwenden':'Neue Verbindung am Lader bestätigen'}</button><label class="check-field"><input type="checkbox" id="apChargerEnabled" ${c.enabled?'checked':''}>Bluetooth-Verbindung aktivieren</label><details><summary>Vorhandene eigene Aufzeichnung übernehmen</summary><p class="muted">Falls nötig, zuerst dieses Profil speichern und eine Aufzeichnung genau dieses Laders auswählen. Bereits eingerichtete Geräte benötigen keine neue Aufzeichnung.</p><button class="quiet" id="apChargerImport">Eigene Bluetooth-Aufzeichnung übernehmen</button></details><p class="form-error" id="apChargerError"></p><div class="form-actions"><button class="quiet" id="apChargerCancel">Schließen</button><button class="primary" id="apChargerSave">Speichern</button></div>${c.mac?'<button class="textbutton" id="apChargerRemove">Dieses Profil entfernen</button>':''}`);
    const value=()=>({name:$('apChargerName').value,mac:$('apChargerMac').value.trim().toUpperCase(),role:$('apChargerRole').value==='scooter'?'house-source':$('apChargerRole').value,scooterSource:$('apChargerRole').value==='scooter',batteryLabel:$('apBatteryLabel').value.trim(),enabled:$('apChargerEnabled').checked});
@@ -286,7 +311,7 @@
    const now=Date.now(),sh=app.reading('shunt'),pv=app.reading('solar'),bms=app.roller?.state,o=s.output||{},charging=o.state===1&&(c.powerPath==='relay'?bms?.fresh&&bms.live?.current>.1:o.current>.1);
    const house=typeof sh?.power==='number'?sh.power:typeof sh?.voltage==='number'&&typeof sh?.current==='number'?sh.voltage*sh.current:null,solar=pv?.solar;
    // Net battery power plus the assigned load reconstructs spare power; measured solar caps it so an external supply cannot masquerade as sunlight.
-   const external=this.profiles().reduce((sum,p)=>{const m=p.sample||(p.mac===this.state.chargerConfig?.mac?this.state.charger:{});return sum+(p.role==='house-source'&&m?.mode===1&&now>=m.at&&now-m.at<10000&&Number.isFinite(m.voltage)&&Number.isFinite(m.current)?m.voltage*m.current:0);},0);
+   const external=this.profiles().reduce((sum,p)=>{const m=p.sample||(p.mac===this.state.chargerConfig?.mac?this.state.charger:{});return sum+(p.role==='house-source'&&!m?.disconnected&&m?.mode===1&&now>=m.at&&now-m.at<10000&&Number.isFinite(m.voltage)&&Number.isFinite(m.current)?m.voltage*m.current:0);},0);
    const coil=typeof o.voltage==='number'&&typeof o.current==='number'?o.voltage*o.current:0;
    const chargeInput=charging?(c.powerPath==='relay'?Math.max(0,bms.live.power)/r.efficiency+coil:coil):0;
    const surplus=A.availableSurplus(house,solar,chargeInput,external);

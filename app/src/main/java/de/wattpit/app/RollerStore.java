@@ -47,7 +47,7 @@ final class RollerStore {
         for(int i=0;i<keys.length;i++){double v=in.has(keys[i])?in.getDouble(keys[i]):defaults[i];if(!Double.isFinite(v)||v<min[i]||v>max[i])throw new IllegalArgumentException("Ungültiger Wert: "+keys[i]);o.put(keys[i],v);}
         if(o.getDouble("targetPercent")<o.getDouble("reservePercent"))throw new IllegalArgumentException("Ladeziel muss mindestens der Mindestreserve entsprechen.");
         if(o.getDouble("returnAt")>0&&o.getDouble("returnAt")<=o.getDouble("departure"))throw new IllegalArgumentException("Rückkehr muss nach der Abfahrt liegen.");
-        String path=in.optString("chargePath",o.optDouble("idleWatts")>0?"inverter":"load-output");if(!java.util.Arrays.asList("inverter","load-output","relay","other").contains(path))throw new IllegalArgumentException("Unbekannter Ladeweg.");o.put("chargePath",path);return o;
+        String path=in.optString("chargePath",o.optDouble("idleWatts")>0?"inverter":"load-output");if(!java.util.Arrays.asList("inverter","load-output","relay","step-up","away","other").contains(path))throw new IllegalArgumentException("Unbekannter Ladeweg.");o.put("chargePath",path);return o;
     }
     synchronized void configure(String json)throws JSONException{
         if(json.length()>8000)throw new IllegalArgumentException("Profil zu groß");
@@ -66,7 +66,7 @@ final class RollerStore {
         JSONArray temperatures=new JSONArray();for(double temperature:p.temperatures)temperatures.put(Double.isFinite(temperature)?temperature:JSONObject.NULL);
         live=new JSONObject().put("source",source).put("at",now).put("voltage",p.voltage).put("current",p.current).put("power",watts).put("soc",p.soc<0?JSONObject.NULL:p.soc).put("remainingAh",p.remainingAh).put("fullAh",p.fullAh).put("protection",p.protection).put("chargeEnabled",p.chargeEnabled).put("dischargeEnabled",p.dischargeEnabled).put("temperatures",temperatures);
         boolean outputPath=profile.optString("chargePath").equals("load-output")||profile.optString("chargePath").equals("relay");
-        boolean assignedOutput=!outputPath||now>=plantPrefs.getLong("outputMeasuredAt",0)&&now-plantPrefs.getLong("outputMeasuredAt",0)<=45000&&plantPrefs.getInt("outputMeasuredState",-1)==1&&(profile.optString("chargePath").equals("relay")||plantPrefs.getFloat("outputMeasuredCurrent",0)>.1f);
+        boolean assignedOutput=!profile.optString("chargePath").equals("away")&&(!outputPath||now>=plantPrefs.getLong("outputMeasuredAt",0)&&now-plantPrefs.getLong("outputMeasuredAt",0)<=45000&&plantPrefs.getInt("outputMeasuredState",-1)==1&&(profile.optString("chargePath").equals("relay")||plantPrefs.getFloat("outputMeasuredCurrent",0)>.1f));
         int action=0;boolean started=false;
         if(profile.optBoolean("autoSpecialUse")&&(!session.active||automatic))action=detector.sample(now,assignedOutput?watts:0,session.active);
         if(action==1){automatic=true;session.start(detector.startAt);startSoc=p.soc>=0?(double)p.soc:null;startSocAt=now;endSoc=startSoc;endSocAt=startSocAt;endReason="";revision++;if(!central)session.sample(detector.startAt,detector.startPower,idle,efficiency);autoWindowFrom=detector.startAt;autoWindowTo=now;started=true;}

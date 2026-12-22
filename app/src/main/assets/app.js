@@ -206,6 +206,7 @@ function poll() {
   }
   supplies?.render();presence?.render();extras?.render();equipment?.render();roller?.render();
   window.AutarPieUI?.poll();
+  if(snapshot.energy&&window.AutarPieEnergy&&window.AutarPieEnergy.state!==snapshot.energy)window.AutarPieEnergy.poll();
   if (!dashboard?.detail?.active&&(page === 'overview'||window.AutarPieUI?.active===page)) { renderOverview();if(dashboard.config.showMiniHistory!==false)loadMini(); }
   if (page === 'devices') renderDevices();
   if (page === 'settings') renderSettings();

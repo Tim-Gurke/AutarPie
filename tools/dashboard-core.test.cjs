@@ -565,3 +565,17 @@ test('disconnected display shows saved Victron readings without making them avai
  assert.deepEqual(C.tileDisplayValue(energy,{points:[],summary:{last:0,coverage:0}},null,null,snapshot),{value:null});
  assert.deepEqual(C.tileDisplayValue(energy,{points:[{v:0,t:at}],summary:{last:0,coverage:1}},null,null,snapshot),{value:0});
 });
+
+test('608PD: a disconnected reading stays visible only on its own tiles',()=>{
+ const at=Date.now()-400,charger={at,mode:1,device:'test',disconnected:true,current:3,voltage:13,capacity:51,elapsed:73};
+ const snapshot={energy:{charger,chargerConfig:{mac:'test'},chargerProfiles:[{role:'house-source',sample:charger}]}};
+ for(const [metric,value] of Object.entries({isdtCapacity:51,isdtPower:39,isdtElapsed:73,isdtMode:1})){
+  const t=C.tile(metric);
+  assert.equal(C.liveValue(metric,null,null,snapshot),null);
+  assert.deepEqual(C.tileDisplayValue(t,null,null,null,snapshot),{value,at});
+  assert.equal(C.dataStatus(t,null,snapshot,null,null,Date.now()).stale,true);
+ }
+ assert.equal(C.liveValue('externalPower',null,null,snapshot),null);
+ snapshot.energy.chargerConfig.mac='other';
+ assert.equal(C.tileDisplayValue(C.tile('isdtCapacity'),null,null,null,snapshot).value,null);
+});
