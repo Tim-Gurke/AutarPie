@@ -2,7 +2,7 @@
 
 ## 22.12.2026 · Offen nach 3.6.0 · Bluetooth-Status 133 nach Start am 608PD
 
-Praxistest · Die erneute Suche fand den Lader mit eingeschaltetem G5-Display. Auch das Häkchen für Bluetooth war inzwischen gesetzt. Eine Ursache des ersten Fehlschlags ist damit nicht isoliert. Die Einrichtung gelang. Um 15:34 meldete die Anzeige gültige 608PD-Werte im Ruhemodus. Tim stellte die Ladung ein und tippte auf Start. Anschließend zeigte die Anzeige um 15:41 Bluetooth-Status 133 und fehlende Laderdaten. Ob der Lader den Befehl ausgeführt hat und ob der Start den Verbindungsabbruch ausgelöst hat, ist unbekannt. Die grüne Zeile zum Wohnwagenakku zeigt die Nettostromrichtung am Shunt.
+Praxistest · Die erneute Suche fand den Lader mit eingeschaltetem G5-Display. Auch das Häkchen für Bluetooth war inzwischen gesetzt. Eine Ursache des ersten Fehlschlags ist damit nicht isoliert. Die Einrichtung gelang. Um 15:34 meldete die Anzeige gültige 608PD-Werte im Ruhemodus. Tim stellte die Ladung ein und tippte auf Start. Anschließend zeigte die Anzeige um 15:41 Bluetooth-Status 133 und fehlende Laderdaten. Direkt am Lader stellte Tim anschließend Ruhemodus fest, einen Ladestart beobachtete er nicht. Ob der Startauftrag den Lader erreicht hat und was den Verbindungsabbruch ausgelöst hat, ist ungeklärt. Die grüne Zeile zum Wohnwagenakku zeigt die Nettostromrichtung am Shunt.
 
 Prüfen · Zeitpunkt der letzten gültigen Antwort, Übermittlung des Startbefehls, Verbindungsabbruch, Wiederanmeldung und tatsächlich bestätigten Betriebszustand abgleichen. Messausfall und Stoppanforderung vor und nach der ersten Ladebestätigung getrennt testen. Keinen automatischen Neustart der Ladung auslösen. Bei fehlenden Laderdaten den unbestätigten Zustand deutlich anzeigen.
 
