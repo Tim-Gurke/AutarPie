@@ -63,6 +63,19 @@ final class MobileDisplayProof {
             JSONObject noMobile=new JSONObject(eq.toString()).put("groups",new JSONArray().put(fixed));repo.prefs.edit().putString("equipment-v1",noMobile.toString()).putString("solar-setup-v1",SolarPlanning.checked(new JSONObject(),noMobile).toString()).commit();db.execSQL("DELETE FROM display_contexts");db.execSQL("DELETE FROM contexts");
             f=flow(observer,p,start,end,start,end,"all");check(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")==0&&f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")==106,"a plant that has no mobile module needs no weather or historical mobile context");
             MobileSolarDisplay.Model m=p.display.model(start,end);check(m.extra.size()==1&&!m.extra.get(0).estimated,"absent mobile generation is known zero rather than a fabricated estimate");
+            // Simulate a later charger delivery without changing either raw meter.
+            for(long t=start;t<=end;t+=15000){
+                ChargerJournal.record(repo,"00:00:00:00:00:04",new JSONObject().put("at",t).put("type","sample")
+                    .put("role","house-source").put("scooterSource",true).put("mode",1).put("voltage",12.5)
+                    .put("current",4).put("capacity",0).put("elapsed",(t-start)/1000));
+            }
+            f=flow(observer,p,start,end,start,end,"all");
+            check(Math.abs(f.getJSONObject("external").getJSONObject("summary").getDouble("last")-50)<1e-6&&
+                Math.abs(f.getJSONObject("rollerNet").getJSONObject("summary").getDouble("last")-50)<1e-6&&
+                Math.abs(f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")-156)<1e-6&&
+                f.getJSONObject("balance").getJSONObject("summary").getDouble("last")==49&&
+                f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")==0,
+                "late PD samples add 50 Wh once without changing the recorded balance or mobile estimate");
             // Reproduce the reported weak weather estimate using an independent previous night.
             long D=24*H,target=System.currentTimeMillis()/D*D-2*D+10*H,night=target-12*H;
             setup.getJSONObject("groups").getJSONObject("case").put("shade",new JSONArray("[2,2,2]"));
@@ -72,7 +85,12 @@ final class MobileDisplayProof {
             repo.prefs.edit().putString("equipment-v1",eq.toString()).putString("solar-setup-v1",setup.toString()).putString("weatherPlace",place.toString()).putString("weatherCache",weather.toString()).commit();
             db.execSQL("DELETE FROM contexts");db.execSQL("DELETE FROM display_contexts");db.execSQL("DELETE FROM model_weather");db.execSQL("INSERT INTO display_contexts(source,at,payload) VALUES(?,?,?)",new Object[]{source,night-1,snapshot.toString()});
             for(long a:new long[]{night,target})for(long t=a;t<=a+H;t+=H/2){boolean dark=a==night;Reading s=new Reading();s.device="AA:11:22:33:44:55";s.kind="solar";s.origin="live";s.timestamp=t;s.period=1800;s.solar=dark?0.0:155.0;s.state=dark?0:3;s.voltage=dark?13.3:13.7;repo.db.insert(s);Reading b=new Reading();b.device="AA:11:22:33:44:66";b.kind="shunt";b.origin="live";b.timestamp=t;b.period=1800;b.power=dark?-4.0:211.0;b.voltage=dark?13.3:13.7;b.current=b.power/b.voltage;repo.db.insert(b);}
-            f=flow(observer,p,target,target+H,target,target+H,"live");check(Math.abs(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")-60)<1e-6&&Math.abs(f.getJSONObject("consumption").getJSONObject("summary").getDouble("last")-4)<1e-6,"independent night evidence repairs 155 W fixed + weak weather - 211 W battery with an explicitly balance-supported mobile estimate");
+            f=flow(observer,p,target,target+H,target,target+H,"live");
+            check(Math.abs(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")-60*.2838*.55)<1e-6&&
+                f.getJSONObject("consumption").getJSONObject("summary").isNull("last")&&
+                f.getJSONObject("consumption").getJSONObject("summary").getLong("inconsistentMillis")==H&&
+                f.getJSONObject("balance").getJSONObject("summary").getDouble("last")==211,
+                "weak weather and a night baseline cannot attribute an unexplained surplus to mobile PV");
             repo.db.getWritableDatabase().execSQL("UPDATE readings SET solar=0,state=5,voltage=14.1 WHERE kind='solar' AND ts>=? AND ts<=?",new Object[]{target,target+H});repo.db.getWritableDatabase().execSQL("UPDATE readings SET power=0,current=0,voltage=14.1 WHERE kind='shunt' AND ts>=? AND ts<=?",new Object[]{target,target+H});
             f=flow(observer,p,target,target+H,target,target+H,"live");check(Math.abs(f.getJSONObject("mobile").getJSONObject("summary").getDouble("last")-4)<1e-6&&f.getJSONObject("mobile").getJSONObject("summary").getLong("limitedMillis")==H,"float uses the independently observed 4 W demand instead of integrating all available weather potential");
             days.getJSONObject(1).put("sunset",target+H/2);repo.prefs.edit().putString("weatherCache",weather.toString()).commit();

@@ -121,7 +121,7 @@ final class ViewerAnalysis {
         from=(learning?Math.min(from,now-90L*86400000):from)/86400000L*86400000L;to=Math.min((to+86399999)/86400000L*86400000L,(now/86400000L+1)*86400000L);
         if(!learning&&lastModelOperation.equals(operation)&&modelAt>0&&now>=modelAt&&now-modelAt<5000&&from>=modelFrom&&to<=modelThrough){
             JSONObject current=get("analysisInputState",new JSONArray());
-            if(current.optString("epoch").equals(epoch)&&current.getString("token").equals(metadata.optString("inputToken")))return;
+            if(current.optLong("chargerRevision")==metadata.optLong("chargerRevision")&&current.optString("epoch").equals(epoch)&&current.getString("token").equals(metadata.optString("inputToken")))return;
             modelAt=0;
         }
         for(int retry=0;retry<3;retry++){
@@ -203,7 +203,7 @@ final class ViewerAnalysis {
         if(changed)modelAt=0;
         JSONObject state=new JSONObject().put("plant",plant).put("at",metadata.optLong("at")).put("measurementAt",metadata.optLong("measurementAt")).put("revision",rawRevision).put("tables",metadata.getJSONObject("tables")).put("controlRevision",metadata.optLong("controlRevision")).put("algorithm",SolarPlanning.ALGORITHM).put("epoch",epoch).put("local",true).put("inputsChanged",changed);
         result.put("analysis",state);if(changed)result.put("stale",true);else result.remove("stale");
-        for(String key:new String[]{"solar","consumption","balance","mobile"})if(result.optJSONObject(key)!=null){JSONObject part=result.getJSONObject(key).put("analysis",state);if(changed)part.put("stale",true);else part.remove("stale");}return result;
+        for(String key:new String[]{"solar","consumption","balance","mobile","external","rollerNet"})if(result.optJSONObject(key)!=null){JSONObject part=result.getJSONObject(key).put("analysis",state);if(changed)part.put("stale",true);else part.remove("stale");}return result;
     }
     synchronized JSONObject query(String method,JSONArray args,Consumer<String> progress)throws Exception{
         this.progress=progress;operationArgs=args;learningOperation=false;operationFocus=lan.displayFocus();downloadedRows=downloadedBlocks=0;beginTiming(method);

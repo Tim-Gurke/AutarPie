@@ -20,7 +20,7 @@ public final class MobileReplicaProof {
             MobileDisplayProof.run(source,center,(from,to,origin,reference)->{
                 JSONArray devices=source.configs();for(int i=0;i<devices.length();i++)devices.getJSONObject(i).put("name",devices.getJSONObject(i).optString("kind"));source.prefs.edit().putString("devices",devices.toString()).commit();
                 JSONArray q=new JSONArray().put(from).put(to).put(origin).put(from).put(to);JSONObject a=one.query("energyHistoryWindow",q),b=two.query("energyHistoryWindow",q);
-                for(String key:new String[]{"solar","consumption","balance","mobile"}){
+                for(String key:new String[]{"solar","consumption","balance","mobile","external","rollerNet"}){
                     JSONObject expected=reference.getJSONObject(key).getJSONObject("summary"),x=a.getJSONObject(key).getJSONObject("summary"),y=b.getJSONObject(key).getJSONObject("summary");
                     if(!expected.toString().equals(x.toString())||!expected.toString().equals(y.toString()))throw new AssertionError("Replica case "+cases[0]+" "+key+" differs: "+expected+" / "+x+" / "+y);
                 }

@@ -32,7 +32,7 @@ final class AnalysisExchange {
         text.append(repo.prefs.getString(ChargerJournal.SOURCE_KEY,""));
         String token=java.util.Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         String epoch="";try(Cursor c=repo.db.getReadableDatabase().rawQuery("SELECT epoch FROM analysis_meta",null)){if(c.moveToFirst())epoch=c.getString(0);}
-        return new JSONObject().put("token",token+":"+plan.modelRevision()+":"+controlRevision).put("epoch",epoch);
+        return new JSONObject().put("chargerRevision",ChargerJournal.revision.get()).put("token",token+":"+plan.modelRevision()+":"+controlRevision).put("epoch",epoch);
     }
     static SQLiteDatabase database(String table,Repository repo,SolarPlanning plan,RollerLedger ledger,boolean write){
         // schema() is also the table-name whitelist, before any SQL is constructed.
@@ -66,7 +66,7 @@ final class AnalysisExchange {
         JSONObject markers=new JSONObject();for(Map.Entry<String,?> e:repo.prefs.getAll().entrySet())if(e.getKey().startsWith("planningEnergyVersion.")||e.getKey().startsWith("planningArchiveTimeRevision.")||e.getKey().startsWith("planningSpecialUsage.")||e.getKey().startsWith("planningRollerInputEnd."))markers.put(e.getKey(),e.getValue());
         long first=0,last=0;try(Cursor c=repo.db.getReadableDatabase().rawQuery("SELECT MIN(ts) FROM readings WHERE ts>=0",null)){if(c.moveToFirst()&&!c.isNull(0))first=c.getLong(0);}
         try(Cursor c=repo.db.getReadableDatabase().rawQuery("SELECT MAX(ts) FROM readings WHERE ts>=0 AND ts<=?",new String[]{""+System.currentTimeMillis()})){if(c.moveToFirst()&&!c.isNull(0))last=c.getLong(0);}
-        return new JSONObject().put("protocol",1).put("algorithm",SolarPlanning.ALGORITHM).put("inputToken",before.getString("token")).put("changed",!before.getString("token").equals(state(repo,plan,controlRevision).getString("token"))).put("firstMeasurement",first).put("measurementAt",Math.min(last,System.currentTimeMillis())).put("settings",settings).put("markers",markers).put("tables",versions)
+        return new JSONObject().put("protocol",1).put("algorithm",SolarPlanning.ALGORITHM).put("inputToken",before.getString("token")).put("chargerRevision",before.optLong("chargerRevision")).put("changed",!before.getString("token").equals(state(repo,plan,controlRevision).getString("token"))).put("firstMeasurement",first).put("measurementAt",Math.min(last,System.currentTimeMillis())).put("settings",settings).put("markers",markers).put("tables",versions)
             .put("presenceHistory",PresenceStore.get(context).history(from)).put("presence",PresenceStore.get(context).snapshot()).put("controlRevision",controlRevision)
             .put("epoch",before.getString("epoch")).put("timezone",TimeZone.getDefault().getID()).put("at",System.currentTimeMillis());
     }

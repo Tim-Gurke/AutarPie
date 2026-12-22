@@ -8,6 +8,7 @@ import java.util.*;
 
 /** The collector stores observations. Only a display/standalone query derives sessions and Wh. */
 final class ChargerJournal {
+    static final java.util.concurrent.atomic.AtomicLong revision=new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
     static final String SOURCE_KEY="charger-journal-source-v1";
     static synchronized String source(Repository repo)throws Exception{
         String source=repo.prefs.getString(SOURCE_KEY,"");if(!source.isEmpty())return source;
@@ -36,7 +37,7 @@ final class ChargerJournal {
         for(int i=rows.length()-1;i>=0;i--){JSONObject p=rows.getJSONObject(i);if(p.optLong("at")==at&&p.optString("type").equals(type))return;if(last==null&&p.optString("type").equals("sample"))last=p;}
         // Five-second raw samples, with immediate state changes and one-minute idle observations.
         if(type.equals("sample")&&last!=null&&last.optInt("mode")==point.optInt("mode")&&at>=last.optLong("at")&&at-last.optLong("at")<(point.optInt("mode")==0?60000:5000)&&point.optLong("elapsed")>=last.optLong("elapsed")&&point.optLong("capacity")>=last.optLong("capacity"))return;
-        rows.put(point);ContentValues values=new ContentValues();values.put("source",source);values.put("start",bucket);values.put("end",at+1);values.put("mac",mac);values.put("payload",rows.toString());db.insertWithOnConflict("charger_raw",null,values,SQLiteDatabase.CONFLICT_REPLACE);
+        rows.put(point);ContentValues values=new ContentValues();values.put("source",source);values.put("start",bucket);values.put("end",at+1);values.put("mac",mac);values.put("payload",rows.toString());if(db.insertWithOnConflict("charger_raw",null,values,SQLiteDatabase.CONFLICT_REPLACE)>=0)revision.incrementAndGet();
     }
     static JSONObject query(RollerLedger ledger,String source,long from,long to,String selected,long now)throws Exception{
         if(from<0||to<=from||to-from>366L*86400000)throw new IllegalArgumentException("Ungültiger Journalzeitraum.");

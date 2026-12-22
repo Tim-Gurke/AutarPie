@@ -242,6 +242,13 @@ final class SolarPlanning extends SQLiteOpenHelper {
             summary=retained;
         }else{
             JSONObject row=dailyEnergy(start,until,weather).getJSONArray("days").getJSONObject(0);
+            // Recover a completed estimate if its old model inputs are no longer available.
+            if(retained!=null&&retained.has("mobileWh")&&(!row.has("mobileWh")||
+                    row.optLong("mobileCoveredMillis")<retained.optLong("mobileCoveredMillis"))){
+                for(String k:new String[]{"mobileWh","mobileCoveredMillis","mobilePeriodMillis","mobilePeriods"})
+                    if(retained.has(k))row.put(k,retained.get(k));
+                summary.put("mobileRetained",true);
+            }
             summary.put("transferBasis",basisToken);
             for(String field:new String[]{"externalWh","rollerNetWh","rollerInWh","rollerReturnWh","rollerDrawWh","pairedDischargeWh","observedRatio","balanceWh","mobileWh","mobileCoveredMillis","mobilePeriodMillis","mobilePeriods"})
                 if(row.has(field))summary.put(field,row.get(field));

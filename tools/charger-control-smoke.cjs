@@ -47,6 +47,16 @@ const wait=require('./browser-wait.cjs');
    await page.evaluate(()=>AutarPieApp.showPage('storage'));
    const order=()=>page.evaluate(()=>Array.from(document.querySelector('#storage').children).filter(n=>n.matches('.autarpie-dashboard-host,#rollerPanel,#watch-storage')).map(n=>n.id||'tiles'));
    assert.deepEqual(await order(),['tiles','rollerPanel','watch-storage']);
+   await page.evaluate(()=>{
+    const r=AutarPieApp.roller,t=Date.parse('2026-12-20T13:00:00Z');
+    r.state={profile:{},parkedCharges:[{start:t+3600000,end:t+7200000,wh:81.77,gap:true,origin:'unknown',amps:1.7,expectedAh:1.7},
+      {start:t,end:t+3600000,wh:80,gap:false,origin:'away',amps:1.7}]};
+    r.journal();
+   });
+   assert.equal(await page.locator('#modal line[stroke-dasharray="6 4"]').count(),1);
+   assert.match(await page.locator('#modal').innerText(),/Auswärts gemessen · 80 Wh/);
+   if(process.env.PD_SHOTS&&!viewer)await page.locator('#modal').screenshot({path:process.env.PD_SHOTS+'/diary.png'});
+   await page.evaluate(()=>AutarPieApp.closeModal());
    await page.evaluate(()=>{AutarPieApp.dashboard.editing=true;AutarPieApp.dashboard.render();});
    if(process.env.PD_SHOTS&&!viewer)await page.locator('.storage-order').screenshot({path:process.env.PD_SHOTS+'/order.png'});
    await page.locator('.storage-order button[aria-label="Ladegrenzen nach oben"]').click();

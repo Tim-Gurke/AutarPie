@@ -95,6 +95,22 @@
       const house=[...(this.state.journal||[]),this.state.session].filter(s=>s?.started);
       const overlaps=r=>house.some(s=>s.started<r.end&&(s.ended||Date.now())>r.start);
       const stamp=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      const grouped=new Map();
+      for(const row of entries){
+        const date=t=>new Date(t).toLocaleDateString('de-DE');
+        if(date(row.start)!==date(row.end-1))continue;
+        const day=date(row.start);if(!grouped.has(day))grouped.set(day,[]);
+        grouped.get(day).push(row);
+      }
+      const history=[...grouped].map(([day,points])=>{
+        const start=Math.min(...points.map(p=>p.start)),end=Math.max(...points.map(p=>p.end));
+        const x=t=>4+292*(t-start)/Math.max(1,end-start);
+        const lines=points.map(p=>`<line x1="${x(p.start)}" x2="${x(p.end)}" y1="9" y2="9" stroke="${p.gap?'#efbd66':'#62c6db'}" stroke-width="4" stroke-dasharray="${p.gap?'6 4':'none'}"/>`).join('');
+        const away=points.filter(p=>!p.gap&&p.origin==='away'&&!overlaps(p));
+        return `<div><strong>${day}</strong> · auswärts ${away.length?energy(away.reduce((n,r)=>n+r.wh,0)):'—'}
+          <svg width="100%" viewBox="0 0 300 18" aria-label="Messzeiten und geschätzte Abschnitte">${lines}</svg>
+          <div style="display:flex;justify-content:space-between"><span>${stamp(start).slice(-5)}</span><span>${stamp(end).slice(-5)}</span></div></div>`;
+      }).join('');
       const rows=entries.map(r=>{
         const linked=overlaps(r),source=linked?'house':r.origin;
         const options=[['unknown','Quelle offen'],['away','Auswärts'],['house','Wohnwagen']].map(([value,label])=>`<option value="${value}" ${value===source?'selected':''}>${label}</option>`).join('');
@@ -108,9 +124,12 @@
         </article>`;
       });
       const away=entries.filter(r=>!r.gap&&r.origin==='away'&&!overlaps(r));
-      return '<h3>Standladungen</h3><p>Auswärts gemessen · '+(away.length?energy(away.reduce((n,r)=>n+r.wh,0)):'—')+' · angezeigte Abschnitte</p><p class="muted">Die Quelle am Fahrhandy kennzeichnen. Diese Notiz verändert weder den Akkustand noch die Wohnwagenbilanz.</p>'+rows.join('')+'<h3>Sondernutzung</h3>';
+      return '<h3>Standladungen</h3>'+history+'<p class="muted">Durchgezogen gemessen · gestrichelt geschätzt. Tagesübergreifende Lücken stehen nur in der Liste.</p><p>Auswärts gemessen · '+(away.length?energy(away.reduce((n,r)=>n+r.wh,0)):'—')+' · angezeigte Abschnitte</p><p class="muted">Die Quelle am Fahrhandy kennzeichnen. Diese Notiz verändert weder den Akkustand noch die Wohnwagenbilanz.</p>'+rows.join('')+'<h3>Sondernutzung</h3>';
     }
     journal(){const rows=(this.state.journal||[]).map(s=>{if(s.calculationSource==='display'&&this.a.read){try{const summary=JSON.parse(this.a.read('rollerEnergy',[s.started,s.ended],'roller-journal-'+s.started));if(!summary.pending&&!summary.error)return {...s,...summary};}catch(_){}}return s;});this.a.openModal('Lokales Ladejournal',this.parkedJournal()+(rows.length?rows.slice().reverse().map(s=>`<article class="card" style="padding:14px;margin:12px 0"><strong>${esc(s.profile?.name||'Roller')} · ${esc(new Date(s.started).toLocaleString('de-DE'))}</strong><p class="muted">Sondernutzung · Rollerladung</p><p>BMS: ${energy(s.batteryWh)} · Wohnwagenanteil geschätzt: ${energy(s.inputWh)}</p><p class="muted">${num(s.observedMillis/60000)} min erfasst · ${num(s.gapMillis/1000,0)} s ohne Messung</p></article>`).join(''):'<p>Noch keine abgeschlossene Ladeaufzeichnung.</p>'));
+      this.bindParked();
+    }
+    bindParked(){
       for(const select of document.querySelectorAll('[data-parked]'))select.onchange=()=>{
         if(!this.a.native?.labelParkedCharge?.(Number(select.dataset.parked),select.value)){
           select.value=this.state.parkedCharges.find(r=>r.start===Number(select.dataset.parked))?.origin||'unknown';
