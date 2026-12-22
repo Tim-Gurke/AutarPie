@@ -3,7 +3,7 @@ package de.wattpit.app.ride;
 /** JBD basic-info reply. Only complete, checksum-valid frames become measurements. */
 final class BmsPacket {
     final double voltage, current, remainingAh, fullAh;
-    final int soc;
+    final int soc,protection;
     final double currentResolution;
     final boolean chargeEnabled, dischargeEnabled;
     final double[] temperatures;
@@ -17,6 +17,7 @@ final class BmsPacket {
         current = (short) u16(b, 6) * currentResolution;
         remainingAh = u16(b, 8) * currentResolution;
         fullAh = u16(b, 10) * currentResolution;
+        protection = u16(b,20);
         chargeEnabled = (b[24] & 1) != 0;
         dischargeEnabled = (b[24] & 2) != 0;
         soc = (b[23] & 255) <= 100 ? b[23] & 255 : -1;

@@ -62,7 +62,8 @@ final class CentralRestart {
             long age=now-s.optLong("at");
             if(age<0)return name+" · Zeitstempel in der Zukunft";
             String ageText=age/1000+" s alt";
-            if(age>10000)return name+" · Rückmeldung "+ageText+" (max. 10 s)";
+            if(s.optBoolean("disconnected"))return name+" · Bluetooth getrennt";
+            if(age>=10000)return name+" · Rückmeldung "+ageText+" (max. 10 s)";
             if(s.optInt("mode",-1)!=0||s.optDouble("current")!=0)return name+" · kein bestätigter Ruhezustand · "+ageText;
         }
         return "";

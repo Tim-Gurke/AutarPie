@@ -27,6 +27,9 @@ final class PlantCommands {
                 if(!edit.commit())throw new java.io.IOException();
                 SuppliesStore.recordSite(repo);WeatherClient.refresh(repo,false);break;
             }
+            case "switchParked":
+                arity(args,3);
+                EnergyStore.switchParked(repo,args.getString(0),args.getBoolean(1),args.getLong(2));break;
             case "saveLoadConfiguration":arity(args,1);EnergyStore.configure(repo,args.getString(0));break;
             case "setLoadOutput":arity(args,1);bluetoothReady(context);EnergyStore.manual(context,args.getBoolean(0));break;
             case "submitChargePlan":arity(args,1);EnergyStore.permit(context,args.getString(0));break;

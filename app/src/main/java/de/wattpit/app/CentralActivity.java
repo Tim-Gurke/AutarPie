@@ -113,6 +113,15 @@ public final class CentralActivity extends Activity {
         button(load,"Lastausgang einschalten",()->{files.execute(()->{try{EnergyStore.manual(this,true);notice("Einschalten angefordert; bestätigten Zustand abwarten.");}catch(Exception e){notice(Repository.safeError(e));}});});
         LinearLayout ride=card(root,"Roller und Fahr-Cockpit");roller=text(ride,"Noch kein Roller eingerichtet",15,TEXT);
         text(ride,"Auf dem Fahrhandy arbeiten AutarPie und ScootPit wie bisher zusammen. Die bestehende BMS-Übergabe bleibt erhalten.",14,MUTED);
+        chargeStatus=text(ride,"Warte auf Laderdaten",15,MUTED);
+        parkButton=button(ride,"Roller-BMS schalten",this::confirmParkSwitch);
+        pdStart=button(ride,"608PD · LiFe 4S",this::pdDialog);
+        pdStop=button(ride,"608PD stoppen",()->{
+            try{ChargerBle.commandFor(this,chargeDevice,"stop");notice("Stopp angefordert · Ruhemodus abwarten.");}
+            catch(Exception e){notice(Repository.safeError(e));}
+        });
+        parkButton.setEnabled(false);pdStart.setEnabled(false);pdStop.setEnabled(false);
+        button(ride,"Ladegrenzen und Alarme",this::limitsDialog);
         button(ride,"Geräte für Roller-BMS freigeben",this::editRollerReaders);
         button(ride,"Roller-BMS einrichten",this::editRoller);reconnectButton=button(ride,"BMS erneut verbinden",()->{RollerHandover.get(this).reconnect();notice("BMS-Verbindung wird geprüft.");});reconnectButton.setEnabled(false);
         LinearLayout lanCard=card(root,"Anlagenverbund");network=text(lanCard,"WLAN-Verbindung wird vorbereitet",15,TEXT);
@@ -158,6 +167,7 @@ public final class CentralActivity extends Activity {
             JSONObject energy=EnergyStore.snapshot(repository),o=energy.getJSONObject("output");
             JSONObject supply=SuppliesStore.snapshot(repository);JSONObject data=repository.centralState(),r=RollerHandover.view(this),n=lan.state();String sync=repository.syncState();
             runOnUiThread(()->{if(!foreground)return;try{
+                updateCharging(energy,r);
                 if(output!=null){long now=System.currentTimeMillis(),at=o.optLong("at");boolean fresh=at>0&&now>=at&&now-at<=45000;output.setText((!fresh?"Keine aktuellen Ausgangswerte":(o.optInt("state",-1)==1?"An":o.optInt("state",-1)==0?"Aus":"Unbekannt")+" · "+(o.has("current")?String.format(Locale.GERMANY,"%.2f A",o.optDouble("current")):"Strom unbekannt"))+(energy.optString("outputError").isEmpty()?"":"\n"+energy.optString("outputError")));}
                 boolean active=data.optBoolean("running"),busy=new JSONObject(sync).optBoolean("busy");
                 boolean needsBackground=repository.prefs.getBoolean("autostart",true)&&!BackgroundBleAccess.granted(this);
@@ -209,6 +219,87 @@ public final class CentralActivity extends Activity {
         text(f,"Den Schlüssel findest du in VictronConnect. Bei einem eingerichteten Gerät lässt du das Feld für einen unveränderten Schlüssel leer.",13,MUTED);
         dialog("Victron-Gerät",f,()->{JSONObject input=new JSONObject().put("mac",mac.getText().toString()).put("name",name.getText().toString()).put("kind",kind.getSelectedItemPosition()==0?"solar":"shunt").put("key",key.getText().toString());if(row.optBoolean("hasKey"))input.put("original",row.optString("mac"));repository.saveDevice(input);notice("Gerät gespeichert.");},row.optBoolean("hasKey")?()->{try{repository.removeDevice(row.getString("mac"));lastDeviceList="";update();}catch(Exception e){notice(Repository.safeError(e));}}:null);
     }
+    private TextView chargeStatus;
+    private Button pdStart,pdStop,parkButton;
+    private String chargeDevice="",parkMac="";
+    private boolean parkEnable;
+    private long parkAt;
+    private JSONObject chargerSample=new JSONObject();
+    private void updateCharging(JSONObject energy,JSONObject rollerData)throws JSONException{
+        JSONObject h=rollerData.getJSONObject("handover"),w=energy.getJSONObject("watch");
+        JSONObject cfg=energy.getJSONObject("chargerConfig"),m=energy.getJSONObject("charger");
+        long now=System.currentTimeMillis(),at=m.optLong("at");
+        parkMac=rollerData.getJSONObject("profile").optString("mac");
+        parkAt=h.optLong("at");parkEnable=!h.optBoolean("dischargeEnabled");
+        boolean known=h.optBoolean("fresh")&&!h.isNull("dischargeEnabled");
+        parkButton.setText(!known?"BMS-Zustand unbekannt":parkEnable?"Roller freigeben":"Roller sperren");
+        parkButton.setEnabled(known&&h.optBoolean("parkControl")&&!h.optBoolean("parkBusy")&&w.optString("pd").isEmpty());
+        chargeDevice=cfg.optString("mac");chargerSample=m;
+        boolean fresh=cfg.optBoolean("enabled")&&chargeDevice.equals(m.optString("device"))&&!m.optBoolean("disconnected")
+                &&now>=at&&now-at<10000;
+        boolean idle=m.optInt("mode",-1)==0;
+        JSONObject pd=m.optJSONObject("pd");
+        pdStart.setText(idle?"608PD · LiFe 4S starten":"608PD · Strom ändern");
+        pdStart.setEnabled(fresh&&cfg.optBoolean("scooterSource")&&pd!=null&&!pd.optBoolean("pending")
+                &&(idle||m.optInt("mode")==1&&pd.optInt("mv")>0)&&w.optString("pending").isEmpty()&&!h.optBoolean("parkBusy"));
+        pdStop.setEnabled(fresh&&!idle);
+        String state=at<=0?"Keine Laderdaten":(fresh?"Aktuell":"Letzter Stand")+" · "+new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.GERMANY).format(new java.util.Date(at))
+                +" · "+(idle?"Ruhemodus":m.optInt("mode")==1?"Laden":"Anderer Betrieb")+" · "+number(m,"current")+" A · "+number(m,"voltage")+" V";
+        chargeStatus.setText(cfg.optString("name","608PD")+" · "+state+"\n"+h.optString("parkStatus")+
+                (!w.optString("pending").isEmpty()?"\nStopp unbestätigt · 608PD prüfen":!fresh&&!w.optString("pd").isEmpty()?"\nLadung direkt am Gerät prüfen":""));
+    }
+    private void confirmParkSwitch(){
+        final boolean enable=parkEnable;final String mac=parkMac;
+        new AlertDialog.Builder(this).setTitle(enable?"Gesamten Roller freigeben?":"Roller sperren?")
+            .setMessage("Nur im Stand bei ausgeschaltetem Roller und ohne Last. Der Lader startet separat.")
+            .setNegativeButton("Abbrechen",null).setPositiveButton("Bestätigen",(d,which)->{
+                try{
+                    if(!mac.equals(parkMac)||parkEnable!=enable)throw new IllegalArgumentException("BMS-Zustand geändert.");
+                    EnergyStore.switchParked(repository,mac,enable,parkAt);notice("Auftrag angenommen · BMS-Rückmeldung abwarten.");
+                }catch(Exception e){notice(Repository.safeError(e));}
+            }).show();
+    }
+    private void pdDialog(){
+        JSONObject m=chargerSample,pd=m.optJSONObject("pd");if(pd==null)return;
+        final boolean change=m.optInt("mode")==1;
+        final String mac=chargeDevice,token=pd.optString("token");
+        LinearLayout form=form();
+        text(form,"Roller → 608PD → Wohnwagenakku · LiFePO₄ 4S. Akku und Ladeweg vor dem Start prüfen.",15,TEXT);
+        Spinner voltage=new Spinner(this);
+        voltage.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"3,50 V je Zelle","3,55 V je Zelle"}));
+        voltage.setSelection(change&&pd.optInt("mv")==3500?0:1);voltage.setEnabled(!change);form.addView(voltage);
+        EditText amps=field(form,"Ladestrom in mA · 500 bis 10000, Schritte von 100",change?pd.optString("ma"):"500",true);
+        new AlertDialog.Builder(this).setTitle(change?"Ladestrom ändern":"LiFe 4S laden").setView(form)
+            .setNegativeButton("Abbrechen",null).setPositiveButton(change?"Strom übernehmen":"Ladung starten",(d,which)->{
+                try{
+                    if(!mac.equals(chargeDevice)||!pdStart.isEnabled())throw new IllegalArgumentException("Laderstatus prüfen.");
+                    String command="pd:"+(change?"change":"begin")+":"+token+":"+chargerSample.getLong("at")+":"+
+                            (voltage.getSelectedItemPosition()==0?3500:3550)+":"+Integer.parseInt(amps.getText().toString());
+                    ChargerBle.commandFor(this,mac,command);notice("Auftrag übergeben · Rückmeldung prüfen.");
+                }catch(Exception e){notice(Repository.safeError(e));}
+            }).show();
+    }
+    private void limitsDialog(){try{
+        LinearLayout form=form();
+        JSONObject w=EnergyStore.snapshot(repository).getJSONObject("watch"),l=w.getJSONObject("limits");
+        text(form,"Aktuell · Roller "+number(w,"scooter")+" % · Wohnwagen "+number(w,"house")+" %",15,TEXT);
+        String[] keys={"reserveAlarm","reserve","targetAlarm","target","scooterAlarm","scooterReserve","houseAlarm","houseGoal"};
+        String[] names={"Wohnwagen · Alarm unten","Wohnwagen · Reserve","Roller · Alarm oben","Roller · Ziel","Roller · Alarm unten","Roller · Reserve","Wohnwagen · Alarm oben","Wohnwagen · Ziel"};
+        EditText[] fields=new EditText[8];
+        for(int i=0;i<8;i++){
+            if(i%4==0)text(form,i==0?"Wohnwagen → Roller · direkten Step-Up manuell trennen":"Roller → Wohnwagen",16,TEXT);
+            fields[i]=field(form,names[i]+" (%)",String.valueOf(l.getInt(keys[i])),true);
+        }
+        String[] flags={"forwardAlarm","reverseAlarm","reverseStop","reminder"};
+        String[] notes={"Alarm zum Roller","Alarm zum Wohnwagen","608PD automatisch stoppen","Ans Abstecken erinnern"};
+        CheckBox[] options=new CheckBox[4];
+        for(int i=0;i<4;i++){CheckBox box=new CheckBox(this);box.setText(notes[i]);box.setChecked(l.optBoolean(flags[i]));box.setTextColor(TEXT);form.addView(box);options[i]=box;}
+        dialog("Ladegrenzen",form,()->{
+            for(int i=0;i<8;i++)l.put(keys[i],Integer.parseInt(fields[i].getText().toString()));
+            for(int i=0;i<4;i++)l.put(flags[i],options[i].isChecked());
+            EnergyStore.configure(repository,l.put("edit","limits").toString());notice("Ladegrenzen gespeichert.");
+        },null);
+    }catch(Exception e){notice(Repository.safeError(e));}}
     private void editRollerReaders() {
         if (!lan.host()) { notice("Zuerst den Anlagenverbund auf der Zentrale einschalten."); return; }
         RollerReaders readers = lan.rollerReaders();
@@ -241,6 +332,13 @@ public final class CentralActivity extends Activity {
             switches.put(device.id, option);
             form.addView(option);
         }
+        text(form,"BMS-Schaltaufträge im Stand",16,TEXT);
+        text(form,"Diese Geräte dürfen den gesamten Roller freigeben und sperren. Nur eigene, vertrauenswürdige Anzeigen auswählen.",14,MUTED);
+        java.util.Map<String, CheckBox> operators=new java.util.LinkedHashMap<>();
+        for(RollerReaders.Device d:devices){
+            CheckBox option=new CheckBox(this);option.setTextColor(TEXT);option.setChecked(readers.canSwitch(d.id));
+            option.setText(d.name+" · "+d.id.substring(d.id.length()-4));operators.put(d.id,option);form.addView(option);
+        }
         if (switches.isEmpty()) text(form, "Verbundene Anzeigehandys erscheinen hier nach dem ersten Abgleich.", 14, TEXT);
         Runnable updateAccess=()->{
             boolean legacy=primary.getSelectedItemPosition()==0;
@@ -261,7 +359,9 @@ public final class CentralActivity extends Activity {
             switches.forEach((id, option) -> { if (option.isChecked()) allowed.add(id); });
             int which=primary.getSelectedItemPosition();
             String preferred=which>0?devices.get(which-1).id:"";
-            if (!readers.save(all.isChecked(), allowed, preferred)) throw new IllegalStateException("Freigabe konnte nicht gespeichert werden.");
+            java.util.Set<String> control=new java.util.HashSet<>();
+            operators.forEach((id,option)->{if(option.isChecked())control.add(id);});
+            if (!readers.save(all.isChecked(), allowed, preferred,control)) throw new IllegalStateException("Freigabe konnte nicht gespeichert werden.");
             RollerHandover.get(this).readersChanged(readers);
             notice("BMS-Freigaben gespeichert");
         }, null);

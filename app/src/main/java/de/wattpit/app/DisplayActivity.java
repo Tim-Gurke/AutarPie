@@ -552,6 +552,9 @@ public final class DisplayActivity extends Activity {
         @JavascriptInterface public String selectCharger(String mac){return localControl("selectCharger",new JSONArray().put(mac));}
         @JavascriptInterface public String removeCharger(String mac){return localControl("removeCharger",new JSONArray().put(mac));}
         @JavascriptInterface public String saveCharger(String json){return localControl("saveCharger",new JSONArray().put(json));}
+        @JavascriptInterface public String switchParked(String mac,boolean enabled,long at){
+            return localControl("switchParked",new JSONArray().put(mac).put(enabled).put(at));
+        }
         @JavascriptInterface public String chargerCommandFor(String mac,String action){return localControl("chargerCommandFor",new JSONArray().put(mac).put(action));}
         @JavascriptInterface public String chargerCommand(String action){return localControl("chargerCommand",new JSONArray().put(action));}
         @JavascriptInterface public String saveCentralSettings(String json){return localControl("saveCentralSettings",new JSONArray().put(json));}

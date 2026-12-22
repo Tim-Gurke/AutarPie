@@ -15,6 +15,11 @@ final class BmsPlantLink implements AutoCloseable {
     private final SharedPreferences prefs;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Runnable yield;
+    private volatile String parkId="",parkResult="";
+    private volatile boolean connectedHost;
+    void parkUpdate(String state){parkResult=state;}
+    boolean parkAllowed(){return connectedHost&&priority&&granted&&allowed()&&!yielding&&!stopped;}
+
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
     private final String token;
     private final long epoch;
@@ -80,6 +85,7 @@ final class BmsPlantLink implements AutoCloseable {
         if (!fallback && !denied && driveRequested) directDrive=true;
         granted=!denied && cached.optBoolean("granted")
                 && SystemClock.elapsedRealtime()-lastHost < (grantedAsFallback?8000:40000);
+        connectedHost=false;
         Sample current=sample;
         if(!fallback && !denied && current!=null && SystemClock.elapsedRealtime()-current.elapsed<8000)directDrive=true;
         available=!directDrive && (granted || denied);
@@ -98,6 +104,7 @@ final class BmsPlantLink implements AutoCloseable {
             String action=released?"released":priority||wanted||fallbackTake?"take":"inspect";
             JSONObject input=new JSONObject().put("token",readerToken()).put("epoch",epoch).put("sequence",captured==null?-1:captured.sequence).put("age",age).put("tripEnded",tripEnded).put("fallback",assist)
                     .put("driveRequested",!fallback&&driveRequested).put("coordinated",true).put("supportsDrivePriority",true).put("releasedForDrive",driveYield);
+            input.put("parkControl",true).put("parkId",parkId).put("parkResult",parkResult).put("parkBusy",busy);
             if(packet!=null&&age>=0&&age<=8000)input.put("frame",Base64.getEncoder().encodeToString(packet));
             Bundle response=call(action,address,input);if(version!=generation||stopped)return;
             ready=true;
@@ -114,6 +121,18 @@ final class BmsPlantLink implements AutoCloseable {
             directDrive=false;denied=result.optBoolean("denied");
             granted=result.optBoolean("granted")&&!denied;
             retainUntil=result.optBoolean("reserved")&&!granted&&captured!=null&&age<=8000?now+6000:0;
+            connectedHost=granted;
+            JSONObject cmd=result.optJSONObject("parkCommand");
+            if(cmd!=null&&parkAllowed()&&cmd.getString("mac").equals(address)&&!cmd.getString("id").equals(parkId)){
+                parkResult="rejected";parkId=cmd.getString("id");
+                long deadline=now+Math.min(3000,cmd.getLong("ttl"));
+                boolean enable=cmd.getBoolean("enable");
+                String requested=parkId;
+                main.post(()->{
+                    if(version==generation&&parkAllowed()&&requested.equals(parkId)&&context instanceof BmsMonitorService)
+                        ((BmsMonitorService)context).parkSwitch(address,enable,deadline);
+                });
+            }
             if(granted)grantedAsFallback=assist;
             if(!granted && !driveRequested && !busy && tripEnded && wanted
                     && (result.optBoolean("hostFresh") || result.optBoolean("retryHost"))){
@@ -128,8 +147,8 @@ final class BmsPlantLink implements AutoCloseable {
             if (released && (result.optBoolean("readerReleased") || result.optBoolean("returnAcknowledged") || result.optBoolean("hostFresh") || result.optString("phase").equals("host"))) {
                 wanted=released=granted=driveYield=false;retainUntil=0;prefs.edit().putBoolean("plant_reader_wanted",false).apply();
             }
-        }catch(SecurityException e){ready=true;available=true;granted=false;message="BMS-Übergabe verweigert · App-Signaturen prüfen";}
-        catch(Exception e){if(version==generation){ready=true;available=true;granted=false;message="BMS-Übergabe konnte nicht geprüft werden";}}
+        }catch(SecurityException e){connectedHost=false;ready=true;available=true;granted=false;message="BMS-Übergabe verweigert · App-Signaturen prüfen";}
+        catch(Exception e){connectedHost=false;if(version==generation){ready=true;available=true;granted=false;message="BMS-Übergabe konnte nicht geprüft werden";}}
     }
     @Override public void close(){
         stopped = true;

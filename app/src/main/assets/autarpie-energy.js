@@ -87,6 +87,7 @@
       ${check(alarm,'Akustischer Alarm')}
       ${reverse?check('reverseStop','608PD automatisch stoppen')+check('reminder','Nach Stopp ans Abstecken erinnern'):''}
       <p data-watch="help" class="muted"></p><button class="secondary" data-watch="save" disabled>Grenzen speichern</button>
+      <p data-watch="bmsState" role="status"></p><button class="secondary" data-watch="bms"></button>
       <p data-watch="live"></p><div class="form-actions"><button class="primary" data-watch="action"></button><button class="quiet" data-watch="stop">608PD stoppen</button></div>
       <p class="muted" data-watch="status" role="status"></p><p data-watch="error" class="form-error"></p>`;
      const field=id=>card.querySelector('[data-setting="'+id+'"]');
@@ -114,6 +115,32 @@
     for(const id of ['scooter','house'])find(id).textContent=current&&Number.isFinite(w[id])?num(w[id])+' %':'—';
     find('help').textContent=reverse?'Die erste erreichte Grenze gilt. Bei Messausfall fordert die Zentrale einen Stopp an.':stop?'Stopp gilt am zugeordneten Reglerausgang. Beim direkt angeschlossenen Step-Up bitte manuell abstecken.':'Direkter Step-Up · bei Alarm selbst abstecken.';
     find('status').textContent=[w.audible===false?'Ton oder Benachrichtigungen am Hauptgerät deaktiviert.':'',w.pending?'Stopp unbestätigt · Jetzt am 608PD prüfen.':'',w.at?'Letztes Ereignis · '+new Date(w.at).toLocaleTimeString('de-DE')+' · '+w.message:''].filter(Boolean).join(' ');
+    const bms=find('bms'),bmsState=find('bmsState'),r=app.roller?.state,h=r?.handover;
+    bms.hidden=bmsState.hidden=!reverse||!app.native?.isLanViewer?.();
+    if(!bms.hidden){
+     const valid=h?.fresh&&typeof h.dischargeEnabled==='boolean'&&Date.now()>=h.at&&Date.now()-h.at<6000;
+     const enable=!h?.dischargeEnabled,mac=r?.profile?.mac;
+     bmsState.textContent=[valid?(enable?'Roller gesperrt':'Roller freigegeben'):'BMS-Zustand offen',h?.parkStatus,
+        h?.parkControl?'':'Bevorzugtes Fahrhandy mit aktiver Bereitschaft erforderlich.'].filter(Boolean).join(' · ');
+     bms.textContent=enable?'Roller freigeben':'Roller sperren';
+     bms.disabled=!valid||!mac||!h?.parkControl||h.parkBusy||!!w.pd||!!w.pending||!app.native.switchParked;
+     bms.onclick=()=>{
+      app.openModal(enable?'Gesamten Roller freigeben?':'Roller sperren?',`<p>${esc(r.profile.name)} · ${esc(mac)}</p>
+       <p>Nur im Stand bei ausgeschaltetem Roller und geringer Last. Der Lader startet separat.</p>
+       <div class="form-actions"><button class="quiet" id="parkCancel">Abbrechen</button><button class="primary" id="parkConfirm">Bestätigen</button></div>`);
+      $('parkCancel').onclick=app.closeModal;
+      $('parkConfirm').onclick=async()=>{
+       $('parkConfirm').disabled=true;
+       const recent=app.roller?.state;
+       if(mac!==recent?.profile?.mac||h.dischargeEnabled!==recent?.handover?.dischargeEnabled){
+        app.closeModal();app.toast('Roller oder Zustand geändert.');return;
+       }
+       try{const error=await app.native.switchParked(mac,enable,recent.handover.at);
+        app.toast(error||'Angenommen · BMS-Bestätigung abwarten.');
+       }catch(e){app.toast(e.message);}finally{app.closeModal();app.poll();}
+      };
+     };
+    }
     const action=find('action'),off=find('stop');
     off.hidden=!(reverse&&!model&&source&&fresh&&m.mode===1);
     off.onclick=()=>this.chargerCommand('stop',c.mac);

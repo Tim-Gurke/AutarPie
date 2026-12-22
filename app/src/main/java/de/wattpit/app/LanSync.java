@@ -627,6 +627,8 @@ final class LanSync {
             RollerReaders readers = new RollerReaders(context, active.optString("id"));
             readers.seen(peer, readerName);
             JSONObject response=new JSONObject().put("nonce",nonce);try{
+                if("control".equals(request.optString("method"))&&"switchParked".equals(request.getJSONArray("args").optString(0))
+                        &&!readers.canSwitch(peer))throw new IllegalArgumentException("Dieses Anzeigehandy an der Zentrale für BMS-Schaltaufträge freigeben.");
                 if(request.optString("method").equals("rollerLink")){synchronized(this){if(active!=config||!host())return;response.put("data",RollerHandover.get(context).handle(peer, readerName, readers, request.getJSONArray("args").getString(0), request.getJSONArray("args").getJSONObject(1)));}}
                 else if(request.optString("method").equals("rideExchange")) {
                     synchronized (this) {

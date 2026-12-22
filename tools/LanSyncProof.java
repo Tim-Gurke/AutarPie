@@ -270,6 +270,32 @@ public final class LanSyncProof {
             check(reply.optBoolean("reserved")&&!reply.optBoolean("granted"),"preferred reader waits for central BLE close");
             handover.hostClosed();Thread.sleep(1600);
             check(handover.handle(rider,"S20",readers,"take",preferred.put("operation",7)).optBoolean("granted"),"preferred reader wins without a drive command");
+            byte[] parkedFrame=frame.clone();parkedFrame[7]=0;parkedFrame[24]=1;
+            int total=0;for(int j=2;j<27;j++)total+=parkedFrame[j]&255;
+            parkedFrame[27]=(byte)(-total>>8);parkedFrame[28]=(byte)-total;
+            preferred.put("parkControl",true).put("tripEnded",true).put("operation",8).put("age",0)
+                    .put("sequence",501).put("frame",Base64.getEncoder().encodeToString(parkedFrame));
+            handover.handle(rider,"S20",readers,"take",preferred);
+            long parkedAt=handover.snapshot().getLong("at");
+            check(handover.snapshot().optBoolean("parkControl")&&!readers.canSwitch(rider),"reader selection alone gives no switching permission");
+            check(readers.save(true,java.util.Collections.emptySet(),rider,java.util.Collections.singleton(rider))&&readers.canSwitch(rider),"explicit switching grant stored separately");
+            boolean refused=false;
+            try{handover.requestSwitch(profile.getString("mac"),true,parkedAt-10000);}catch(IllegalArgumentException e){refused=true;}
+            check(refused,"old parked sample refused");
+            handover.requestSwitch(profile.getString("mac"),true,parkedAt);
+            refused=false;
+            try{handover.requestSwitch(profile.getString("mac"),true,parkedAt);}catch(IllegalArgumentException e){refused=true;}
+            check(refused,"duplicate parked command refused");
+            JSONObject once=handover.handle(rider,"S20",readers,"take",preferred.put("operation",9)).getJSONObject("parkCommand");
+            check(once.getBoolean("enable")&&once.getInt("ttl")<=3000,"one bounded instruction for the preferred phone");
+            check(!handover.handle(rider,"S20",readers,"take",preferred.put("operation",10)).has("parkCommand"),"no retry after a lost response");
+            preferred.put("parkId",once.getString("id")).put("parkResult","confirmed");
+            handover.handle(rider,"S20",readers,"take",preferred.put("operation",11));
+            check(handover.switchBusy(),"reply without BMS readback is not confirmation");
+            parkedFrame[24]=3;total+=2;parkedFrame[27]=(byte)(-total>>8);parkedFrame[28]=(byte)-total;
+            handover.handle(rider,"S20",readers,"take",preferred.put("operation",12).put("sequence",502)
+                    .put("frame",Base64.getEncoder().encodeToString(parkedFrame)));
+            check(!handover.switchBusy()&&handover.snapshot().getString("parkStatus").contains("zurückgelesen"),"fresh readback completes the command");
             expiry.setLong(handover,android.os.SystemClock.elapsedRealtime()-1);handover.remoteOwns();Thread.sleep(1600);
             check(!handover.remoteOwns(),"central resumes after preferred reader loss");
             readers.save(true,java.util.Collections.emptySet());

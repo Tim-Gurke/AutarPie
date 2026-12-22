@@ -6,7 +6,7 @@ import de.wattpit.app.core.BmsPacket;
 import org.json.*;
 import java.util.Base64;
 
-/** Authenticated plant-wide reader ownership. Never issues a BMS control command. */
+/** Authenticated plant-wide reader ownership. Only the current preferred phone can accept a one-time parked command. */
 final class RollerHandover {
     private static RollerHandover instance;
     static synchronized RollerHandover get(Context c){if(instance==null)instance=new RollerHandover(c.getApplicationContext());return instance;}
@@ -32,7 +32,61 @@ final class RollerHandover {
         if(fallbackCanYield || coordinated)quietUntil=now+BLE_SETTLE;
         clearLease();
     }
+    private String switchId="",switchStatus="",switchToken="";
+    private boolean switchDesired,issued,supportsSwitch;
+    private long deliverBy,finishBy,issuedSequence;
+    private void finishSwitch(String text){
+        switchId="";switchStatus=text;event(text);
+    }
+    synchronized boolean switchBusy(){
+        if(!switchId.isEmpty()&&SystemClock.elapsedRealtime()>=(issued?finishBy:deliverBy))
+            finishSwitch(issued?"BMS-Schaltzustand unbestätigt · direkt prüfen":"Schaltwunsch abgelaufen");
+        return !switchId.isEmpty();
+    }
+    synchronized void requestSwitch(String mac,boolean enable,long at)throws Exception{
+        long now=SystemClock.elapsedRealtime(),wall=System.currentTimeMillis();expire(now);
+        if(switchBusy())throw new IllegalArgumentException("Ein BMS-Auftrag läuft bereits.");
+        if(!supportsSwitch||!phase.equals("s20")||!mac.equals(leasedMac)||mac.isEmpty()||at<=0||
+           at>remoteAt||wall<remoteAt||wall-at>=6000||wall-remoteAt>=4000||remoteDischarge==enable)
+            throw new IllegalArgumentException("Bevorzugtes Fahrhandy und aktuellen BMS-Zustand prüfen.");
+        JSONObject l=RollerStore.get(context).chargeReading(wall);
+        if(l.optLong("at")!=remoteAt||l.optInt("protection",-1)!=0||!l.optBoolean("chargeEnabled")||
+           !Double.isFinite(l.optDouble("current"))||Math.abs(l.optDouble("current"))>=.15)
+            throw new IllegalArgumentException("BMS-Schutz oder Last prüfen.");
+        switchId=java.util.UUID.randomUUID().toString();switchToken=token;
+        switchDesired=enable;issued=false;deliverBy=now+4000;finishBy=now+18000;
+        switchStatus="Angenommen · warte auf Fahrhandy";event(switchStatus);
+    }
+    private JSONObject relay(JSONObject result,JSONObject data,boolean priority,long now)throws JSONException{
+        supportsSwitch=priority&&data.optBoolean("parkControl")&&phase.equals("s20");
+        if(!switchBusy())return result;
+        if(!supportsSwitch||!switchToken.equals(token)||!result.optBoolean("granted")){
+            finishSwitch("Zuständigkeit geändert · Schaltzustand prüfen");return result;
+        }
+        if(issued){
+            if(switchId.equals(data.optString("parkId"))){
+                String state=data.optString("parkResult");
+                if(state.equals("confirmed")&&lastSequence>issuedSequence&&remoteDischarge==switchDesired
+                    &&System.currentTimeMillis()-remoteAt<4000)
+                    finishSwitch(switchDesired?"BMS-Freigabe bestätigt und zurückgelesen":"BMS-Sperre bestätigt und zurückgelesen");
+                else if(state.equals("rejected"))finishSwitch("Schaltung unbestätigt · Stillstand, GPS, Schutz und geringe Last prüfen");
+                else if(state.equals("ack"))switchStatus="BMS hat angenommen · Rücklesung fehlt";
+            }
+        }else{
+            long age=System.currentTimeMillis()-remoteAt;
+            if(!data.optBoolean("tripEnded")||data.optBoolean("parkBusy")||age<0||age>=4000||
+               remoteDischarge==switchDesired||ChargeWatch.reverse(Repository.get(context))){
+                finishSwitch("Schaltwunsch verworfen · Fahrt, Last oder Verbindung prüfen");return result;
+            }
+            issued=true;issuedSequence=lastSequence;switchStatus="An Fahrhandy übergeben · unbestätigt";
+            result.put("parkCommand",new JSONObject().put("id",switchId).put("enable",switchDesired)
+                    .put("mac",leasedMac).put("ttl",Math.min(3000,deliverBy-now)));
+        }
+        return result;
+    }
     private void clearLease() {
+        supportsSwitch=false;
+        if(switchBusy())finishSwitch("Verbindung beendet · BMS-Zustand unbestätigt");
         coordinated=fallbackOwner=fallbackCanYield=fallbackYield=false;
         phase="host";peer=token=leasedMac="";closed=false;readyAt=resumeAt=0;
     }
@@ -50,7 +104,7 @@ final class RollerHandover {
     synchronized void reconnect(){reconnectRevision++;event(remoteOwns()?"Fahrhandy liest das BMS · dessen Verbindung bleibt erhalten":"Roller-BMS wird neu verbunden");}
     synchronized JSONObject snapshot()throws JSONException{
         expire(SystemClock.elapsedRealtime());long at=phase.equals("host")?hostAt:remoteAt,age=System.currentTimeMillis()-at;boolean fresh=at>0&&age>=0&&age<=10000;
-        return new JSONObject().put("protocol",2).put("readerProtocol",3).put("retrying",phase.equals("returning")&&resumeAt>0).put("phase",phase).put("owner",phase.equals("host")?"Zentrale":name).put("status",message)
+        return new JSONObject().put("parkControl",supportsSwitch).put("parkBusy",switchBusy()).put("parkStatus",switchStatus).put("protocol",2).put("readerProtocol",3).put("retrying",phase.equals("returning")&&resumeAt>0).put("phase",phase).put("owner",phase.equals("host")?"Zentrale":name).put("status",message)
             .put("at",at).put("fresh",fresh).put("dischargeEnabled",fresh?(phase.equals("host")?hostDischarge:remoteDischarge):JSONObject.NULL).put("events",new JSONArray(events.toString()));
     }
     static JSONObject view(Context c)throws JSONException{JSONObject value=RollerStore.get(c).snapshot();return RideExchange.archive(c, value.put("handover",get(c).snapshot()));}
@@ -150,9 +204,10 @@ final class RollerHandover {
             if(resumeAt==0){expires=now+24000;resumeAt=now+1500;event("Fahrhandy hat freigegeben · Zentrale verbindet sich");}
         }
         if (own && (action.equals("leave") || action.equals("cancel") && remoteAt == 0)) { expires=now; expire(now); }
-        return new JSONObject().put("protocol",2).put("available",true).put("phase",phase).put("priority",priority).put("reserved",own).put("granted",own&&closed&&now>=readyAt&&!phase.equals("returning"))
+        JSONObject result=new JSONObject().put("protocol",2).put("available",true).put("phase",phase).put("priority",priority).put("reserved",own).put("granted",own&&closed&&now>=readyAt&&!phase.equals("returning"))
             .put("returnRequested",own&&phase.equals("returning")&&resumeAt==0).put("returnAcknowledged",own&&returnAcknowledged())
             .put("hostFresh",phase.equals("host")&&hostFresh)
             .put("owner",phase.equals("host")?"Zentrale":name).put("supportsFallback",true).put("fallbackReady",fallbackReady && peer.isEmpty()).put("message",message);
+        return own&&action.equals("take")?relay(result,data,priority,now):result;
     }
 }

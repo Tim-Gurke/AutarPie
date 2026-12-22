@@ -773,6 +773,23 @@ public class BmsMonitorService extends Service implements LocationListener {
         sendStatus();
     }
     private void requestBasicInfo(){write(BASIC_INFO);}
+    private long parkUntil;
+    private int protection=-1;
+    private boolean parkedSupply;
+    private boolean safeParkSwitch(long now){
+        return plant.parkAllowed()&&android.os.SystemClock.elapsedRealtime()<parkUntil&&
+            standstill.confirmed(android.os.SystemClock.elapsedRealtime())&&recorder==null&&!active&&
+            protection==0&&JbdControl.lowLoad(current,currentResolution)&&lowLoadSince>0&&now-lowLoadSince>=5000;
+    }
+    void parkSwitch(String mac,boolean enabled,long deadline){
+        long now=System.currentTimeMillis();
+        if(!mac.equalsIgnoreCase(address)||controlPending||pendingDischarge.pending()||
+            dischargeEnabled==enabled||dischargeRejection(enabled,now)!=null)return;
+        parkUntil=deadline;
+        if(!safeParkSwitch(now)){parkUntil=0;startLocationTracking();return;}
+        plant.parkUpdate("sent");
+        beginDischarge(new PendingDischarge.Request(now,enabled,address,android.os.SystemClock.elapsedRealtime()));
+    }
     private void setDischarge(boolean enabled,long requestId){
         if (plant != null && plant.assistOnly()) {
             recordControlResult(requestId, false, "Aushilfe liest das BMS. Zum Schalten den Fahrbetrieb wählen.");
@@ -811,6 +828,9 @@ public class BmsMonitorService extends Service implements LocationListener {
         if(!controlPending)return;
         if(activeDischarge==null||android.os.SystemClock.elapsedRealtime()>=activeDischarge.until){controlFinished("Schaltwunsch abgelaufen");return;}
         long now=System.currentTimeMillis();
+        if(parkUntil!=0&&(!safeParkSwitch(now)||dischargeEnabled==desiredDischarge)){
+            controlFinished("Stillstand oder Freigabe nicht mehr bestätigt");return;
+        }
         String error=dischargeRejection(desiredDischarge,now);
         if(error!=null){controlFinished(error);return;}
         if(writeBusy){handler.postDelayed(this,100);return;}
@@ -832,6 +852,10 @@ public class BmsMonitorService extends Service implements LocationListener {
         controlFinished(false,message);
     }
     private void controlFinished(boolean success,String message){
+        if(parkUntil!=0){
+            plant.parkUpdate(success?"confirmed":"rejected");parkUntil=0;
+            if(success)parkedSupply=desiredDischarge;
+        }else if(success)parkedSupply=false;
         if(plant!=null)plant.finishDriveRequest();
         activeDischarge=null;
         controlPending=false;controlAcknowledged=false;controlMessage=message;
@@ -864,7 +888,7 @@ public class BmsMonitorService extends Service implements LocationListener {
             byte[] frame = java.util.Arrays.copyOfRange(pending, cursor, cursor + size);
             if(!JbdControl.validReply(frame)){cursor++;continue;}
             if((frame[1]&255)==0xe1 && controlPending && frame[3]==0){
-                if(frame[2]==0){controlAcknowledged=true;trace("Lastausgang: BMS hat den Befehl angenommen; prüfe tatsächlichen MOS-Zustand");handler.removeCallbacks(pollRunnable);handler.postDelayed(pollRunnable,250);}
+                if(frame[2]==0){if(parkUntil!=0)plant.parkUpdate("ack");controlAcknowledged=true;trace("Lastausgang: BMS hat den Befehl angenommen; prüfe tatsächlichen MOS-Zustand");handler.removeCallbacks(pollRunnable);handler.postDelayed(pollRunnable,250);}
                 else controlFinished("BMS hat den Schaltbefehl abgelehnt ("+(frame[2]&255)+")");
             }
             BmsPacket packet = BmsPacket.decode(frame);
@@ -897,7 +921,7 @@ public class BmsMonitorService extends Service implements LocationListener {
         dischargeWatts = current < 0 ? -current * voltage : 0;
         if(recorder!=null){maxPowerW=Math.max(maxPowerW,dischargeWatts);recentConsumption.add(distanceMeters,energyWh);}
         if(lastPacket==0 || now-lastPacket>4000)lowLoadSince=0;
-        chargeEnabled=packet.chargeEnabled;dischargeEnabled=packet.dischargeEnabled;
+        protection=packet.protection;chargeEnabled=packet.chargeEnabled;dischargeEnabled=packet.dischargeEnabled;
         lastPacket = now;
         saveLastSoc(false);
         missingSince = 0;
@@ -906,7 +930,8 @@ public class BmsMonitorService extends Service implements LocationListener {
         }else lowLoadSince=0;
         if(controlPending && controlAcknowledged && dischargeEnabled==desiredDischarge)
             controlFinished(true,"Schaltvorgang vom BMS bestätigt");
-        if (plant == null || !plant.fallback()) evaluateCurrent();
+        if(!dischargeEnabled)parkedSupply=false;
+        if (!parkedSupply&&parkUntil==0&&(plant == null || !plant.fallback())) evaluateCurrent();
         sendStatus();
     }
 
@@ -1193,6 +1218,7 @@ public class BmsMonitorService extends Service implements LocationListener {
         handler.removeCallbacks(pollRunnable);
         handler.removeCallbacks(readRssiRunnable);handler.removeCallbacks(optionalRead);
         handler.removeCallbacks(controlTimeout);handler.removeCallbacks(submitControl);
+        if(parkUntil!=0){plant.parkUpdate("rejected");parkUntil=0;}
         if(controlPending){if(plant!=null)plant.finishDriveRequest();activeDischarge=null;controlMessage="Verbindung abgebrochen – Zustand nicht bestätigt";recordControlResult(controlRequestId,false,controlMessage);}
         controlPending=false;controlAcknowledged=false;writeBusy=false;
         BluetoothGatt old = gatt;

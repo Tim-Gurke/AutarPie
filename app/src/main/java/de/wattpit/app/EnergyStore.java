@@ -96,8 +96,29 @@ final class EnergyStore {
         boolean allow=p.getBoolean("allow");if(allow&&(!rules.optBoolean("enabled")||!c.optString("assignment").equals("scooter")||manualOff||goalReached))throw new IllegalArgumentException("Ladeautomatik ist nicht freigegeben.");
         authority=owner;authorityUntil=expires;sequence=seq;plan=new JSONObject().put("owner",owner).put("expires",expires).put("allow",allow).put("reason",p.optString("reason").substring(0,Math.min(160,p.optString("reason").length())));
     }
+    static synchronized void switchParked(Repository repo,String mac,boolean enabled,long at)throws Exception{
+        long now=System.currentTimeMillis();
+        if(!repo.running||ChargeWatch.reverse(repo)||ChargeWatch.output(repo)||ChargeWatch.direct(repo)||
+                Boolean.TRUE.equals(requested)||Boolean.TRUE.equals(queuedManual)||plan.optBoolean("allow")&&plan.optLong("expires")>now)
+            throw new IllegalArgumentException("Aufzeichnung prüfen und Ladung oder Automatik zuerst beenden.");
+        JSONArray profiles=ChargerProfiles.publicList(repo);
+        for(int i=0;i<profiles.length();i++){
+            JSONObject profile=profiles.getJSONObject(i);
+            if(!profile.optBoolean("enabled")||!profile.optBoolean("scooterSource"))continue;
+            JSONObject m=chargers.get(profile.optString("mac"));
+            if(m==null||m.optBoolean("disconnected")||now<m.optLong("at")||now-m.optLong("at")>=10000||
+               m.optInt("mode",-1)!=0||m.optDouble("current")!=0)
+                throw new IllegalArgumentException("Zuerst am 608PD Ruhemodus und 0 A bestätigen lassen.");
+        }
+        RollerHandover.get(repo.applicationContext()).requestSwitch(mac,enabled,at);
+    }
+    private static void noSwitch(Repository r){
+        if(RollerHandover.get(r.applicationContext()).switchBusy())
+            throw new IllegalArgumentException("BMS-Schaltbestätigung abwarten.");
+    }
     static synchronized void checkPd(Repository repo,JSONObject profile,boolean bind,long now)throws JSONException{
         if(!profile.optBoolean("scooterSource"))return;
+        noSwitch(repo);
         if("scooter".equals(config(repo).optString("assignment"))&&
            (Boolean.TRUE.equals(queuedManual)||Boolean.TRUE.equals(requested)||output(repo).optInt("state")==1))
             throw new IllegalArgumentException("Zuerst den Roller-Lastausgang ausschalten.");
@@ -107,7 +128,7 @@ final class EnergyStore {
     }
     private static void command(Context context,boolean on,boolean auto)throws Exception{
         Repository repo=Repository.get(context);if(repo.archiveBusy||repo.liveBusy)throw new IllegalArgumentException("Regler ist durch einen Geräteabruf belegt.");if(on&&"scooter".equals(config(repo).optString("assignment"))){
-            ChargeWatch.requireStart(repo,false,"");ChargeWatch.output(repo,true);
+            noSwitch(repo);ChargeWatch.requireStart(repo,false,"");ChargeWatch.output(repo,true);
         }
         requested=on;requestedAt=System.currentTimeMillis();lastCommand=requestedAt;automatic=auto;if(auto&&on)repo.prefs.edit().putBoolean("automaticOutputWasOn",true).apply();outputError="";if(on&&auto)autoStarted=requestedAt;
         long revision=++commandVersion;context.startForegroundService(new Intent(context,ArchiveService.class).setAction("OUTPUT").putExtra("mac",regulator(repo)).putExtra("desiredOutput",on).putExtra("commandVersion",revision));CentralLog.add(context,"Lastausgang",(auto?"Automatik: ":"Manuell: ")+(on?"Einschalten angefordert":"Ausschalten angefordert"));
