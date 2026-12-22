@@ -63,9 +63,13 @@ public final class RideExchange {
         }
     }
 
-    private static synchronized boolean record(Context context, JSONObject data) throws JSONException {
+    static synchronized boolean record(Context context, JSONObject data) throws JSONException {
         String group = LanSync.get(context).rideGroup();
         JSONObject row = checked(data);
+        if(row.optString("type").equals("charge")){
+            JSONObject saved=new JSONObject(store(context).getString("local."+key(row),"{}"));
+            if(saved.optLong("revision")>row.optLong("revision"))row.put("origin",saved.getString("origin")).put("revision",saved.getLong("revision"));
+        }
         String id = key(row);
         SharedPreferences prefs = store(context);
         String local = "local." + id;
@@ -74,6 +78,7 @@ public final class RideExchange {
             if (previous.optLong("at") >= row.getLong("at")) return true;
         }
         SharedPreferences.Editor edit = prefs.edit().putString(local, row.toString());
+        if(row.optString("type").equals("charge"))ChargeDiary.append(prefs,edit,"local",row);
         if (row.getString("type").equals("ride")) appendRecent(prefs, edit, "local", row);
         if (!group.isEmpty()) edit.putString(PENDING + group + "." + id, row.toString());
         if (!edit.commit()) return false;
@@ -86,7 +91,11 @@ public final class RideExchange {
         if (!peer.matches("[A-Za-z0-9_-]{16}")) throw new IllegalArgumentException("Ungültiges Fahrhandy.");
         JSONObject row = checked(data);
         boolean parked = row.getString("type").equals("parked");
-        if (parked) {
+        if(row.optString("type").equals("charge")){
+            SharedPreferences prefs=store(context);SharedPreferences.Editor edit=prefs.edit();
+            ChargeDiary.append(prefs,edit,group,row);
+            if(!edit.commit())throw new IllegalStateException("Standladung konnte nicht gespeichert werden.");
+        }else if (parked) {
             SharedPreferences prefs = store(context);
             String key = "receivedParked." + group + "." + row.getString("mac");
             JSONObject previous = new JSONObject(prefs.getString(key, "{}"));
@@ -128,6 +137,7 @@ public final class RideExchange {
         LanSync lan = LanSync.get(context);
         String group = lan.host() ? lan.plantId() : "local";
         SharedPreferences prefs = store(context);
+        if(roller.optJSONObject("profile")!=null)ChargeDiary.display(context,prefs,group,roller);
         roller.put("rideSummary", new JSONArray(prefs.getString("recent." + group, "[]")));
         if (lan.host()) {
             String mac = roller.getJSONObject("profile").optString("mac");
@@ -144,6 +154,7 @@ public final class RideExchange {
             JSONObject profile = roller.optJSONObject("profile");
             if (profile == null) return snapshot;
             String mac = profile.optString("mac");
+            ChargeDiary.display(context,store(context),"local",roller);
             JSONObject candidate = new JSONObject(store(context).getString("local.parked." + mac, "{}"));
             JSONObject last = roller.optJSONObject("lastKnown");
             if (candidate.optLong("at") > (last == null ? 0 : last.optLong("at"))) {
@@ -157,7 +168,7 @@ public final class RideExchange {
 
     private static String key(JSONObject data) throws JSONException {
         String id = data.getString("type") + "." + data.getString("mac");
-        return "ride".equals(data.getString("type")) ? id + "." + data.getLong("start") : id;
+        return !"parked".equals(data.getString("type")) ? id + "." + data.getLong("start") : id;
     }
 
     static JSONObject checked(JSONObject data) throws JSONException {
@@ -165,6 +176,7 @@ public final class RideExchange {
         if (!address.matches(MAC)) throw new IllegalArgumentException("Ungültige BMS-Adresse.");
         String type = data.getString("type");
         JSONObject row = new JSONObject().put("type", type).put("mac", address);
+        if(type.equals("charge"))return ChargeDiary.checked(data,row);
         if (type.equals("parked")) {
             long at = data.getLong("at");
             int soc = data.getInt("soc");
@@ -188,6 +200,13 @@ public final class RideExchange {
             row.put(field, value);
         }
         return row;
+    }
+
+    static synchronized boolean label(Context c,long start,String origin)throws Exception{
+        String mac=configuredMac(c);
+        JSONObject row=new JSONObject(store(c).getString("local.charge."+mac+"."+start,"{}"));
+        if(!row.has("start"))return false;
+        return record(c,row.put("origin",origin).put("revision",System.currentTimeMillis()));
     }
 
     static void schedule(Context context) {

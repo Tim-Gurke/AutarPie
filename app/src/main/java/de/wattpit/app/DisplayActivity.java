@@ -385,6 +385,9 @@ public final class DisplayActivity extends Activity {
             if(enabled)runOnUiThread(()->{if(!viewerReadout.permitted())requestPermissions(Build.VERSION.SDK_INT>=31?new String[]{Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT}:new String[]{Manifest.permission.ACCESS_FINE_LOCATION},READOUT_PERMISSION);});
             return "";
         }
+        @JavascriptInterface public boolean labelParkedCharge(long start,String origin){
+            try{return RideExchange.label(DisplayActivity.this,start,origin);}catch(Exception e){return false;}
+        }
         @JavascriptInterface public String rollerSnapshot(){if(lan.viewer())return RideExchange.annotate(DisplayActivity.this, lan.part("roller"));try{return RollerHandover.view(DisplayActivity.this).toString();}catch(Exception e){return "{}";}}
         @JavascriptInterface public String rollerRideReading(){
             return lan.viewer() ? de.wattpit.app.ride.LocalBms.displayReading() : "{}";

@@ -89,7 +89,36 @@
       this.a.openModal('Wert auswählen · Feld '+(slot+1),`<div class="roller-value-picker"><label class="form-field">Anzeigewert<select id="rollerValueSelect">${C.displayOptions(this.display?.lastKnown||{},this.values).map(([key,label])=>`<option value="${esc(key)}">${esc(label)}</option>`).join('')}</select></label><p class="muted">Die Auswahl wird auf diesem Handy gespeichert.</p><p id="rollerValueError" class="form-error" hidden></p><div class="form-actions roller-value-actions"><button id="rollerValueDefaults" class="quiet">Alle Standardwerte</button><button id="rollerValueApply" class="primary">Übernehmen</button></div></div>`);
       $('rollerValueSelect').value=this.values[slot];$('rollerValueApply').onclick=()=>{const next=[...this.values];next[slot]=$('rollerValueSelect').value;if(this.saveDisplay(next))this.a.closeModal();};$('rollerValueDefaults').onclick=()=>{if(this.saveDisplay(C.displayDefaults))this.a.closeModal();};
     }
-    journal(){const rows=(this.state.journal||[]).map(s=>{if(s.calculationSource==='display'&&this.a.read){try{const summary=JSON.parse(this.a.read('rollerEnergy',[s.started,s.ended],'roller-journal-'+s.started));if(!summary.pending&&!summary.error)return {...s,...summary};}catch(_){}}return s;});this.a.openModal('Lokales Ladejournal',rows.length?rows.slice().reverse().map(s=>`<article class="card" style="padding:14px;margin:12px 0"><strong>${esc(s.profile?.name||'Roller')} · ${esc(new Date(s.started).toLocaleString('de-DE'))}</strong><p class="muted">Sondernutzung · Rollerladung</p><p>BMS: ${energy(s.batteryWh)} · Wohnwagenanteil geschätzt: ${energy(s.inputWh)}</p><p class="muted">${num(s.observedMillis/60000)} min erfasst · ${num(s.gapMillis/1000,0)} s ohne Messung</p></article>`).join(''):'<p>Noch keine abgeschlossene Ladeaufzeichnung.</p>');}
+    parkedJournal(){
+      const entries=this.state.parkedCharges||[];
+      if(!entries.length)return '';
+      const house=[...(this.state.journal||[]),this.state.session].filter(s=>s?.started);
+      const overlaps=r=>house.some(s=>s.started<r.end&&(s.ended||Date.now())>r.start);
+      const stamp=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      const rows=entries.map(r=>{
+        const linked=overlaps(r),source=linked?'house':r.origin;
+        const options=[['unknown','Quelle offen'],['away','Auswärts'],['house','Wohnwagen']].map(([value,label])=>`<option value="${value}" ${value===source?'selected':''}>${label}</option>`).join('');
+        const value=r.gap?'Geschätzt · Nettozuwachs ≈ '+energy(r.wh):'Am Rollerakku gemessen · '+energy(r.wh);
+        return `<article class="card" style="padding:14px;margin:12px 0"><strong>${stamp(r.start)} – ${stamp(r.end)}</strong>
+          <p style="border-left:4px ${r.gap?'dashed #efbd66':'solid #62c6db'};padding-left:10px">${value}</p>
+          ${r.amps?'<p>Stabiler Ladestrom · '+num(r.amps,2)+' A</p>':''}
+          ${r.gap?'<p class="muted">Funklücke · Ladezeiten und Verlauf unbekannt.'+(r.expectedAh?' Bei gleichbleibendem Strom wären '+num(r.expectedAh,2)+' Ah möglich gewesen.':'')+'</p>':''}
+          <label>Ladequelle<select data-parked="${Number(r.start)}" ${linked||!this.a.native?.labelParkedCharge?'disabled':''}>${options}</select></label>
+          ${linked?'<p>Überschneidung mit Sondernutzung · keine zusätzliche Buchung.</p>':''}
+        </article>`;
+      });
+      const away=entries.filter(r=>!r.gap&&r.origin==='away'&&!overlaps(r));
+      return '<h3>Standladungen</h3><p>Auswärts gemessen · '+(away.length?energy(away.reduce((n,r)=>n+r.wh,0)):'—')+' · angezeigte Abschnitte</p><p class="muted">Die Quelle am Fahrhandy kennzeichnen. Diese Notiz verändert weder den Akkustand noch die Wohnwagenbilanz.</p>'+rows.join('')+'<h3>Sondernutzung</h3>';
+    }
+    journal(){const rows=(this.state.journal||[]).map(s=>{if(s.calculationSource==='display'&&this.a.read){try{const summary=JSON.parse(this.a.read('rollerEnergy',[s.started,s.ended],'roller-journal-'+s.started));if(!summary.pending&&!summary.error)return {...s,...summary};}catch(_){}}return s;});this.a.openModal('Lokales Ladejournal',this.parkedJournal()+(rows.length?rows.slice().reverse().map(s=>`<article class="card" style="padding:14px;margin:12px 0"><strong>${esc(s.profile?.name||'Roller')} · ${esc(new Date(s.started).toLocaleString('de-DE'))}</strong><p class="muted">Sondernutzung · Rollerladung</p><p>BMS: ${energy(s.batteryWh)} · Wohnwagenanteil geschätzt: ${energy(s.inputWh)}</p><p class="muted">${num(s.observedMillis/60000)} min erfasst · ${num(s.gapMillis/1000,0)} s ohne Messung</p></article>`).join(''):'<p>Noch keine abgeschlossene Ladeaufzeichnung.</p>'));
+      for(const select of document.querySelectorAll('[data-parked]'))select.onchange=()=>{
+        if(!this.a.native?.labelParkedCharge?.(Number(select.dataset.parked),select.value)){
+          select.value=this.state.parkedCharges.find(r=>r.start===Number(select.dataset.parked))?.origin||'unknown';
+          select.after(' Bitte am aufzeichnenden Fahrhandy ändern.');return;
+        }
+        this.render();this.journal();
+      };
+    }
     session(){if(this.a.isDemo()||this.pending)return;const active=!!this.state.session?.active;
       if(!active){this.a.openModal('Rollerladung zuordnen',`<p>Der Ladeweg muss dem Wohnwagen zugeordnet sein, zum Beispiel Lastausgang → Step-up → Roller. Andere Ladequellen vorab prüfen.</p><p><strong>Sondernutzung:</strong> Bei zeitlich passenden BMS-Werten wird der geschätzte Roller-Ladeanteil vom Verbrauchslernen abgezogen. Ohne passende Werte bleibt der betreffende Ladeabschnitt ausgeschlossen. Die tatsächliche Energie bleibt im Gesamtverbrauch enthalten.</p><p class="muted">BMS-Ladeenergie wird gemessen. Der Wohnwagenanteil wird mit dem vorläufigen Verlustprofil geschätzt und nicht zum Shuntverbrauch addiert. Die letzte Aufzeichnung bleibt im lokalen Ladejournal erhalten.</p><button class="primary" id="rollerConfirmSession">Aufzeichnung starten</button>`);$('rollerConfirmSession').onclick=()=>this.toggle(true);}
       else this.toggle(false);

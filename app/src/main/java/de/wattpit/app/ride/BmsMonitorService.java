@@ -885,6 +885,8 @@ public class BmsMonitorService extends Service implements LocationListener {
         }
         if(recorder!=null && lastPowerAt>0 && now-lastPowerAt>8000)recentConsumption.resetAt(distanceMeters,energyWh);
         lastPowerAt = now;
+        de.wattpit.app.ChargeDiary.observe(this,address,now,recorder==null,packet.voltage,packet.current,
+                packet.remainingAh,packet.fullAh,number(prefs.getString("nominal_voltage","48"),48));
         voltage = packet.voltage;
         current = packet.current;
         currentResolution = packet.currentResolution;
