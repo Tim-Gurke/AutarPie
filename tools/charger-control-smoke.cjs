@@ -19,6 +19,9 @@ const wait=require('./browser-wait.cjs');
      return '';
     };
     WattPit.isLanViewer=()=>testPD.viewer;
+    WattPit.switchParked=()=>{throw Error('Viewer must send a plant command');};
+    WattPit.rollerSnapshot=()=>JSON.stringify({profile:{mac:'00:00:00:00:00:11',name:'Testroller'},handover:{
+     parkControl:true,dischargeEnabled:false,fresh:true,at:Date.now(),parkBusy:false}});
     WattPit.chargerCommandFor=(mac,action)=>{testPD.calls.push(['direct',mac,action]);return '';};
     WattPit.requestPlantCommand=s=>{
      const r=JSON.parse(s);if(r.action==='saveLoadConfiguration')WattPit.saveLoadConfiguration(...r.args);else testPD.calls.push([r.action,...r.args]);
@@ -39,6 +42,9 @@ const wait=require('./browser-wait.cjs');
    const click=id=>page.locator('#'+id).click();
    const card=page.locator('#watch-model');
    assert.ok(await card.isVisible());
+   assert.deepEqual(await card.locator('.watch-grid > span').allTextContents().then(xs=>xs.slice(0,4)),['Akku','Aktuell','Alarm','Stopp']);
+   assert.deepEqual(await card.locator('.watch-grid > strong').allTextContents(),['62 %','54 %']);
+   assert.ok(await card.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
    await card.locator('[data-setting="scooterReserve"]').fill('28');
    await update({});
    assert.equal(await card.locator('[data-setting="scooterReserve"]').inputValue(),'28');
@@ -103,6 +109,14 @@ const wait=require('./browser-wait.cjs');
    const calls=await page.evaluate(()=>testPD.calls);
    assert.deepEqual(calls.map(x=>x[2].replace(/:[a-f0-9-]{36}:\d+:/,':')),['pd:begin:3550:2000','pd:change:3550:3000','pd:change:3550:10000','stop','pd:save5:3500:500','pd:toneOn:0:0']);
    assert.ok(calls.every(x=>x[0]===(viewer?'chargerCommandFor':'direct')&&x[1]==='00:00:00:00:00:04'));
+   if(viewer){
+    await card.locator('[data-watch="bms"]').click();
+    await click('parkCancel');
+    assert.equal(await page.evaluate(()=>testPD.calls.length),calls.length);
+    await card.locator('[data-watch="bms"]').click();
+    await click('parkConfirm');
+    assert.deepEqual(await page.evaluate(()=>testPD.calls.at(-1).slice(0,3)),['switchParked','00:00:00:00:00:11',true]);
+   }
    assert.deepEqual(errors,[]);await page.close();
    console.log('PASS 608PD '+(viewer?'viewer':'standalone')+' · start/change/stop/preset/tone/stale/changed session');
   }

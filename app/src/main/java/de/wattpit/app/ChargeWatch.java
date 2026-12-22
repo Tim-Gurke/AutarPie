@@ -117,6 +117,8 @@ final class ChargeWatch {
         if(direct(r)||reverse&&(output(r)||!r.prefs.getString(PD,mac).equals(mac)||!r.prefs.getString("watchStop","").isEmpty())
                 ||!reverse&&reverse(r))throw new IllegalArgumentException("Anderer Ladeweg aktiv oder Stopp unbestätigt.");
         if(!reverse&&!c.optBoolean("monitor",true))throw new IllegalArgumentException("Lastausgang zuerst aktiv auslesen.");
+        if(reverse&&!RollerStore.get(r.applicationContext()).chargeReading(System.currentTimeMillis()).optBoolean("dischargeEnabled"))
+            throw new IllegalArgumentException("Zuerst die aktuelle Entladefreigabe des Roller-BMS abwarten.");
         String fail=new Reading(r,System.currentTimeMillis()).reason(l,reverse,reverse&&!l.optBoolean("reverseStop"));
         if(!fail.isEmpty())throw new IllegalArgumentException(fail);
     }

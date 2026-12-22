@@ -78,10 +78,10 @@
      card.dataset.key=key;
      const check=(id,title)=>`<label class="check-field"><input data-setting="${id}" type="checkbox" ${l[id]?'checked':''}>${title}</label>`;
      const entry=(id,label)=>`<input type="number" inputmode="numeric" min="0" max="100" step="1" required data-setting="${id}" aria-label="${label} in Prozent" value="${Number(l[id])}">`;
-     const row=(title,side,i)=>`<span>${title}<small> · ${i?'Ziel ≥':'Reserve ≤'}</small><strong data-watch="${side}"></strong></span>${entry(keys[i],title+' Alarm')}${stop?entry(keys[i+1],title+' Stopp'):'<span>Manuell</span>'}`;
+     const row=(title,side,i)=>`<span>${title}<small>${i?'Ziel ≥':'Reserve ≤'}</small></span><strong data-watch="${side}"></strong>${entry(keys[i],title+' Alarm')}${stop?entry(keys[i+1],title+' Stopp'):'<span>Manuell</span>'}`;
      card.innerHTML=`<p class="eyebrow">LADEGRENZEN · %</p>
       ${model?'<h2>Roller → Wohnwagen</h2>':`<div class="watch-tabs"><button data-watch="forward" class="${reverse?'quiet':'secondary'}">Wohnwagen → Roller</button><button data-watch="reverse" class="${reverse?'secondary':'quiet'}">Roller → Wohnwagen</button></div>`}
-      <div class="watch-grid"><span>Akku · aktuell</span><span>Alarm</span><span>Stopp</span>
+      <div class="watch-grid"><span>Akku</span><span>Aktuell</span><span>Alarm</span><span>Stopp</span>
       ${row(reverse?'Roller':'Wohnwagen',reverse?'scooter':'house',0)}
       ${row(reverse?'Wohnwagen':'Roller',reverse?'house':'scooter',2)}</div>
       ${check(alarm,'Akustischer Alarm')}
@@ -118,7 +118,7 @@
     const bms=find('bms'),bmsState=find('bmsState'),r=app.roller?.state,h=r?.handover;
     bms.hidden=bmsState.hidden=!reverse||!app.native?.isLanViewer?.();
     if(!bms.hidden){
-     const valid=h?.fresh&&typeof h.dischargeEnabled==='boolean'&&Date.now()>=h.at&&Date.now()-h.at<6000;
+     const valid=!app.isDemo?.()&&h?.fresh&&typeof h.dischargeEnabled==='boolean'&&Date.now()>=h.at&&Date.now()-h.at<6000;
      const enable=!h?.dischargeEnabled,mac=r?.profile?.mac;
      bmsState.textContent=[valid?(enable?'Roller gesperrt':'Roller freigegeben'):'BMS-Zustand offen',h?.parkStatus,
         h?.parkControl?'':'Bevorzugtes Fahrhandy mit aktiver Bereitschaft erforderlich.'].filter(Boolean).join(' · ');
