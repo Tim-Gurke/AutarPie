@@ -24,3 +24,7 @@ Graue Laderwerte tragen die letzte Messzeit. Sie geben keine neue Schaltung frei
 ## Praxisprüfung
 
 Auf echter Hardware die Wiederanmeldung während und außerhalb eines Archivabrufs, den Hintergrundbetrieb des Fahrhandys, Freigabe und Sperre von allen Bedienorten sowie den Zeitverlauf der Teilsummen prüfen. Ein erneuter Verbindungsaufbau kann länger als die verbleibende Schutzfrist dauern. Android- und Browserprüfungen ersetzen diese Versuche nicht.
+
+## Softwareprüfungen vor dem Android-Lauf
+
+Der lokale Verbundtest umfasst 107 Prüfungen mit zwei Anzeigen, darunter die getrennte Schaltberechtigung, ein abgelaufener und ein konkurrierender Auftrag sowie die ausstehende Bestätigung bei fehlender Rücklesung. Der simulierte Bluetooth-Transport prüft unter anderem die Wiederanmeldung bei Status 22, 40 und 133. Die synthetische Prüfung des Rollerprofils vergleicht den gespeicherten 268-W-Ladeweg vor und nach dem Speichern eines 140-W-Reglerausgangs.

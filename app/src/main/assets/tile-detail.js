@@ -170,7 +170,10 @@
       if(primary.data.updateRequired)notes.push('Bitte auch das Hauptgerät auf 1.6.10 oder neuer aktualisieren.');
       if(primary.data.pending)notes.push(primary.data.stale?'Letzter Stand · neue Daten werden geladen …':'Daten werden im Hintergrund geladen …');
       else if(primary.data.refreshError)notes.push('Letzter Stand · Aktualisierung fehlgeschlagen. Neuer Versuch folgt.');
-      if(m.energy)notes.push(Math.floor((primary.data.summary?.coverage||0)*100)+' % des Zeitraums abgedeckt.');
+      if(m.energy){
+        const fraction=primary.data.summary?.coverage;
+        notes.push(!Number.isFinite(fraction)?'Abdeckung unbekannt.':(fraction>0&&fraction<.01?'< 1':Math.floor(fraction*100))+' % des Zeitraums abgedeckt.');
+      }
       if(m.energy&&primary.data.summary?.interpolatedMillis>0)notes.push('Davon '+(primary.data.summary.interpolatedMillis/60000).toLocaleString('de-DE',{maximumFractionDigits:1})+' min kurz interpoliert. Verfügbare Originaldaten haben Vorrang; größere Lücken bleiben offen.');
       if(m.liveOnly||m.status)notes.push('Für diesen Wert steht kein gespeicherter Verlauf zur Verfügung.');
       $('detailNote').textContent=notes.filter(Boolean).join(' ');this.draw();
