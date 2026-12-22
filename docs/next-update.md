@@ -4,6 +4,8 @@
 
 Tim hat die Bildübertragung vom G5 zum S20 über dessen Hotspot bestätigt. Nach dem Ausschalten des G5-Displays blieb das Fernbild zunächst schwarz. Das S20 zeigte anschließend „Verbindung beendet“. Beim erneuten Verbinden ohne neuen QR-Code ging das Display des G5 wieder an und der Android-Startbildschirm erschien auf dem S20. Die Ursache des Sitzungsendes ist offen. Der Doppeltipp im Fernbild löst die am G5 eingerichtete crDroid-Geste aus. Das G5 sperrt sich und schaltet sein Display aus. Das S20 bleibt an, nur das übertragene Bild wird schwarz. Tim kann die Sitzung dann über „Schließen“ beenden. Dieses Verhalten ist gewünscht.
 
+Optional · niedrige Priorität · Tim ist mit der Fernsteuerung im Alltag zufrieden. Bei Gelegenheit prüfen, ob das G5-Display während der Sitzung aus bleiben kann, während das S20 das Livebild weiterhin anzeigt und Eingaben überträgt. Die bisherige Bedienung einschließlich der crDroid-Sperrgeste soll erhalten bleiben.
+
 ## 22.12.2026 · Praxisbeobachtung · Ladezustand Joyor T6e Pro
 
 Beim erneuten Vergleich stimmten Rollerdisplay und BMS-Prozentwert in AutarPie bis einschließlich 9 % überein. Anschließend wurde der Roller geladen. Die frühere Abweichung von 13 % am Roller gegenüber 0 % in AutarPie trat im beobachteten Bereich nicht erneut auf. Ein festgehaltener Anzeigewert am Roller ist möglich. Der Bereich unter 9 % und die Ursache der früheren Abweichung bleiben ungeklärt. Aus diesem Vergleich ergibt sich kein Anlass, die BMS-Anzeige rechnerisch anzupassen.
