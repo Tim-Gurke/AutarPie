@@ -1,5 +1,13 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Sammelupdate 3.7.0
+
+[Änderungen und Prüfschritte](changes-3.7.0.md). Zwischenstände e834e00, 8265789 und ca32917. Der Release belegt die Veröffentlichung. Die folgenden Einzelmeldungen bleiben als Verlauf erhalten.
+
+- Im Quellstand bearbeitet sind die Wiederanmeldung, Abbruchdiagnose, Status- und Zeitangaben, Alarm- und Stoppgrenzen, Schaltaufträge über das bevorzugte Fahrhandy, die Bedienung an der Zentrale, die Trennung von Step-Up und Lastausgang sowie die Anzeige kleiner Teilabdeckungen.
+- Tims spätere Rückmeldung bestätigt die Gerätesuche mit ausgeschaltetem Display nach Bluetooth-Freigabe. Kein neuer Scanfilter. Ein Neustart nach Updates ist eine Diagnoseoption. Die Fernbedienung mit weiterhin dunklem Zentraldisplay bleibt wegen der gewünschten Sperrgeste optional.
+- Noch zu prüfen sind der reale Ladebetrieb bei Funklücken, mehrere 608PD, der Weg vom gesperrten Fahrhandy und die Bilanz über den ganzen Tag. Die genaue Ursache der grauen Rollerbilanz ist offen. Der Wirkungsgrad der Kette folgt nach Messung. Keine rechnerische Anpassung der Rollerprozente ohne erneuten Befund. Offene Praxisprüfungen zu 3.4 bis 3.6 und die Prüfung der Solar-Testgewichte an geeigneten Tagen bleiben erhalten.
+
 ## 22.12.2026 · Offen nach 3.6.0 · Aktuellen Ladestand und Grenzen klar benennen
 
 Tim sieht in der Spalte „Akku · aktuell“ unter „Wohnwagenziel“ den aktuellen Ladezustand. Das wirkt wie eine Zielvorgabe. In beiden Laderichtungen im E-Scooter-Dashboard und bei den Ladegeräten die Zeilen nach dem jeweiligen Akku benennen. Vorschlag für die Spalten „Akku“, „Aktuell“, „Alarm“ und „Stopp“, mit „Roller“ und „Wohnwagen“ als Zeilen. Auf schmalen Displays kann der aktuelle Prozentwert direkt unter dem Gerätenamen stehen. Die niedrige Grenze der Quelle und die hohe Grenze des Ziels eindeutig unterscheiden. Manuelle Stopps, gespeicherte Werte, Zuordnung und Schaltlogik erhalten. Beide Richtungen mit unterschiedlichen Ist-, Alarm- und Stoppwerten prüfen.

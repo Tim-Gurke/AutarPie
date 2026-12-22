@@ -94,6 +94,7 @@ final class RollerHandover {
         if(fallbackOwner || coordinated)endAssistance(now);else clearLease();
         event("Übergabe beendet · Zentrale versucht die Verbindung erneut");}}
     synchronized void readersChanged(RollerReaders readers){
+        if(!issued&&switchBusy())finishSwitch("Freigaben geändert · Auftrag verworfen");
         if(!peer.isEmpty()&&!readers.allows(peer))endAssistance(SystemClock.elapsedRealtime());
     }
     synchronized void reset(){clearLease();fallbackReadySince=lastFallbackFailure=quietUntil=0;event("Anlagenverbund beendet · Zentrale liest selbst");}

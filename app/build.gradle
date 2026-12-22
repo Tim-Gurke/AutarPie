@@ -8,8 +8,8 @@ android {
         applicationId 'de.wattpit.app'
         minSdk 26
         targetSdk 35
-        versionCode 110
-        versionName '3.6.0'
+        versionCode 111
+        versionName '3.7.0'
         manifestPlaceholders.autarpieLabel = 'AutarPie'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

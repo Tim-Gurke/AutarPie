@@ -816,7 +816,7 @@ public class BmsMonitorService extends Service implements LocationListener {
         trace(enabled?"Lastausgang: Freigeben angefordert":"Lastausgang: Sperren angefordert");
         long now=System.currentTimeMillis();
         String error=dischargeRejection(enabled,now);
-        if(error!=null){plant.finishDriveRequest();activeDischarge=null;controlMessage=error;recordControlResult(controlRequestId,false,error);sendStatus();return;}
+        if(error!=null){if(parkUntil!=0){plant.parkUpdate("rejected");parkUntil=0;}plant.finishDriveRequest();activeDischarge=null;controlMessage=error;recordControlResult(controlRequestId,false,error);sendStatus();return;}
         desiredDischarge=enabled;controlPending=true;controlAcknowledged=false;
         controlMessage="BMS-Bestätigung wird geprüft …";sendStatus();
         handler.removeCallbacks(pollRunnable);handler.removeCallbacks(readRssiRunnable);handler.removeCallbacks(optionalRead);

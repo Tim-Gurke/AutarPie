@@ -204,7 +204,7 @@
    if(mac!==this.state.chargerConfig?.mac||latest?.device&&mac!==latest.device){
     app.closeModal();app.toast('Anderer Lader gewählt. Eingaben verworfen.');return;
    }
-   if(!latest?.pd?.token||latest.disconnected||!Number.isFinite(latest.at)||Date.now()<latest.at||
+   if(this.state.chargerConfig?.enabled===false||!latest?.pd?.token||latest.disconnected||!Number.isFinite(latest.at)||Date.now()<latest.at||
       Date.now()-latest.at>=10000||!app.native?.chargerCommandFor){
     wait('Keine frische Messung. Gerätezeit und Verbindung prüfen, danach erneut bestätigen.');return;
    }

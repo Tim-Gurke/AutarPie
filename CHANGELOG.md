@@ -8,6 +8,10 @@ Das bestehende GitHub-Repository heißt jetzt [`Tim-Gurke/AutarPie`](https://git
 
 ## Aktuelles Update
 
+### [3.7.0 · Roller und 608PD](docs/changes-3.7.0.md)
+
+22.12.2026 · Frühe Wiederanmeldung, gekennzeichnete letzte Messungen, getrennte BMS-Schaltfreigaben, Ladebedienung an der Zentrale, eindeutige Ladegrenzen, direkter Step-Up und geschütztes Rollerprofil.
+
 ### [3.6.0 · Zentrale fernsteuern](docs/changes-3.6.0.md)
 
 Lokale Bildschirmbedienung mit gesonderter QR-Freigabe je Anzeige, Zentralenstatus mit Version und Messalter, Direktzugriff auf den bestätigten Neustart und konkrete Sperrgründe.
