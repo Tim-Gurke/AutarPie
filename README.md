@@ -1,10 +1,10 @@
-# AutarPie 3.5.0
+# AutarPie 3.6.0
 
 ![AutarPie mit Tropfen, Blitz, Flamme und Straße](app/src/main/assets/brand.svg)
 
 **Das lokale Cockpit für autarkes Leben.** Solar und Stromverteilung, Wohnwagenakku, E-Scooter, Ladegeräte, Gas und Wasser in einer gemeinsamen App. AutarPie führt **Watt’n’Pit und WohnPit** weiter.
 
-**[AutarPie 3.5.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.5.0/AutarPie-v3.5.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.5.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
+**[AutarPie 3.6.0 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.6.0/AutarPie-v3.6.0.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.6.0.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
 
@@ -38,21 +38,25 @@ bleiben vorhandene Werte und Kurven mit letztem Datenstand sichtbar.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
 
-**Neu in 3.5.0** · Externe Zufuhr und Solarertrag werden getrennt ausgewertet. Unter Energie lassen sich „Externe Ladeleistung“, „Extern geladen“ und „Ladebilanz Roller“ als Kacheln ergänzen. Standladungen sind auch auf dem Fahrhandy sichtbar. Ein geschätzter Akkuzuwachs während einer Funklücke bleibt als solcher markiert. Im Roller-Dashboard lassen sich die Bereiche im Hoch- und Querformat umsortieren.
+## Die Zentrale aus dem Wohnwagen bedienen
 
-**Optionaler Neustart der Zentrale** · Am Zentralhandy unter „Anlagenverbund“ lokal freigeben. Diese Funktion setzt eine vorhandene Superuser-Verwaltung voraus. Auf dem gekoppelten Anzeigehandy „Aufzeichnung, Archiv & Autostart“ öffnen und den Neustart bestätigen. Hier stehen auch die Diagnosezeiten für Diagrammabrufe.
+**Neu in 3.6.0** · Auf dem gekoppelten Anzeigehandy zeigt **Einstellungen** jetzt direkt die Zentralenversion, Erreichbarkeit, Aufzeichnung und das Alter der Messwerte. Von dort aus lässt sich die Zentrale neu starten oder über den Android-Bildschirm fernsteuern. Wenn die Ladekontrolle den Neustart sperrt, steht der Grund direkt unter dem Knopf.
 
-[Android-Prüflauf 3.5.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/50934044473) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/7c8f22bb1096cb007ef12e907274136d56ab6631) · [Anleitung zum Sammelupdate](docs/changes-3.5.0.md) · [608PD und Ladegrenzen](docs/changes-3.4.0.md)
+1. Auf dem Anzeigehandy **Einstellungen → Zentrale fernsteuern** öffnen. Die vier Zeichen der Anzeige prüfen.
+2. Am Zentralhandy **Anlagenverbund → Fernsteuerung freigeben** öffnen, das passende Handy wählen und **QR-Code erstellen** antippen.
+3. Auf der Anzeige **QR scannen** und innerhalb von zwei Minuten **Verbinden** wählen. Künftig reicht **Verbinden**. Über die Benachrichtigung am Zentralhandy kann die Sitzung jederzeit beendet werden.
+
+Die Freigabe erlaubt die Bedienung des gesamten Android-Bildschirms. Nur für eigene vertrauenswürdige Geräte aktivieren. Diese optionale Funktion verwendet den unveränderten [scrcpy-Server 3.3.4](https://github.com/Genymobile/scrcpy/tree/v3.3.4) unter [Apache 2.0](app/src/main/assets/scrcpy-LICENSE.txt). Sie setzt Superuser-Rechte und sichtbare Benachrichtigungen am Zentralhandy voraus. Die Anzeige benötigt eine direkte lokale Verbindung und eine eigene Freigabe. Geschützte Ansichten und Installationsdialoge können die Bedienung vor Ort erfordern. Beim Update von AutarPie endet die Sitzung. Anschließend die Version und den neuen Messstand kontrollieren.
+
+**Neustart freigeben** · Am Zentralhandy unter **Anlagenverbund → Neustart vom Anzeigehandy** separat erlauben. Die Bestätigung erfolgt auf der Anzeige unter **Einstellungen → Zentrale neu starten**. Archivabruf und Diagrammdiagnose bleiben unter **Einstellungen → Zentrale & Verbindungen → Aufzeichnung, Archiv & Autostart ›** erreichbar.
+
+[Android-Prüflauf 3.6.0](https://github.com/Tim-Gurke/AutarPie/actions/runs/51009452955) · [Geprüfter Quellstand](https://github.com/Tim-Gurke/AutarPie/tree/dfec579637d558c6bd6ae671a64ea65b00a469fc) · [Freigaben, Grenzen und Update](docs/changes-3.6.0.md) · [Energieflüsse und Standladungen](docs/changes-3.5.0.md) · [608PD und Ladegrenzen](docs/changes-3.4.0.md)
 
 ## Ansichten
 
-AutarPie 3.5.0 mit Beispieldaten. Die durchgezogene Linie zeigt gemessene Zeiten, der gestrichelte Teil eine Funklücke mit geschätztem Zuwachs.
+AutarPie 3.6.0 in der Browserprüfung mit Beispieldaten. Die erste Ansicht zeigt die Direktzugriffe, die zweite eine aktive Step-Up-Überwachung und die dritte den Zugang zu Aufzeichnung und Archiv.
 
-<img src="docs/images/autarpie-3.5.0-dark.svg" alt="Standladungen mit Messzeiten und Funklücke" width="310"> <img src="docs/images/autarpie-3.5.0-central.svg" alt="608PD im Ruhemodus mit Ladeprofilen" width="310">
-
-Im Kacheleditor lassen sich die Bereiche direkt verschieben.
-
-<img src="docs/images/autarpie-3.5.0-settings.svg" alt="Eigene Kacheln, Zusatzspeicher und Ladegrenzen im Editor" width="346">
+<img src="docs/images/autarpie-3.6.0-settings.svg" alt="Zentralenstatus mit freigegebenem Neustart" width="270"> <img src="docs/images/autarpie-3.6.0-light.svg" alt="Neustart während der Step-Up-Alarmüberwachung gesperrt" width="270"> <img src="docs/images/autarpie-3.6.0-central.svg" alt="Blauer Zugang zu Aufzeichnung, Archiv und Autostart" width="270">
 
 ### Weitere Ansichten
 
