@@ -1,5 +1,9 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 22.12.2026 · Praxisbeobachtung · Ladezustand Joyor T6e Pro
+
+Beim erneuten Vergleich stimmten Rollerdisplay und BMS-Prozentwert in AutarPie bis einschließlich 9 % überein. Anschließend wurde der Roller geladen. Die frühere Abweichung von 13 % am Roller gegenüber 0 % in AutarPie trat im beobachteten Bereich nicht erneut auf. Ein festgehaltener Anzeigewert am Roller ist möglich. Der Bereich unter 9 % und die Ursache der früheren Abweichung bleiben ungeklärt. Aus diesem Vergleich ergibt sich kein Anlass, die BMS-Anzeige rechnerisch anzupassen.
+
 ## 22.12.2026 · Offen nach 3.6.0 · Direkten Step-Up als eigenen Ladeweg erhalten
 
 Tim lädt den Roller direkt aus dem Wohnwagen über den Step-Up. Trotz aktiver automatischer Sondernutzung und 268 W am BMS war keine Sondernutzung aktiv. Im Profil standen Lastausgang, 126 W und 0,9. Nach Auswahl von „Anderer Ladeweg“ und „Profil speichern“ lief die Zuordnung wieder. Der genaue Auslöser des Profilwechsels ist offen.
