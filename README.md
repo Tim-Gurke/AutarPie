@@ -6,6 +6,8 @@
 
 **[AutarPie 3.7.1 als APK herunterladen](https://github.com/Tim-Gurke/AutarPie/releases/download/v3.7.1/AutarPie-v3.7.1.apk)** · [Einrichtung und Bedienung](docs/AUTARPIE-3.md) · [Update und Prüfgrenzen](docs/changes-3.7.1.md) · [Vollständige Versionshistorie](CHANGELOG.md)
 
+[Sicherheitsberichte für 3.7.1 · VirusTotal und MobSF](#sicherheitsberichte-zur-apk-371)
+
 **Neu in 3.7.1** · Bei großen Messarchiven konnte die Solarplanung so viel Arbeitsspeicher belegen, dass die App auch während der Nutzung des Fahr-Cockpits abstürzte. AutarPie verarbeitet die Rohdaten jetzt tageweise. Die bisherige Historie und die Lernstände bleiben erhalten. [Hinweise zum Update und zur Prüfung](docs/changes-3.7.1.md).
 
 Android 8 oder neuer; das Cockpit benötigt einen aktuellen Android-System-WebView. Kein Pflichtkonto, keine Werbung. Mess- und Lerndaten werden lokal gespeichert; eine freiwillige verschlüsselte Sicherung kann in einem selbst gewählten lokalen oder unterstützten Online-Ordner abgelegt werden. Der optionale Wetterabruf verwendet Open-Meteo. Der Anlagenverbund überträgt Daten verschlüsselt im lokalen WLAN.
@@ -39,6 +41,21 @@ Tagesauswertungen aus den letzten 35 Tagen im Hintergrund. Bei fehlender Verbind
 bleiben vorhandene Werte und Kurven mit letztem Datenstand sichtbar.
 
 Für das Update im Verbund zuerst die Zentrale, anschließend die Anzeigehandys aktualisieren. Im Einzelbetrieb die bestehende Installation direkt aktualisieren.
+
+## Sicherheitsberichte zur APK 3.7.1
+
+Beide Berichte beziehen sich auf `AutarPie-v3.7.1.apk` aus dem oben verlinkten Release und zeigen den Stand vom 24.12.2026.
+
+| Bericht | Ergebnis |
+| --- | --- |
+| [VirusTotal · Malware-Scan](https://www.virustotal.com/gui/file/f392e7ffa8d647fbd50bc8087160a78460b397c4f62982d03e651769490c4a3f/detection) | 0 von 66 Scannern stuften die APK als schädlich ein. |
+| [MobSF · Statische Android-Analyse](https://mobsf.live/static_analyzer/0e96af2cbb23dfc1f66bfce4a56dcb91/) | 58 von 100 Punkten, Note B (mittleres Risiko). 0 Befunde mit hohem und 13 mit mittlerem Schweregrad. |
+
+VirusTotal prüft auf Schadsoftware. MobSF weist auf mögliche Risiken hin, die einzeln bewertet werden müssen. Die Ergebnisse garantieren weder Sicherheit noch Datenschutz.
+
+**SHA-256 der geprüften APK**
+
+`f392e7ffa8d647fbd50bc8087160a78460b397c4f62982d03e651769490c4a3f`
 
 ## Roller und Wohnwagen mit dem 608PD laden
 
