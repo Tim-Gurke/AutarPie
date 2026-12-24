@@ -1,5 +1,11 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 24.12.2026 · Praxisbeobachtung zur Solarprognose
+
+An drei aufeinanderfolgenden Tagen lagen die beiden schwächeren Erträge deutlich unter dem gewichteten Soll, der stärkste Tag deutlich darüber. Die Summe verdeckt die gegenläufigen Tagesfehler. Für die laufende Prüfung der Vorlaufgewichtung zusätzlich den absoluten Tagesfehler in Wh auswerten. Keine pauschale Korrektur aus drei Tagen ableiten.
+
+Bei verfügbaren Originalen den gewichteten Anzeigewert, die gespeicherte Vortagsprognose, die erste Ausgabe am Zieltag und die steilere Testgewichtung für dieselben Tage gegenüberstellen. Vorlauf, Messabdeckung sowie mögliche Akku- und Reglerbegrenzungen prüfen. Den mobilen Schätzwert separat behandeln. Die Ursache ist offen. Keine privaten Ertragsdaten, Standorte oder Screenshots im Repository.
+
 ## 22.12.2026 · Offen nach 3.7.1 · Neustart der Zentrale bei ungenutztem 608PD
 
 Der Ladeweg Roller → Step-down → 608PD → Wohnwagen ist für den seltenen Notfall vorgesehen. Im Alltag ist das Gerät meist abgesteckt. Ein gespeichertes, für Bluetooth aktiviertes Profil soll dafür keine dauerhafte Verbindung voraussetzen und allein den Neustart von der Anzeige aus nicht blockieren.
