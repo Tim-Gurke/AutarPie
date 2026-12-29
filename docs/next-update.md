@@ -6,6 +6,8 @@
 
 **Verkehrsmittel** ReisePit soll auch das Auto und den Wohnwagen berücksichtigen. Als mögliche Profile Auto allein und Auto mit Wohnwagen vorsehen. Für kombinierte Reisen prüfen, wo Auto oder Gespann zurückbleiben und ab wo Bahn, Fußweg oder eigener Roller übernehmen. Anforderungen an eine Navigation für Gespanne und verfügbare Routendaten sind noch offen.
 
+**Wählbare Priorität „Möglichst leere Züge“** Bei der Reiseplanung und der Neuberechnung unterwegs Verbindungen mit geringer erwarteter Auslastung auf den tatsächlich genutzten Abschnitten bevorzugen. Auch einen früheren Umstieg prüfen, wenn dadurch weniger Zeit in einem vollen Zug anfällt. Bei längerer Reise die zusätzliche Fahrzeit gegenüber der schnellsten passenden Verbindung anzeigen. Persönliche Umstiegszeiten und sonstige Vorgaben einhalten. Auslastungsprognosen und aktuelle Meldungen unterscheiden. Bei fehlenden Angaben „Auslastung unbekannt“ anzeigen. Weder eine fehlende Meldung noch ein Einstieg am Startbahnhof belegt einen leeren Zug oder garantiert einen Sitzplatz.
+
 **Praxisbeispiel für den Routenvergleich** Bei der beobachteten Fahrt ermöglichte ein früherer Umstieg in Groß-Rohrheim den direkten Wechsel aus einem sehr vollen Zug in eine bereits bereitstehende, leere S9. Dadurch entfiel das Warten in der Kälte in Mannheim. Als Vorschlag für die Planung vergleichbare Verbindungen mit früherem Umstieg auch dann zeigen, wenn die Ankunftszeit gleich bleibt. Wartezeit am Bahnsteig, Auslastung und mögliche frühere Einstiegsmöglichkeit nur bei passender Datengrundlage ausweisen. Die Einzelbeobachtung ist keine Zusage für künftige Fahrten.
 
 ## 29.12.2026 · Konzept · ReisePit AP und rechtzeitig zum Bahnhof
