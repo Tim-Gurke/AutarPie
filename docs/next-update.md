@@ -187,6 +187,14 @@ Bei wiederhergestellter Verbindung zur bestätigten Anlage den neuesten gespeich
 
 Prüfung der Anzeige mit simulierten Zeitständen bestanden. Auf den Geräten noch prüfen mit länger getrennter Zentrale, gesperrtem Fahrhandy als Hotspot, ausgeschaltetem Roller, ausstehendem Hintergrundauftrag, blockierter älterer Meldung und verspätetem älterem Datenpaket. Nach Rückkehr müssen alle Anzeigen denselben letzten Stand mit ursprünglicher Uhrzeit und Kennzeichnung als veraltet zeigen.
 
+## 29.12.2026 · Wunsch · Erkannte Abwesenheiten nachvollziehbar anzeigen
+
+Praxisfrage: Der Nutzer möchte erkennen, welche Zeiten die App bei der automatischen Anwesenheitserkennung tatsächlich erfasst hat und die sie zum Verbrauchslernen heranzieht. Der bisherige Dialog „Anwesenheit und Planung“ zeigt aktuellen Status und nicht abgeschlossene Planungen; die historische Ereignisliste wird im Dialog nicht angezeigt. PresenceStore hält Zustandswechsel für drei Jahre vor, soweit beobachtet; der Snapshot enthält bereits die letzten 30 Tage. Der tatsächliche Geräteverlauf ist noch nicht geprüft.
+
+Die Einstellungskarte „Energieplanung“ wird in 3.7.1 aufgrund des Worts „Aufstellung“ im Kartentext automatisch der Gruppe „Solaranlage“ zugeordnet. Künftig eine explizite, nachvollziehbare Zuordnung der Anwesenheit und Energieplanung vorsehen, z. B. „Speicher & Energie“.
+
+Vorschlag für das nächste Sammelupdate: historischer Verlauf mit Beginn, Ende, Dauer, laufender Abwesenheit und unklaren Abschnitten. Frei wählbarer Zeitraum, bekannte historische Zeiten sofort zeigen, ältere Zeiträume bei Bedarf laden. Geplante und erkannte Zeiten unterscheiden. Ausgangssignal (WLAN) als Erkennung kenntlich machen; keine unbekannten Zeiten als Abwesenheit ausgeben. Verbrauchsauswertung auf Anzeigehandys nur bei ausreichender Messabdeckung. Nachträgliche Korrektur als eigene Änderung mit Originalereignissen erhalten und betroffene Lernzeiträume gezielt neu bewerten, sofern der Nutzer die Funktion bestätigt.
+
 ## 29.12.2026 · Offen in 3.7.1 · Lokale Rollerwerte bei getrennter Zentrale
 
 ### Ergänzung am 29.12.2026 · Laufende Ladung unterwegs im Dashboard
