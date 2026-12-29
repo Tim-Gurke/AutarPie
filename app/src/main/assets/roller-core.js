@@ -3,22 +3,28 @@
   const defaults={displayFreshSeconds:15,chargePath:'inverter',planCharge:false,autoSpecialUse:false,name:'Roller',mac:'',technology:'Li-Ion',capacityAh:26,nominalVoltage:48.1,reservePercent:20,targetPercent:90,idleWatts:21,conversionEfficiency:96/117,chargeWatts:96,rideKm:0,whPerKm:19,rideReservePercent:20,departure:0,returnAt:0};
   const input=(watts,p)=>watts>0?p.idleWatts+watts/p.conversionEfficiency:0;
   const displayDefaults=['stored','soc','power','charged','input','temperature'];
+  const cockpitMaxAge=8000;
+  function displayMaxAge(state){
+    const seconds=Number(state.profile?.displayFreshSeconds??15);
+    const configured=Math.max(1,Math.min(300,Number.isFinite(seconds)?seconds:15))*1000;
+    return state.cockpitReading?Math.min(configured,cockpitMaxAge):configured;
+  }
   function readingState(state={},now=Date.now()){
     const live=state.live||{},saved=state.lastKnown||{},valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
     const latest=valid(live.at)&&(!valid(saved.at)||live.at>=saved.at)?live:saved;
-    const fresh=state.fresh===true&&valid(live.at)&&now>=live.at&&now-live.at<=10000;
+    const fresh=state.fresh===true&&valid(live.at)&&now>=live.at&&now-live.at<=(state.cockpitReading?cockpitMaxAge:10000);
     return {...state,fresh,live:fresh?live:{},lastKnown:latest};
   }
   function displayState(state={},now=Date.now()){
-    const strict=readingState(state,now),latest=strict.lastKnown||{},seconds=Number(state.profile?.displayFreshSeconds??15);
-    const fresh=(!state.cockpitReading||strict.fresh)&&typeof latest.at==='number'&&now>=latest.at&&now-latest.at<=Math.max(1,Math.min(300,Number.isFinite(seconds)?seconds:15))*1000;
+    const strict=readingState(state,now),latest=strict.lastKnown||{};
+    const fresh=(!state.cockpitReading||strict.fresh)&&typeof latest.at==='number'&&now>=latest.at&&now-latest.at<=displayMaxAge(state);
     return {...strict,fresh,live:fresh?latest:{},measurementFresh:strict.fresh};
   }
   function displaySource(state,local={},now=Date.now()){
     const central=readingState(state,now),mac=central.profile?.mac;
     if(central.fresh||!mac||typeof local.mac!=='string'||local.mac.toUpperCase()!==mac.toUpperCase()
        ||!Number.isFinite(local.at)||local.at<=0||local.at>now)return central;
-    const fresh=local.fresh===true&&now-local.at<=8000;
+    const fresh=local.fresh===true&&now-local.at<=cockpitMaxAge;
     if(!fresh&&local.at<(central.lastKnown?.at||0))return central;
     return {...central,cockpitReading:true,fresh,live:fresh?local:{},lastKnown:local};
   }
@@ -60,5 +66,5 @@
     const end=now+r.hours*3600000;if(p.departure>0&&p.departure<end&&p.departure>now)return [];
     return [{from:now,to:end,watts:input(p.chargeWatts,p)}];
   }
-  return {defaults,input,storedEnergy,plan,loads,readingState,displayState,displaySource,displayDefaults,displayMetrics,normalizeDisplay,displayOptions,displayReading};
+  return {defaults,input,storedEnergy,plan,loads,readingState,displayMaxAge,displayState,displaySource,displayDefaults,displayMetrics,normalizeDisplay,displayOptions,displayReading};
 });

@@ -132,7 +132,12 @@
         const next=periodWindow(this.period,this.a.getSnapshot().weather||{},this.a.dataTime?.()??Date.now());
         if(next){const all=this.view.from===this.base.from&&this.view.to===this.base.to;this.base=next;this.view=all?{from:next.from,to:next.to}:clampView(this.view,next);}
       }
-      const snapshot=this.a.getSnapshot();this.series=[];
+      const snapshot={...this.a.getSnapshot()};this.series=[];
+      if(snapshot.roller){
+        const now=Date.now();
+        snapshot.roller=window.WattRollerCore.displayState(snapshot.roller,now);
+        globalThis.AutarPieMetricUI?.prepareCharge?.(snapshot,now);
+      }
       for(const metric of this.selected){
         const t=this.tiles.get(metric),m=C.CATALOG[metric];
         const solarSunrise=this.period.mode==='sunrise'&&(t.metric==='solar'||m.flow==='solar');
@@ -148,19 +153,22 @@
       const displayTile={...this.tile,type:'chart',valueMode:this.valueMode,period:{...this.tile.period,aggregate:this.valueMode}};
       const shown=C.tileDisplayValue(displayTile,primary.data,shunt,solar,snapshot,chargeEstimate);
       const value=C.convert(shown.value,this.tile.unit,this.tile.metric,snapshot);
-      const status=C.dataStatus(displayTile,primary.data,snapshot,shunt,solar,Date.now(),globalThis.AutarPieMetricUI?.describe(this.tile,snapshot,shunt,solar,Date.now()));
+      const info=globalThis.AutarPieMetricUI?.describe(this.tile,snapshot,shunt,solar,Date.now());
+      const status=C.dataStatus(displayTile,primary.data,snapshot,shunt,solar,Date.now(),info);
       if(shown.at){status.at=shown.at;status.stale=true;}
       this.root.querySelector('.detail-main').classList.toggle('data-outdated',status.stale||this.series.some(s=>s.data.stale||s.data.pending||s.data.refreshError));
       const color=this.d.paint(this.tile.color,this.tile,true),reading=$('detailReading');reading.style.setProperty('--tile-color',color);reading.style.setProperty('--number-size','42px');
       const number=`<strong class="detail-number">${esc(C.format(value,this.tile))}</strong><span>${esc(m.status?'':this.tile.unit)}${m.modelPower||m.estimated||primary.data.summary?.modelledMillis>0?' · geschätzt':''}</span>`;
       this.value=value;reading.innerHTML=this.tile.type==='gauge'?this.gauge():`<div class="detail-number-row">${number}</div>`;
       if(this.d.supplyUnitHint(this.tile))reading.insertAdjacentHTML('beforeend',`<p class="detail-container-size">${esc(this.d.supplyUnitHint(this.tile))}</p>`);
-      reading.insertAdjacentHTML('beforeend',`<p>${esc(shown.at?'Letzter Messwert · '+new Date(shown.at).toLocaleString('de-DE'):this.tile.metric==='chargeTime'?C.chargeHint(chargeEstimate):{live:'Aktuell',last:'Letzter Wert',avg:'Durchschnitt',min:'Minimum',max:'Maximum'}[this.valueMode])}</p>${m.liveOnly&&m.hint?`<p class="detail-live-note">${esc(m.hint)}</p>`:''}`);
+      reading.insertAdjacentHTML('beforeend',`<p>${esc(shown.at?'Letzter Messwert · '+new Date(shown.at).toLocaleString('de-DE'):C.bmsOnly(displayTile)&&status.stale?(info?.reason||'Letzter Stand'):this.tile.metric==='chargeTime'?C.chargeHint(chargeEstimate):{live:'Aktuell',last:'Letzter Wert',avg:'Durchschnitt',min:'Minimum',max:'Maximum'}[this.valueMode])}</p>${m.liveOnly&&m.hint?`<p class="detail-live-note">${esc(m.hint)}</p>`:''}`);
       $('detailCompareCount').textContent=this.selected.size>1?'('+String(this.selected.size-1)+')':'';
       $('detailLegend').innerHTML=this.series.map((s,i)=>`<span><i style="background:${this.color(s,i)}"></i>${esc(label(s.tile))} · ${esc(s.tile.unit)}</span>`).join('');
       const notes=[this.base.note||'',m.hint||''];
       if(status.stale)notes.unshift((status.pending?'Aktualisierung läuft':'Letzter Stand')+(status.at?' · '+new Date(status.at).toLocaleString('de-DE'):'')+'.');
-      if(m.modelPower||m.estimated||primary.data.summary?.modelledMillis>0)notes.push('Geschätzt · enthält Modellwerte der mobilen Solarerzeugung.');
+      if(C.bmsOnly(displayTile)){
+        if(info?.reason&&!status.stale)notes.push(info.reason);
+      }else if(m.modelPower||m.estimated||primary.data.summary?.modelledMillis>0)notes.push('Geschätzt · enthält Modellwerte der mobilen Solarerzeugung.');
       if(primary.data.summary?.inconsistentMillis>0)notes.push('Schätzung und Messbilanz passen teilweise nicht zusammen; diese Abschnitte bleiben ohne Geräteverbrauchswert.');
       if(primary.data.summary?.adjustedMillis>0)notes.push('Bilanzgestützt geschätzt: Aus gemessener Akku- und Solarleistung sowie einem zuvor unabhängig beobachteten Grundbedarf, einschließlich bekannter Rollerladung. Dies bleibt eine Schätzung des mobilen Ertrags und des Geräteverbrauchs.');
       if(primary.data.summary?.limitedMillis>0)notes.push('Erkannte Ladebegrenzung berücksichtigt. Verfügbares Wetterpotenzial wird in diesen Abschnitten nicht als tatsächlich genutzter mobiler Ertrag gezählt.');

@@ -3,7 +3,7 @@
  const app=window.AutarPieApp,C=window.WattDashboardCore,M=window.AutarPieMetrics,U=window.AutarPieUpdate,$=id=>document.getElementById(id),esc=app.escapeHtml;
  const field=(n,html)=>`<label class="form-field">${n}${html}</label>`,options=(list,value)=>list.map(([id,n])=>`<option value="${esc(id)}" ${String(id)===String(value)?'selected':''}>${esc(n)}</option>`).join('');
  const devices=value=>{const rows=(app.snapshot.devices||[]).filter(d=>d.kind==='solar').map(d=>[d.mac,d.name||d.mac]);if(value&&!rows.some(r=>r[0]===value))rows.push([value,'Nicht verfügbar · '+value]);return options([['','Standardregler'],...rows],value);};
- let samples=[];
+ let samples=[],sampleSource='';
  const API=window.AutarPieMetricUI={
   fields(t){let html='';const m=C.CATALOG[t.metric];if(['solar','output'].includes(m.kind)||/^load/.test(t.metric))html+=field('Zugehöriger Regler',`<select id="apMetricDevice">${devices(t.device)}</select>`);
    if(t.metric==='rollerCellVoltage')html+=field('Zellnummer',`<input id="apMetricCell" type="number" min="1" max="64" step="1" value="${t.cell||1}">`);
@@ -27,7 +27,20 @@
    if(t.metric==='formula'){const number=id=>{const raw=$(id).value.trim().replace(',','.');if(!raw||!Number.isFinite(Number(raw)))throw Error('Faktor und Korrekturwert müssen Zahlen sein.');return Number(raw);},variables={};document.querySelectorAll('[data-formula-variable]').forEach(el=>{if(el.value)variables[el.dataset.formulaVariable]={metric:el.value,device:document.querySelector(`[data-formula-device="${el.dataset.formulaVariable}"]`).value,unit:document.querySelector(`[data-formula-unit="${el.dataset.formulaVariable}"]`).value,cell:Number(document.querySelector(`[data-formula-cell="${el.dataset.formulaVariable}"]`).value)||1};});result.formula=U.calculation({expression:$('apFormulaExpression').value,variables,factor:number('apFormulaFactor'),offset:number('apFormulaOffset'),unit:$('apFormulaUnit').value});U.formula(result.formula.expression,{},true);result.unit=$('apFormulaUnit').value.trim().slice(0,20);}
    return result;
   },
-  prepare(board,snapshot,now){API.preview?.();const l=snapshot.roller?.live,b=snapshot.roller;if(b?.fresh&&l?.current>.05&&C.finite(l.power)){if(!samples.length||samples.at(-1).at!==l.at)samples.push({at:l.at,power:l.power});samples=samples.filter(x=>x.at>=now-300000&&x.at<=now);snapshot.rollerChargeAverage=samples.length?samples.reduce((n,x)=>n+x.power,0)/samples.length:null;}else{samples=[];snapshot.rollerChargeAverage=null;}
+  prepareCharge(snapshot,now){
+   const b=snapshot.roller,l=b?.live;
+   const source=(b?.cockpitReading?'cockpit:':'plant:')+(b?.profile?.mac||'');
+   if(sampleSource!==source){samples=[];sampleSource=source;}
+   snapshot.rollerChargeAverage=null;
+   if(!b?.fresh||!(l?.current>.05)||!C.finite(l.power)||l.power<=0){samples=[];return;}
+   samples=samples.filter(x=>x.at>=now-300000&&x.at<=now);
+   if(!samples.length||samples.at(-1).at!==l.at)samples.push({at:l.at,power:l.power});
+   snapshot.rollerChargeAverage=samples.reduce((n,x)=>n+x.power,0)/samples.length;
+  },
+  prepare(board,snapshot,now){
+   API.preview?.();
+   API.prepareCharge(snapshot,now);
+   const b=snapshot.roller;
    if(board.config.tiles.some(t=>['solarTotalCurrent','formula'].includes(t.metric))){const t=C.tile('mobileSolarPower'),data=board.data(t,{from:now-60000,to:now},undefined,undefined,'total-solar-mobile');snapshot.mobileEstimate={value:data?.summary?.live,at:data?.summary?.liveAt};}
    if(b?.session?.started&&board.config.tiles.some(t=>/rollerMeasured|rollerPaired|rollerEnergyEfficiency|rollerLossEnergy|rollerCharge$/.test(t.metric))&&app.read){try{snapshot.rollerPairedSummary=JSON.parse(app.read('rollerEnergy',[b.session.started,b.session.active?now:b.session.ended],'roller-measured-'+b.session.started));}catch(_){snapshot.rollerPairedSummary=null;}}
   },

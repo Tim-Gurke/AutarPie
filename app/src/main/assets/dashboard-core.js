@@ -500,8 +500,19 @@
     return {prefix:customTitle|| (gps?'GPS':name||'Wetter'),detail:customTitle?'':detail,description,gps:!!gps};
   }
   /** Presentation only: a historical date is not itself a stale result. */
+  // Only metrics whose live inputs can all come from the same scooter.
+  // Never infer that from the dashboard category (it also contains house energy).
+  const bmsDerived=new Set(['rollerRange','rollerChargeTime','rollerCellVoltage','rollerCellMin','rollerCellMax','rollerCellDelta']);
+  function bmsOnly(t){
+    if(!usesLiveValue(t))return false;
+    const eligible=id=>CATALOG[id]?.kind==='roller'||bmsDerived.has(id);
+    if(t.metric!=='formula')return eligible(t.metric)||t.metric==='rollerCharge';
+    const sources=Object.values(t.formula?.variables||{});
+    return sources.length>0&&sources.every(source=>eligible(source?.metric));
+  }
   function dataStatus(t,data,snapshot,shunt,solar,now=Date.now(),info){
     const m=CATALOG[t.metric],live=usesLiveValue(t),viewer=snapshot.lan?.role==='viewer',offline=viewer&&!snapshot.lan.connected;
+    const bms=bmsOnly(t);
     let at=data?.dataAt||data?.analysis?.at||info?.at||0,missing=false;
     if(live){
       let reading;
@@ -516,16 +527,24 @@
           at=measurement?.at||last?.pvVoltageAt||(finite(last?.pvVoltage)?last.t:0);
           missing=!measurement;
         }
-      }else if(m.kind==='roller'||m.resourceCategory==='scooter'){
-        const shown=R.displayState(snapshot.roller||{},now);missing=!shown.fresh;at=(missing?shown.lastKnown:shown.live)?.at||at;
+      }else if(bms||m.resourceCategory==='scooter'){
+        const shown=R.displayState(snapshot.roller||{},now);
+        missing=!shown.fresh;
+        at=(missing?shown.lastKnown:shown.live)?.at||at;
+        if(bms&&m.kind==='computed'&&!m.widget&&!missing){
+          const value=info?info.value:liveValue(t.metric,shunt,solar,snapshot,now,null,t);
+          missing=!finite(value);
+          if(missing)at=0;
+          else if(info?.at)at=info.at;
+        }
       }else if(m.kind==='isdt'||m.kind==='output'){
         const reading=m.kind==='isdt'?snapshot.energy?.charger:M.output(snapshot,t,now);
         at=reading?.at||at;missing=!at||now<at||(m.kind==='isdt'?now-at>=10000||!!reading?.disconnected||snapshot.energy?.chargerConfig?.enabled===false:now-at>45000);
       }else if(t.metric==='externalPower')missing=liveValue(t.metric,shunt,solar,snapshot,now)==null;else if(m.kind==='computed')missing=info?.value==null;
     }
-    const localBms=live&&m.kind==='roller'&&snapshot.roller?.cockpitReading&&!missing;
+    const localBms=bms&&snapshot.roller?.cockpitReading&&!missing;
     const stale=!!(data?.stale||data?.pending||data?.refreshError||data?.error||info?.stale||missing||(offline&&!localBms));
     return {stale,pending:!!data?.pending,at:finite(at)&&at>0&&at<=now?at:0};
   }
-  return {Metrics:M,seriesGap,CATALOG,PHASES,BLOCK_ORDER,finite,clamp,color,valueColors,metricColor,ChargeEstimator,BatteryTimeEstimator,chargeHint,tileLabel,readableColor,convert,unconvert,position,tile,defaults,normalize,windowFor,liveValue,historicalValue,usesLiveValue,signedValue,fixedRange,displayValue,tileDisplayValue,format,chartRange,axisLabel,miniWindow,solarQueryWindow,solarPlotWindow,weatherPlaceLabel,dataStatus};
+  return {Metrics:M,seriesGap,CATALOG,PHASES,BLOCK_ORDER,finite,clamp,color,valueColors,metricColor,ChargeEstimator,BatteryTimeEstimator,chargeHint,tileLabel,readableColor,convert,unconvert,position,tile,defaults,normalize,windowFor,liveValue,historicalValue,usesLiveValue,signedValue,fixedRange,displayValue,tileDisplayValue,format,chartRange,axisLabel,miniWindow,solarQueryWindow,solarPlotWindow,weatherPlaceLabel,bmsOnly,dataStatus};
 });

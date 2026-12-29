@@ -63,3 +63,70 @@ test('the offline plant status affects plant readings but not the live local sco
  }
  assert.equal(C.dataStatus(C.tile('solar','solar'),null,snapshot,null,{t:now},now).stale,true);
 });
+
+test('local scooter estimates stay current offline, expire and recover with the BMS',()=>{
+ const C=require('../app/src/main/assets/dashboard-core.js'),now=100000;
+ const profile={...R.defaults,mac:'01',targetPercent:85,displayFreshSeconds:60};
+ const local={mac:'01',fresh:true,at:now,voltage:46.22,current:1.95,power:90.1,soc:12,remainingAh:3.05,fullAh:26,temperatures:[24.1]};
+ const s={lan:{role:'viewer',connected:false},roller:R.displaySource({profile},local,now),rollerChargeAverage:90.1};
+ const status=(id,time=now,data=null)=>C.dataStatus(C.tile(id),data,s,null,null,time);
+ const metrics=['rollerSoc','rollerVoltage','rollerCurrent','rollerPower','rollerStored','rollerTemperature','rollerRange','rollerChargeTime','rollerCharge'];
+ for(const connected of [false,true]){
+   s.lan.connected=connected;
+   for(const id of metrics){
+     assert.equal(status(id,now+8000).stale,false,id);
+     assert.equal(status(id,now+8001).stale,true,id);
+   }
+   assert.equal((C.liveValue('rollerChargeTime',null,null,s,now)/60).toFixed(1),'10.1');
+   assert.equal(C.liveValue('rollerRange',null,null,s,now).toFixed(1),'7.7');
+ }
+ s.lan.connected=false;
+ for(const data of [{stale:true},{pending:true},{refreshError:'timeout'},{error:'unknown'}])
+   assert.ok(status('rollerRange',now,data).stale);
+ const later=now+9000;
+ s.roller=R.displaySource({profile},{...local,at:later},later);
+ assert.ok(!status('rollerChargeTime',later).stale);
+ s.rollerChargeAverage=null;
+ assert.ok(status('rollerChargeTime',later).stale);
+ s.roller.live.soc=85;
+ assert.equal(C.liveValue('rollerChargeTime',null,null,s,later),0);
+ assert.ok(!status('rollerChargeTime',later).stale);
+ delete s.roller.profile.targetPercent;
+ assert.ok(status('rollerChargeTime',later).stale);
+ s.roller=R.displaySource({profile},{...local,mac:'02'},now);
+ assert.ok(status('rollerRange').stale);
+});
+
+test('only available BMS inputs can override an offline station',()=>{
+ const C=require('../app/src/main/assets/dashboard-core.js'),now=120000;
+ const live={mac:'01',fresh:true,at:now,power:90,voltage:45,current:2,soc:12,remainingAh:3};
+ const s={lan:{role:'viewer',connected:false},roller:R.displaySource({profile:{...R.defaults,mac:'01'}},live,now),
+   rollerPairedSummary:{pairedMillis:10000,measuredInputWh:90,pairedBatteryWh:80,measuredEfficiency:89,measuredLossWh:10,at:now}};
+ const status=(t,data=null)=>C.dataStatus(t,data,s,{t:now,voltage:13},null,now);
+ for(const id of ['rollerCellVoltage','rollerCellMin','rollerCellMax','rollerCellDelta']){
+   delete s.roller.live.cells;
+   assert.ok(status(C.tile(id)).stale);
+   Object.assign(s.roller.live,{cells:[3.5,3.55],cellsAt:now-30000});
+   assert.ok(!status(C.tile(id)).stale);
+   s.roller.live.cellsAt--;
+   assert.ok(status(C.tile(id)).stale);
+ }
+ for(const id of ['rollerMeasuredInput','rollerPairedEnergy','rollerEnergyEfficiency','rollerLossEnergy',
+   'rollerEfficiency','rollerInputPower','rollerLossPower','rollerNetEnergy','externalPower','voltage','solar']){
+   assert.ok(status(C.tile(id)).stale,id);
+ }
+ const t=C.tile('formula');
+ t.formula={expression:'A+B',variables:{A:{metric:'rollerPower'},B:{metric:'rollerRange'}}};
+ assert.ok(!status(t).stale);
+ t.formula.variables.B.metric='voltage';
+ assert.ok(status(t).stale);
+ t.formula.variables.B.metric='rollerCellMin';
+ assert.ok(status(t).stale);
+ t.formula.variables.B.metric='rollerPower';
+ t.period.mode='today';
+ assert.ok(status(t,{summary:{last:180}}).stale);
+ s.roller={fresh:true,profile:R.defaults,live};
+ assert.ok(status(C.tile('rollerRange')).stale);
+ s.lan.connected=true;
+ assert.ok(!status(C.tile('rollerRange')).stale);
+});

@@ -289,7 +289,20 @@
           if(widget)globalThis.AutarPieWeatherWidgets?.render(widget.content,t,snapshot);
           continue;
         }
-        if(C.CATALOG[t.metric].widget){if(t.colorSource==='value')t.color=C.metricColor(this.config,t.metric);el.style.setProperty('--tile-color',this.paint(t.color,t,true));if(t.metric==='rollerCharge')this.widgets.charge.content.innerHTML=globalThis.AutarPieMetricUI?.chargeWidget(snapshot)||'';const paired=snapshot.roller?.cockpitReading?null:snapshot.rollerPairedSummary;this.markDataStatus(el,{stale:t.metric==='rollerCharge'?!snapshot.roller?.fresh||!!(paired?.stale||paired?.pending||paired?.refreshError):snapshot.lan?.role==='viewer'&&!snapshot.lan.connected,pending:!!paired?.pending,at:t.metric==='rollerCharge'?snapshot.roller?.lastKnown?.at:snapshot.lan?.receivedAt},C.CATALOG[t.metric].label);continue;}
+        if(C.CATALOG[t.metric].widget){
+          if(t.colorSource==='value')t.color=C.metricColor(this.config,t.metric);
+          el.style.setProperty('--tile-color',this.paint(t.color,t,true));
+          let status;
+          if(t.metric==='rollerCharge'){
+            this.widgets.charge.content.innerHTML=globalThis.AutarPieMetricUI?.chargeWidget(snapshot)||'';
+            const paired=snapshot.roller?.cockpitReading?null:snapshot.rollerPairedSummary;
+            status=C.dataStatus(t,paired,snapshot,shunt,solar,Date.now());
+            const at=snapshot.roller?.live?.at||snapshot.roller?.lastKnown?.at;
+            globalThis.WattRoller.markTile(el,at,!!at&&!snapshot.roller?.fresh);
+          }else status={stale:snapshot.lan?.role==='viewer'&&!snapshot.lan.connected,at:snapshot.lan?.receivedAt};
+          this.markDataStatus(el,status,C.CATALOG[t.metric].label);
+          continue;
+        }
         if(t.colorSource==='value')t.color=C.metricColor(this.config,t.metric);
         el.style.setProperty('--tile-color',this.paint(t.color,t,true));
         el.style.setProperty('--tile-muted',this.paint(getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(),t,true));
@@ -342,13 +355,13 @@
         if(data?.updateRequired)hint='Bitte auch das Hauptgerät auf 1.6.10 oder neuer aktualisieren';
         const coverage=m.energy?percent(data?.summary?.coverage)+' % des Zeitraums abgedeckt'+(data?.summary?.interpolatedMillis>0?' · davon '+(data.summary.interpolatedMillis/60000).toLocaleString('de-DE',{maximumFractionDigits:1})+' min kurz interpoliert':''):'';
         const cachedRoller=C.usesLiveValue(t)&&(m.kind==='roller'||info?.stale)&&!snapshot.roller?.fresh&&snapshot.roller?.lastKnown?.at;el.classList.toggle('cached-reading',!!cachedRoller);
-        if(!C.usesLiveValue(t)){delete el.dataset.bmsAt;delete el.dataset.readingState;}
+        if(!C.bmsOnly(t)){delete el.dataset.bmsAt;delete el.dataset.readingState;}
         const status=C.dataStatus(t,data,snapshot,shunt,solar,Date.now(),info);
         if(shown.at){status.at=shown.at;status.stale=true;}
         if(status.stale&&!cachedRoller){if(!/Letzter Stand|geladen|verfügbar/.test(hint))hint='Letzter Stand · '+hint;if(status.at)hint+=' · Stand '+new Date(status.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
         if(m.kind==='isdt'&&status.stale&&status.at)hint='Letzter Stand · '+new Date(status.at).toLocaleString('de-DE')+(snapshot.energy?.charger?.disconnected?' · Bluetooth getrennt':'');
         if(cachedRoller)hint='Letzter Stand – keine aktuellen BMS-Daten · '+new Date(snapshot.roller.lastKnown.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · Roller nicht erreichbar';
-        if(C.usesLiveValue(t)&&(m.kind==='roller'||t.metric==='rollerRange')){const at=snapshot.roller?.fresh?snapshot.roller?.live?.at:snapshot.roller?.lastKnown?.at;globalThis.WattRoller.markTile(el,at,!!cachedRoller,hint);el.setAttribute('aria-label',(t.title||m.label)+(cachedRoller?' · '+hint:'')+' anpassen');}
+        if(C.bmsOnly(t)){const at=snapshot.roller?.fresh?snapshot.roller?.live?.at:snapshot.roller?.lastKnown?.at;globalThis.WattRoller.markTile(el,at,!!cachedRoller,hint);el.setAttribute('aria-label',(t.title||m.label)+(cachedRoller?' · '+hint:'')+' anpassen');}
         this.markDataStatus(el,status,t.title||m.label);
         const hintElement=el.querySelector('.tile-hint');hintElement.textContent=t.metric==='consumptionEnergy'&&C.finite(value)&&value<0?'Zusätzliche Einspeisung · '+hint:hint;hintElement.title=[hint,window?.note||'',coverage,m.hint||''].filter(Boolean).join(' ');hintElement.classList.toggle('period-sunrise',t.period.mode==='sunrise');
         el.classList.toggle('no-value',!C.finite(value));
