@@ -2,7 +2,9 @@
 
 ## 29.12.2026 · Dringend offen · Fahr-Cockpit während der Rollerfahrt beendet
 
-Praxisbericht zu AutarPie 3.7.1 unter Android 13. Das BMS war bereits vor Fahrtantritt entsperrt. Während der Fahrt schloss sich das Fahr-Cockpit. Unmittelbar nach erneutem Öffnen fehlten die Werte. Im Fahrtenbuch desselben Profils ist nur die kurze Reststrecke eingetragen. Ob für den ersten Abschnitt die Aufzeichnung gestartet wurde und ob noch Rohdateien vorhanden sind, ist offen. Die Live-Anzeige allein belegt keinen Aufzeichnungsstart.
+Praxisbericht zu AutarPie 3.7.1 unter Android 13. Das BMS war bereits vor Fahrtantritt entsperrt. Während der Fahrt schloss sich das Fahr-Cockpit. Unmittelbar nach erneutem Öffnen fehlten die Werte. Im Fahrtenbuch desselben Profils ist nur die kurze Reststrecke eingetragen. Die Auswertung der privaten Rohdateien bestätigt, dass die Aufzeichnung des ersten Abschnitts lief. CSV und GPX enthalten dieselben vollständigen Streckenpunkte bis zum Abbruch in Bewegung. Der GPX-Abschluss fehlt, eine zugehörige JSON-Zusammenfassung lag nicht vor. Die Folgefahrt hat einen eigenen vollständigen Dateisatz. Die Ursache des Abbruchs ist noch offen.
+
+Für die Wiederherstellung die Original-CSV samt BMS-Spalten erhalten. Der CSV-Einzelimport in 3.7.1 lässt unter anderem Ladezustand, Spannung und Strom beim erneuten Schreiben leer. Beim Wiederanlauf auch bereits per Ordner oder einzeln importierte Rettungskopien erkennen. Keine erneute Gutschrift der bereits live gezählten Kilometer. Ein separater, lokal geprüfter Wiederherstellungsordner ist möglich. Der Import am Gerät steht noch aus.
 
 Die vorliegende Verbindungsdiagnose zeigt ausschließlich spätere Suchvorgänge und Pausen ab knapp neun Minuten nach Dienststart. Sie enthält weder einen Beendigungsgrund noch eine absolute Uhrzeit. Bluetooth, Berechtigungen und Ausnahme von der Akkuoptimierung waren zum Diagnosezeitpunkt aktiv. Weder ein Bluetooth-Ausfall als Ursache noch ein erneuter Speicherfehler der Solarplanung sind belegt.
 
@@ -10,7 +12,7 @@ Befund am Quellstand 3.7.1: TripRecorder schreibt pro Standortpunkt CSV und GPX 
 
 Fehlerursache und Datenrettung getrennt prüfen. Zuerst Fahrtenbuch und private lokale Dateien nach Startzeit abgleichen. Keine Rohdaten überschreiben. Android-Beendigungsgrund und Zeitpunkt mit Dienststart und Wiederverbindung abgleichen, soweit verfügbar. Beim Neustart unvollständige Fahrten erkennen, lesbare Abschnitte wiederherstellbar machen, Lücken kennzeichnen und Dubletten verhindern. Keine erfundene Überbrückung der Strecke oder Energie. Schutz vor stillen Schreibfehlern prüfen.
 
-Prüffälle: Nur Oberfläche neu erstellen, Bluetooth-Ausfall, geordnetes Dienstende, harter Prozessabbruch während der Aufzeichnung, fehlende oder beschädigte JSON-Datei, abgebrochene letzte CSV-Zeile und erneuter Start mit kurzer Reststrecke. Fahrtenbuch, Kilometerzähler, Verbrauchslernen und Gerätesynchronisation auf Doppelzählung prüfen. Bisher Quellprüfung, keine Reproduktion auf dem betroffenen Gerät.
+Prüffälle: Nur Oberfläche neu erstellen, Bluetooth-Ausfall, geordnetes Dienstende, harter Prozessabbruch während der Aufzeichnung, fehlende oder beschädigte JSON-Datei, abgebrochene letzte CSV-Zeile und erneuter Start mit kurzer Reststrecke. Fahrtenbuch, Kilometerzähler, Verbrauchslernen und Gerätesynchronisation auf Doppelzählung prüfen. Quellprüfung und Prüfung der Rohdateien abgeschlossen. Keine gezielte Reproduktion auf dem betroffenen Gerät.
 
 ## 29.12.2026 · Konzept · AutarPie, ScootPit und ReisePit
 
