@@ -10,7 +10,11 @@ Für jede Reise Begleitung und Verkehrsmittel unabhängig auswählen. Allein ode
 
 Prüfidee für eine Abfahrt um 10:00 Uhr mit fünf Minuten Weg zum Gleis und zehn Minuten Reserve. Bei 20 Minuten Fußweg ergibt sich 09:25 Uhr, allein und in Begleitung mit gleichem Tempo. Bei acht Minuten Rollerweg ergibt sich 09:37 Uhr. Zusätzlich einen vom GPS abweichenden Planungsort, Wechsel zur Livebegleitung, Umweg, schnelleres Gehen, GPS-Ausfall und Reise ohne Roller bei fehlenden BMS-Daten prüfen. Beispielwerte, keine festen Vorgaben.
 
-Vorgemerkt als Produktidee. Über Einbindung in AutarPie, Fahrplandaten und Updateumfang ist noch nicht entschieden.
+**Lernfunktion gewünscht** Bei der nächsten Planung nutzbare Erfahrungswerte für die Wegzeit zum Bahnhof, Rollerstrecken und Umstiege berücksichtigen. Livekorrektur während einer Reise und Lernen für künftige Fahrten getrennt behandeln.
+
+Konzeptvorschlag zur Abstimmung: Auf dem Reisehandy je gewähltem Profil und Verkehrsmittel aus verlässlichen Abschnitten lernen. Für häufig genutzte Wege Richtung und Bahnhofseingang, für bestätigte Umstiege die beteiligten Gleise berücksichtigen. Tatsächliche Wegzeit vom Warten auf den Zug trennen. GPS-Lücken, außergewöhnliche Stopps, Umwege und Zugfahrten dürfen die übliche Geh- oder Rollerzeit nicht verfälschen. Unsichere Bahnsteigzeiten korrigierbar lassen. Bei wenigen Beobachtungen die normale Routenprognose beibehalten, Grundlage und Anzahl geeigneter Wege zeigen. Lernen optional, lokal und zurücksetzbar gestalten. Den persönlichen Sicherheitspuffer nicht automatisch kürzen. Prüfen, ob eine Pause die aktuelle Ankunft verschiebt, ohne die nächste planmäßige Wegzeit zu verlängern.
+
+**App oder Dashboard** Beide Formen sind offen. Vorschlag für den Einstieg ist ein abgetrennter Reisebereich mit eigenem Dashboard in AutarPie. So lassen sich lokale Rollerdaten des Fahrhandys ohne zweite Bluetooth-Verbindung nutzen. Auch ohne Roller oder Zentrale muss die Reiseplanung funktionieren. Bei einer eigenständigen App mit optionaler Übernahme von Rollerdaten wäre eine eigene freigegebene Leseschnittstelle nötig. Fahrplandaten, endgültige Produktform und Updateumfang sind noch nicht entschieden.
 
 ## 29.12.2026 · Offen in 3.7.1 · Roller-BMS im Dashboard bedienen
 
