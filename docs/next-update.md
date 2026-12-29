@@ -1,5 +1,13 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 29.12.2026 · Offen in 3.7.1 · Ladequelle im Tagesüberblick des Roller-Ladejournals
+
+Die Tageszeile zeigt immer „auswärts“ mit einer Teilsumme oder einem Strich. Das wirkt wie eine Zuordnung der gesamten Ladung. In roller-ui.js zählt parkedJournal nur gemessene, ausdrücklich als auswärts markierte Abschnitte ohne Überschneidung mit einer Sondernutzung. Bei zeitlicher Überschneidung zeigt die Detailzeile automatisch „Wohnwagen“ und sperrt die Auswahl. Die manuelle Kennzeichnung ist eine Notiz ohne Auswirkung auf Akkustand und Wohnwagenbilanz.
+
+Im Tagesüberblick die erkannten Quellen verständlich benennen. Die gemessene Auswärtssumme nur bei passenden Messwerten zeigen. Offene Quellen, gemischte Tage, Schätzungen und Sondernutzung unterscheidbar halten. Keine zusätzliche Buchung aus der Kennzeichnung ableiten.
+
+Im JavaScript-Test mit sechs synthetischen Fällen erschien „auswärts —“ auch bei erkannter Sondernutzung, manueller Wohnwagenzuordnung, offener Quelle und reiner Schätzung. Nur die gemessene Auswärtsladung ohne Überschneidung lieferte eine Summe. Diese Fälle sowie gemischte Tage nach der Korrektur prüfen. Die Zuordnung im konkreten Gerätearchiv ist anhand der Tageszeile allein nicht prüfbar.
+
 ## 29.12.2026 · Offen in 3.7.1 · Lokale Rollerwerte bei getrennter Zentrale
 
 Bei aktuellen BMS-Daten aus dem lokalen Fahr-Cockpit erscheinen Restladezeit und Restreichweite grau mit „Letzter Stand“, sobald die Anzeige keine Verbindung zur Zentrale hat. Die direkten Messwerte bleiben farbig. Im JavaScript-Test mit identischen Eingaben und wechselndem Verbindungsstatus blieben beide Rechenergebnisse gleich. Nur ihre Aktualitätsanzeige wechselte. Kein Gerätetest.
