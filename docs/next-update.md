@@ -173,6 +173,16 @@ Im Tagesüberblick die erkannten Quellen verständlich benennen. Die gemessene A
 
 Im JavaScript-Test mit sechs synthetischen Fällen erschien „auswärts —“ auch bei erkannter Sondernutzung, manueller Wohnwagenzuordnung, offener Quelle und reiner Schätzung. Nur die gemessene Auswärtsladung ohne Überschneidung lieferte eine Summe. Diese Fälle sowie gemischte Tage nach der Korrektur prüfen. Die Zuordnung im konkreten Gerätearchiv ist anhand der Tageszeile allein nicht prüfbar.
 
+## 29.12.2026 · Offen in 3.7.1 · Letzten Rollerstand nach Rückkehr in den Anlagenverbund abgleichen
+
+Nach etwa einer Stunde im gemeinsamen Hotspot zeigt die zweite Anzeige noch den morgendlichen Ladestand der Zentrale. Das Fahrhandy kennt bereits einen neueren Stand vom Abend. Beide Messungen sind als alt markiert. Die letzte Fahrt bestätigt den neueren Prozentwert. Der Live-Status der Wohnwagenmessung belegt keinen erfolgreichen Abgleich der Rollerwerte.
+
+Geprüft an 3.7.1. Die Anzeige kann lokal neuere Werte aus LocalBms auswählen. Die Abstellmeldung in RideExchange überträgt für das zugeordnete BMS nur Prozentwert, Messzeit und Quelle. Ausstehende Übertragungen laufen über einen Hintergrundauftrag mit wachsendem Wiederholungsabstand. Ein bereits geplanter Auftrag wird bei schedule nicht vorgezogen. Ein Fehler einer früheren Meldung kann die folgenden Meldungen zurückstellen. Auch den Austausch des gesamten Rollerblocks bei abweichender sessionRevision in LanSync.accept prüfen. Wo der konkrete Datensatz ausblieb, ist offen.
+
+Bei wiederhergestellter Verbindung zur bestätigten Anlage den neuesten gespeicherten BMS-Messpunkt priorisiert übertragen und den Empfang nach dauerhafter Speicherung bestätigen. Unabhängig von Fahrtenbuch, Ladejournal und erneutem Bluetooth-Kontakt nachholen. Alle Anzeigen nach BMS-Zuordnung und tatsächlicher Messzeit aktualisieren. Verfügbare Werte gemeinsam übertragen, fehlende Felder unbekannt lassen und ältere Daten nie unter einem neuen Zeitstempel anzeigen. Empfangszeit macht eine Messung weder frisch noch zur Schaltfreigabe. Diagnose mit letzter Messzeit, anstehender Übertragung und letzter Bestätigung vorsehen.
+
+Prüfung der Anzeige mit simulierten Zeitständen bestanden. Auf den Geräten noch prüfen mit länger getrennter Zentrale, gesperrtem Fahrhandy als Hotspot, ausgeschaltetem Roller, ausstehendem Hintergrundauftrag, blockierter älterer Meldung und verspätetem älterem Datenpaket. Nach Rückkehr müssen alle Anzeigen denselben letzten Stand mit ursprünglicher Uhrzeit und Kennzeichnung als veraltet zeigen.
+
 ## 29.12.2026 · Offen in 3.7.1 · Lokale Rollerwerte bei getrennter Zentrale
 
 ### Ergänzung am 29.12.2026 · Laufende Ladung unterwegs im Dashboard
