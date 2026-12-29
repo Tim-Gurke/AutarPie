@@ -1,5 +1,19 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 29.12.2026 · Offen in 3.7.1 · Drei unabhängige Energiezähler für den Roller
+
+Tim möchte vor allem die an fremden Steckdosen gesammelte Energie sehen. Beide Richtungen am Wohnwagen getrennt summieren. Die frühere Idee einer Nettobilanz hat für diese Ansicht keine Priorität. Eine vorhandene Bilanzkachel und eigene Layouts bleiben erhalten.
+
+- **Auswärts → Roller** zählt die am Rollerakku gemessenen Wh mit bestätigter Quelle „Auswärts“. Die Aufnahme an der Steckdose ist daraus nicht messbar. Schätzungen aus Funklücken getrennt ausweisen, offene Quellen erkennbar lassen.
+- **Wohnwagen → Roller** zeigt die am Roller angekommenen Wh aus zugeordneten Wohnwagenladungen. Den wohnwagenseitigen Aufwand mit Kennzeichnung der Schätzung separat zeigen.
+- **Roller → Wohnwagen** zeigt die vom zugeordneten 608PD an den Wohnwagen gelieferten Wh. Andere externe Ladequellen ausschließen.
+
+Alle drei als wählbare Messwerte im gemeinsamen Kacheleditor anbieten. Jeweils mehrfach auf demselben Dashboard platzierbar. Pro Kopie eigene Beschriftung, Wh oder kWh und eigener Zeitraum mit „Heute“, „Letzte …“ (z. B. sieben Tage), letzter Kalenderwoche, „Freier Zeitraum“, „Seit Zurücksetzen“ und „Seit Beginn“. Für „Seit Beginn“ das früheste belegte Datum und mögliche Lücken zeigen. Manuelles Nullen setzt nur die Zeitmarke dieser Kachel. Andere Kopien, Gesamtsumme und Journal bleiben erhalten.
+
+Dauerhafte Summen je Roller auch bei begrenzter sichtbarer Journalliste erhalten. Nachträgliche Zuordnungen, Synchronisation und Korrekturen dürfen keine Doppelzählung erzeugen. Bei einem Reset während der Ladung nur belegte Anteile im Zeitraum zählen. Erprobung mit zwei Kopien jedes Werts, unterschiedlichem Zeitraum, Nullung einer Kopie, Neustart, Geräteabgleich und mehr als 180 Abschnitten. Keine Vollständigkeit für frühere Zeiträume ohne Archivbeleg behaupten.
+
+Im lokalen JavaScript-Test der vorhandenen Kacheln „Extern geladen“ und „Ladebilanz Roller“ blieben nach Duplizieren und erneutem Einlesen verschiedene Zeitmarken sowie sieben Tage neben einem Zähler seit Nullung erhalten. Die drei neuen Messwerte und „Seit Beginn“ sind vorgemerkt. Ein Gerätetest steht aus.
+
 ## 29.12.2026 · Offen in 3.7.1 · Letzte Sondernutzung beim Zusatzspeicher kenntlich machen
 
 Bei aktueller lokaler Standladung zeigt die Ansicht neben Livewerten weiterhin „Geladen · gemessene Abschnitte“ und „Wohnwagenanteil · geschätzt“ der letzten bekannten Roller-Sondernutzung. Beide Werte stammen aus der Sitzung und bleiben auch nach deren Ende ohne Datumsangabe sichtbar. Im JavaScript-Test mit beendeter Sitzung und wechselndem lokalem Ladestrom blieben beide Energiewerte unverändert. Kein Gerätetest.
