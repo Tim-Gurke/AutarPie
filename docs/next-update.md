@@ -1,5 +1,13 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 29.12.2026 · Offen in 3.7.1 · Lokale Rollerwerte bei getrennter Zentrale
+
+Bei aktuellen BMS-Daten aus dem lokalen Fahr-Cockpit erscheinen Restladezeit und Restreichweite grau mit „Letzter Stand“, sobald die Anzeige keine Verbindung zur Zentrale hat. Die direkten Messwerte bleiben farbig. Im JavaScript-Test mit identischen Eingaben und wechselndem Verbindungsstatus blieben beide Rechenergebnisse gleich. Nur ihre Aktualitätsanzeige wechselte. Kein Gerätetest.
+
+In dashboard-core.js prüft dataStatus die BMS-Aktualität auch für berechnete Rollerwerte, nimmt bei getrennter Zentrale aber nur direkte Rollerwerte von der Offline-Markierung aus. Für Restladezeit und Reichweite die tatsächlich benötigten lokalen Daten berücksichtigen. „Geschätzt“ beibehalten. Bei veralteten Messungen, fehlender Ladeleistung oder unbekanntem Ziel keine aktuelle Ladezeit vortäuschen. Zentralenabhängige Werte weiter getrennt behandeln.
+
+Abnahme mit und ohne Verbindung zur Zentrale, bei BMS-Ausfall und nach Wiederempfang. Status auch ohne neue Messung nach Ablauf der Gültigkeit aktualisieren.
+
 ## 24.12.2026 · Praxisbeobachtung zur Solarprognose
 
 An drei aufeinanderfolgenden Tagen lagen die beiden schwächeren Erträge deutlich unter dem gewichteten Soll, der stärkste Tag deutlich darüber. Die Summe verdeckt die gegenläufigen Tagesfehler. Für die laufende Prüfung der Vorlaufgewichtung zusätzlich den absoluten Tagesfehler in Wh auswerten. Keine pauschale Korrektur aus drei Tagen ableiten.
