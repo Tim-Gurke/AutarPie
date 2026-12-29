@@ -18,6 +18,12 @@ Prüffall mit sechs Minuten Gleisweg und drei Minuten Reserve. Eine Verbindung m
 
 Prüffall Groß-Rohrheim: Bei Planung fehlen Auslastungswerte. Erst unterwegs kommt eine günstigere Meldung für die S9. Solange der Wechsel noch möglich ist, die Alternative mit der Weiterfahrt vergleichen. Bei geänderter Meldung oder verpasstem Ausstieg den Vorschlag aktualisieren oder zurückziehen. Verfügbarkeit und Aktualisierungsfrequenz der Daten müssen noch geprüft werden.
 
+**Persönliche Auslastung nach der Fahrt bewerten** Freiwillige Rückmeldung wahlweise nach dem Ausstieg aus jedem Zug oder gesammelt am Ende der gesamten Reise. Zeitpunkt einstellbar, auch nur manuell oder ausgeschaltet. Bei knappen Anschlüssen die Frage zurückstellen. Überspringen, später nachtragen und korrigieren ermöglichen.
+
+Im tatsächlich gefahrenen Reiseverlauf pro Zug die Halte zwischen Ein- und Ausstieg zeigen. Bei gleichbleibender Auslastung genügt eine Bewertung für die ganze Zugfahrt. Bei Änderungen einen Zwischenhalt antippen und ab dort eine andere Auslastung wählen oder gezielt einen Abschnitt von Halt bis Halt bewerten. Weitere Wechsel und unbeurteilte Lücken zulassen. Bei der gesammelten Bewertung bleiben verschiedene Züge getrennt. Unklare Ausstiege oder geänderte Verbindungen vor der Zuordnung korrigierbar machen.
+
+Für die persönliche Lernfunktion die Beobachtungen lokal nach Strecke, Richtung, Fahrt, Wochentag und Zeit einordnen. Nur bewertete Abschnitte berücksichtigen. Keine Antwort bedeutet unbekannt. Korrekturen ersetzen frühere Angaben desselben Abschnitts. Eigene Erfahrungen von Prognosen und aktuellen Meldungen unterscheiden und die Anschlusssicherheit beibehalten. Prüffälle sind wechselnde Belegung im selben Zug, Zugwechsel mit späterer Gesamtbewertung, verschobene Nachfrage und nachträgliche Teilkorrektur ohne Doppelzählung.
+
 **Praxisbeispiel für den Routenvergleich** Bei der beobachteten Fahrt ermöglichte ein früherer Umstieg in Groß-Rohrheim den direkten Wechsel aus einem sehr vollen Zug in eine bereits bereitstehende, leere S9. Dadurch entfiel das Warten in der Kälte in Mannheim. Als Vorschlag für die Planung vergleichbare Verbindungen mit früherem Umstieg auch dann zeigen, wenn die Ankunftszeit gleich bleibt. Wartezeit am Bahnsteig, Auslastung und mögliche frühere Einstiegsmöglichkeit nur bei passender Datengrundlage ausweisen. Die Einzelbeobachtung ist keine Zusage für künftige Fahrten.
 
 ## 29.12.2026 · Konzept · ReisePit AP und rechtzeitig zum Bahnhof
