@@ -57,6 +57,14 @@ Konzeptvorschlag zur Abstimmung: Auf dem Reisehandy je gewähltem Profil und Ver
 
 Prüfbeispiel ohne Zusatzreserve: Ein Gleiswechsel dauert vier Minuten. Bei zwölf Minuten zwischen Ankunft und Anschluss bleiben acht Minuten. Trifft der erste Zug sechs Minuten später ein und fährt der Anschluss unverändert, bleiben zwei Minuten. Die gelernte Wegezeit bleibt vier Minuten.
 
+**Gemerkte Reisen direkt verwalten** In der Trefferliste, bei gespeicherten Reisen und oben in der Reiseansicht die wichtigsten Aktionen ohne Scrollen oder Untermenü anbieten.
+
+- **Merken und entfernen** Ein Tipp auf das Lesezeichen merkt die Verbindung. Ein weiterer Tipp auf das blau gefüllte Lesezeichen entfernt sie direkt aus der Merkliste. „Rückgängig“ kurz anbieten. Der Status muss in allen Ansichten übereinstimmen. Das Entfernen einer geplanten Reise beendet deren Erinnerungen. Eine bereits laufende Reisebegleitung separat beenden. Ticket, gefahrene Strecken und Lernwerte bleiben erhalten.
+- **Bearbeiten** Die bisherige Suche vollständig vorausfüllen. Start und Ziel unabhängig ändern, Zwischenziele hinzufügen, entfernen oder verschieben. Datum, Abfahrts- oder Ankunftszeit, Profil, Verkehrsmittel und Umstiegsvorgaben anpassen. Alternativen mit den geänderten Angaben berechnen. Erst bei „Übernehmen“ die bisherige Verbindung ersetzen. Bei Abbruch oder fehlenden Treffern bleibt sie erhalten. Als zusätzliche Option „Als neue Reise speichern“ prüfen.
+- **Meldungen** Über die Glocke pro Reise bisherige und aktuelle Hinweise lesen sowie Benachrichtigungen direkt an- oder abstellen. Stummschalten soll die Reise und ihre abrufbaren Meldungen erhalten. Nach Übernahme einer Änderung die Benachrichtigungsauswahl beibehalten, Erinnerungen neu berechnen und alte Meldungen nicht der neuen Verbindung zuschreiben.
+
+Prüffälle: Nur den Zielbahnhof ändern, Groß-Rohrheim als Zwischenhalt ergänzen, Suche abbrechen, stummgeschaltete Reise ändern, Entfernen rückgängig machen und doppelte Erinnerungen ausschließen.
+
 **Ticket vorzeigen** In der laufenden Reise eine direkt erreichbare Schaltfläche für die Kontrolle vorsehen. Der Nutzer wählt dafür eine installierte Ticket-App wie TicketPlus+ oder Google Wallet. ReisePit öffnet die gewählte App, ohne das Ticket zu kopieren. Ein direkter Sprung zum konkreten Fahrschein ist nur bei belegter Unterstützung durch die Ziel-App vorgesehen. Andernfalls die App öffnen und die Auswahl des Tickets dort belassen.
 
 Bei Rückkehr die laufende Reise und die zuletzt geöffnete Ansicht wiederherstellen. Aktuelle Änderungen an Gleis, Abfahrtszeit und Anschluss weiter berücksichtigen. Prüfen mit App-Wechsel, erneuter Kontrolle, zwischenzeitlich beendetem ReisePit-Prozess und fehlender Ticket-App. Die Reise bleibt auch ohne hinterlegte Ticket-App nutzbar.
