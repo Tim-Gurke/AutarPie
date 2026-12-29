@@ -2,7 +2,9 @@
 
 ## 29.12.2026 · Dringend offen · Fahr-Cockpit während der Rollerfahrt beendet
 
-Praxisbericht zur bestehenden App: Mitten in der Fahrt schloss sich das Fahr-Cockpit. Unmittelbar nach erneutem Öffnen fehlten die Werte. Anschließend begann eine neue Aufzeichnung, sichtbar waren nur die letzten rund 300 Meter. Geräteversion und Abbruchgrund sind noch zu prüfen. Ob der erste Teil separat im Fahrtenbuch oder nur als Rohdatei vorliegt, ist offen. Der frühere Speicherfehler der Solarplanung ist damit nicht erneut belegt.
+Praxisbericht zu AutarPie 3.7.1 unter Android 13. Das BMS war bereits vor Fahrtantritt entsperrt. Während der Fahrt schloss sich das Fahr-Cockpit. Unmittelbar nach erneutem Öffnen fehlten die Werte. Im Fahrtenbuch desselben Profils ist nur die kurze Reststrecke eingetragen. Ob für den ersten Abschnitt die Aufzeichnung gestartet wurde und ob noch Rohdateien vorhanden sind, ist offen. Die Live-Anzeige allein belegt keinen Aufzeichnungsstart.
+
+Die vorliegende Verbindungsdiagnose zeigt ausschließlich spätere Suchvorgänge und Pausen ab knapp neun Minuten nach Dienststart. Sie enthält weder einen Beendigungsgrund noch eine absolute Uhrzeit. Bluetooth, Berechtigungen und Ausnahme von der Akkuoptimierung waren zum Diagnosezeitpunkt aktiv. Weder ein Bluetooth-Ausfall als Ursache noch ein erneuter Speicherfehler der Solarplanung sind belegt.
 
 Befund am Quellstand 3.7.1: TripRecorder schreibt pro Standortpunkt CSV und GPX und leert beide Schreibpuffer. Die JSON-Zusammenfassung und der Export in den gewählten Ordner folgen beim Abschluss. TripJournal.list sucht nur JSON-Dateien. Fehlt bei einem abrupten Ende der Abschluss, kann eine lesbare Teilfahrt im lokalen Profilordner liegen, die das Fahrtenbuch nicht zeigt. Ein neuer Start hat eigene Dateinamen und setzt den laufenden Zähler zurück. Die Verbindungsdiagnose enthält höchstens 80 Ereignisse des aktuellen Prozesses.
 
