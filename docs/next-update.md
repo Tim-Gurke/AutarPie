@@ -1,5 +1,11 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 29.12.2026 · Offen in 3.7.1 · Letzte Sondernutzung beim Zusatzspeicher kenntlich machen
+
+Bei aktueller lokaler Standladung zeigt die Ansicht neben Livewerten weiterhin „Geladen · gemessene Abschnitte“ und „Wohnwagenanteil · geschätzt“ der letzten bekannten Roller-Sondernutzung. Beide Werte stammen aus der Sitzung und bleiben auch nach deren Ende ohne Datumsangabe sichtbar. Im JavaScript-Test mit beendeter Sitzung und wechselndem lokalem Ladestrom blieben beide Energiewerte unverändert. Kein Gerätetest.
+
+Beendete Vorgänge mit „Letzte Sondernutzung“ und Datum bzw. Zeitraum kennzeichnen. Die zugehörigen Messzeiten und Lücken eindeutig zuordnen. Den aktuellen Ladevorgang, die gemessene Energie am Roller und die geschätzte Entnahme aus dem Wohnwagen klar unterscheiden. Beim Test auch getrennte Zentrale, erneuten Abgleich, aktive Sondernutzung und fehlende Historie berücksichtigen.
+
 ## 29.12.2026 · Offen in 3.7.1 · Kurze Roller-Sondernutzung und Standladung abgleichen
 
 Praxisrückmeldung zum Ladejournal ergänzt. Am 22.12. erschien „Wohnwagen“ im Detail, am 28.12. trotz berichteter kurzer Sondernutzung nicht. Die Tageszeile allein erklärt den Unterschied nicht. Ob der passende Sondernutzungseintrag auf Zentrale und Anzeige vorlag, ist offen.
