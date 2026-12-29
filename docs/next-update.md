@@ -14,6 +14,12 @@ In einem JavaScript-Test mit zwei aufeinanderfolgenden Abschnitten (Schätzung u
 
 Für die Prüfung kurze manuelle und automatisch erkannte Ladevorgänge getrennt betrachten. Start und Ende im Rollerjournal der Zentrale mit dem Stand am Fahrhandy vor und nach erneutem Abgleich vergleichen. Messabschnitte und Funklücken einzeln prüfen, auch bei Teilüberschneidungen. Fehlende Zuordnung nachvollziehbar anzeigen und keine zusätzliche Energie buchen. Ursache im konkreten Fall noch ungeklärt.
 
+### Wochenvergleich für Auswärtsladung und Rückspeisung · 29.12.2026 · offen
+
+Im Roller-Ladejournal für die letzte abgeschlossene Kalenderwoche und die letzten sieben Tage getrennt ausweisen, wie viel unterwegs in den Roller geladen wurde und wie viel der zugeordnete 608PD im selben Zeitraum an den Wohnwagen geliefert hat. Datumsgrenzen anzeigen. Als „Auswärts“ markierte Messungen summieren, geschätzte Zuwächse und offene Quellen separat zeigen. Im Stand 3.7.1 umfasst „Auswärts gemessen“ nur die angezeigten Abschnitte ohne Wochenfilter. Das 608PD-Journal fasst auch andere externe Wohnwagenladungen zusammen.
+
+Den vorhandenen Prüffall über die Wochengrenze verwenden. Keine doppelte Buchung als externe Zufuhr und keine Zuordnung gemischter Akkuenergie zu einer bestimmten Quelle. Verbleibende Energie, Fahrverbrauch und Verluste können die beiden Mengen unterscheiden. Die Differenz ist kein Wirkungsgrad. Bei nachträglicher Kennzeichnung, Messlücken, Synchronisation und Abschnitten an der Wochengrenze die Summen prüfen.
+
 ### Gewünschte Dokumentation von Auswärtsladungen
 
 Eine zusammenhängende externe Ladung soll im Journal auch bei mehreren Messabschnitten und Funklücken eindeutig als „Auswärts“ dokumentierbar sein. In 3.7.1 beginnt jeder neue Abschnitt mit „Quelle offen“. Die am Fahrhandy gespeicherte Kennzeichnung gilt nur für den jeweiligen Abschnitt. Für das Sammelupdate eine gemeinsame Bestätigung pro Ladevorgang prüfen. Fehlender Kontakt zur Zentrale oder ein fehlender Sondernutzungseintrag allein belegen keine externe Quelle. Später eintreffende Zuordnungen berücksichtigen, Messung und Schätzung getrennt halten und die Wohnwagenbilanz auf Doppelzählung prüfen.
