@@ -57,6 +57,10 @@ Konzeptvorschlag zur Abstimmung: Auf dem Reisehandy je gewähltem Profil und Ver
 
 Prüfbeispiel ohne Zusatzreserve: Ein Gleiswechsel dauert vier Minuten. Bei zwölf Minuten zwischen Ankunft und Anschluss bleiben acht Minuten. Trifft der erste Zug sechs Minuten später ein und fährt der Anschluss unverändert, bleiben zwei Minuten. Die gelernte Wegezeit bleibt vier Minuten.
 
+**Ticket vorzeigen** In der laufenden Reise eine direkt erreichbare Schaltfläche für die Kontrolle vorsehen. Der Nutzer wählt dafür eine installierte Ticket-App wie TicketPlus+ oder Google Wallet. ReisePit öffnet die gewählte App, ohne das Ticket zu kopieren. Ein direkter Sprung zum konkreten Fahrschein ist nur bei belegter Unterstützung durch die Ziel-App vorgesehen. Andernfalls die App öffnen und die Auswahl des Tickets dort belassen.
+
+Bei Rückkehr die laufende Reise und die zuletzt geöffnete Ansicht wiederherstellen. Aktuelle Änderungen an Gleis, Abfahrtszeit und Anschluss weiter berücksichtigen. Prüfen mit App-Wechsel, erneuter Kontrolle, zwischenzeitlich beendetem ReisePit-Prozess und fehlender Ticket-App. Die Reise bleibt auch ohne hinterlegte Ticket-App nutzbar.
+
 **Bevorzugte Variante zur Prüfung · ReisePit AP** Als eigenständig nutzbaren Bereich innerhalb der AutarPie-Installation nach dem Vorbild des Fahr-Cockpits vorsehen. Direktstart über eine eigene Android-Startbildschirmverknüpfung sowie Einstieg aus AutarPie. Eigene Ansicht für Planung und laufende Reise, Profile, Erinnerungen und Lernwerte. Beim Direktstart keine Einrichtung der Wohnwagenanlage, keine Zentrale und keine Rollerkopplung voraussetzen. Bei aktiver Reise direkt zur Reisebegleitung zurückkehren. Lokale Rollerdaten des Fahrhandys nur bei Bedarf verwenden. Prüfen mit frischer Installation ohne Anlagenkonfiguration, manuell angegebenem Start und ohne BMS sowie beim Wiedereinstieg während einer Reise. Das ist zunächst ein Konzept innerhalb derselben APK. Fahrplandaten und Updateumfang sind noch offen.
 
 ## 29.12.2026 · Offen in 3.7.1 · Roller-BMS im Dashboard bedienen
