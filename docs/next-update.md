@@ -1,5 +1,15 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 29.12.2026 · Offen in 3.7.1 · Roller-BMS im Dashboard bedienen
+
+Gewünscht ist eine frei platzierbare Kachel „Roller-BMS“ mit zwei getrennten Bedienelementen für Laden und Entladen. Jeweils die vom BMS gemeldete Freigabe, Sperre oder einen unbekannten Zustand zeigen. Ladefreigabe und tatsächlichen Stromfluss unterscheiden. Bei Entladen die Wirkung auf den gesamten Roller einschließlich Fahrfreigabe deutlich machen. Eine Änderung darf die jeweils andere Freigabe nicht unbemerkt ändern.
+
+In 3.7.1 liest BmsMonitorService beide Zustände. Für die Entladefreigabe gibt es bereits das bestätigte Sperren und Freigeben im Stand. Diesen Weg mit Geräteberechtigung, Zuständigkeit, Stillstandsprüfung, Last- und Schutzprüfung wiederverwenden. Der vorhandene Ablauf hat Abhängigkeiten von der Ladefreigabe. Wechselwirkungen und die Rückkehr aus einer manuell gesetzten Sperre prüfen. Für die Ladefreigabe gibt es bisher keinen eigenen Schaltweg. Unabhängige Steuerbarkeit und Wirkung an der Ladebuchse am verwendeten Overkill/JBD-BMS verifizieren. Bis dahin den Status der Ladefreigabe nur anzeigen und eine fehlende Schaltmöglichkeit erklären.
+
+Absicht bestätigen lassen, laufenden Auftrag als ausstehend anzeigen und erst nach aktueller Rückmeldung beide Schaltzustände aktualisieren. Bei unklarem Zustand keine Schaltung, keine fremde oder schutzbedingte Sperre aufheben, keine nachträgliche Ausführung nach Funkabbruch. Ein BMS-Auftrag startet weder einen 608PD-Vorgang noch eine Fahrt. Die Freigabe allein belegt keinen Ladestopp. Vorhandene Sperren bei aktiver Rückladung und fehlendem Stillstand erhalten.
+
+Prüfen mit lokalem Fahrhandy und ohne Verbindung zur Zentrale, berechtigten Anzeigen im Verbund sowie Einzelbetrieb. Lokale Anzeige und zulässige Bedienung getrennt prüfen. Alle vier Kombinationen der beiden Freigaben, konkurrierende Aufträge, fehlende Berechtigung, veraltete Messung, Fahrt, Verbindungsabbruch und abweichende Rückmeldung berücksichtigen. Keine Hardwareprüfung oder Umsetzung erfolgt.
+
 ## 29.12.2026 · Offen in 3.7.1 · Drei unabhängige Energiezähler für den Roller
 
 Tim möchte vor allem die an fremden Steckdosen gesammelte Energie sehen. Beide Richtungen am Wohnwagen getrennt summieren. Die frühere Idee einer Nettobilanz hat für diese Ansicht keine Priorität. Eine vorhandene Bilanzkachel und eigene Layouts bleiben erhalten.
