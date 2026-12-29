@@ -1,6 +1,14 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 29.12.2026 · Konzept · Flexible Bahnreise und rechtzeitig zum Bahnhof
+## 29.12.2026 · Konzept · AutarPie, ScootPit und ReisePit
+
+**Namenswunsch** AutarPie bleibt der Name der Hauptanwendung. Für das integrierte Fahr-Cockpit den ursprünglichen Namen ScootPit aufgreifen, für die Reiseplanung ReisePit verwenden. Für die direkt startbaren Bereiche innerhalb der AutarPie-Installation sind „ScootPit AP“ und „ReisePit AP“ als sichtbare Namen vorgeschlagen. Der Zusatz AP kennzeichnet die integrierte Fassung. Bei der Umsetzung Menü und Startbildschirm aufeinander abstimmen. Vorhandene Verknüpfungen, Einstellungen und Fahrtenbuch erhalten. Keine Umbenennung der separat installierten ScootPit-App. Eine separate ReisePit-APK ist damit nicht beauftragt.
+
+**Verkehrsmittel** ReisePit soll auch das Auto und den Wohnwagen berücksichtigen. Als mögliche Profile Auto allein und Auto mit Wohnwagen vorsehen. Für kombinierte Reisen prüfen, wo Auto oder Gespann zurückbleiben und ab wo Bahn, Fußweg oder eigener Roller übernehmen. Anforderungen an eine Navigation für Gespanne und verfügbare Routendaten sind noch offen.
+
+**Praxisbeispiel für den Routenvergleich** Bei der beobachteten Fahrt ermöglichte ein früherer Umstieg in Groß-Rohrheim den direkten Wechsel aus einem sehr vollen Zug in eine bereits bereitstehende, leere S9. Dadurch entfiel das Warten in der Kälte in Mannheim. Als Vorschlag für die Planung vergleichbare Verbindungen mit früherem Umstieg auch dann zeigen, wenn die Ankunftszeit gleich bleibt. Wartezeit am Bahnsteig, Auslastung und mögliche frühere Einstiegsmöglichkeit nur bei passender Datengrundlage ausweisen. Die Einzelbeobachtung ist keine Zusage für künftige Fahrten.
+
+## 29.12.2026 · Konzept · ReisePit AP und rechtzeitig zum Bahnhof
 
 Für jede Reise Begleitung und Verkehrsmittel unabhängig auswählen. Allein oder mit Kind, mit oder ohne eigenen Roller, auch bei wechselnder Planung unterwegs. Ohne Roller keine Rollerstrecken, keine Abhängigkeit von BMS, Zentrale oder Akkustand. Bei Mitnahme unterscheiden, ob der Roller für eine Teilstrecke genutzt oder nur mitgeführt wird. Begleitung allein ändert weder Tempo noch Puffer. Beide Werte sind unabhängig einstellbar. Bei gleichem Tempo und Weg gilt die gleiche Aufbruchszeit. Rollerstrecken nur einplanen, wenn sie für alle Mitreisenden passen.
 
@@ -18,7 +26,7 @@ Konzeptvorschlag zur Abstimmung: Auf dem Reisehandy je gewähltem Profil und Ver
 
 Prüfbeispiel ohne Zusatzreserve: Ein Gleiswechsel dauert vier Minuten. Bei zwölf Minuten zwischen Ankunft und Anschluss bleiben acht Minuten. Trifft der erste Zug sechs Minuten später ein und fährt der Anschluss unverändert, bleiben zwei Minuten. Die gelernte Wegezeit bleibt vier Minuten.
 
-**Bevorzugte Variante zur Prüfung · Reise-Cockpit** Als eigenständig nutzbaren Bereich innerhalb der AutarPie-Installation nach dem Vorbild des Fahr-Cockpits vorsehen. Direktstart über eine eigene Android-Startbildschirmverknüpfung sowie Einstieg aus AutarPie. Eigene Ansicht für Planung und laufende Reise, Profile, Erinnerungen und Lernwerte. Beim Direktstart keine Einrichtung der Wohnwagenanlage, keine Zentrale und keine Rollerkopplung voraussetzen. Bei aktiver Reise direkt zur Reisebegleitung zurückkehren. Lokale Rollerdaten des Fahrhandys nur bei Bedarf verwenden. Prüfen mit frischer Installation ohne Anlagenkonfiguration, manuell angegebenem Start und ohne BMS sowie beim Wiedereinstieg während einer Reise. Das ist zunächst ein Konzept innerhalb derselben APK. Fahrplandaten und Updateumfang sind noch offen.
+**Bevorzugte Variante zur Prüfung · ReisePit AP** Als eigenständig nutzbaren Bereich innerhalb der AutarPie-Installation nach dem Vorbild des Fahr-Cockpits vorsehen. Direktstart über eine eigene Android-Startbildschirmverknüpfung sowie Einstieg aus AutarPie. Eigene Ansicht für Planung und laufende Reise, Profile, Erinnerungen und Lernwerte. Beim Direktstart keine Einrichtung der Wohnwagenanlage, keine Zentrale und keine Rollerkopplung voraussetzen. Bei aktiver Reise direkt zur Reisebegleitung zurückkehren. Lokale Rollerdaten des Fahrhandys nur bei Bedarf verwenden. Prüfen mit frischer Installation ohne Anlagenkonfiguration, manuell angegebenem Start und ohne BMS sowie beim Wiedereinstieg während einer Reise. Das ist zunächst ein Konzept innerhalb derselben APK. Fahrplandaten und Updateumfang sind noch offen.
 
 ## 29.12.2026 · Offen in 3.7.1 · Roller-BMS im Dashboard bedienen
 
