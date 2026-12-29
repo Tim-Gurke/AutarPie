@@ -1,5 +1,13 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 29.12.2026 · Offen in 3.7.1 · Kurze Roller-Sondernutzung und Standladung abgleichen
+
+Praxisrückmeldung zum Ladejournal ergänzt. Am 22.12. erschien „Wohnwagen“ im Detail, am 28.12. trotz berichteter kurzer Sondernutzung nicht. Die Tageszeile allein erklärt den Unterschied nicht. Ob der passende Sondernutzungseintrag auf Zentrale und Anzeige vorlag, ist offen.
+
+In einem JavaScript-Test mit zwei aufeinanderfolgenden Abschnitten (Schätzung und Messung) genügte eine Sekunde Überschneidung mit einem gespeicherten Vorgang für „Wohnwagen“ im betroffenen Abschnitt. Ohne Vorgang oder bei nur angrenzenden Zeiträumen blieb die Quelle offen. Beim manuellen Beenden prüft RollerStore keine Mindestdauer. Die separate Startautomatik benötigt passende BMS-Messungen und einen zugeordneten Ladeweg.
+
+Für die Prüfung kurze manuelle und automatisch erkannte Ladevorgänge getrennt betrachten. Start und Ende im Rollerjournal der Zentrale mit dem Stand am Fahrhandy vor und nach erneutem Abgleich vergleichen. Messabschnitte und Funklücken einzeln prüfen, auch bei Teilüberschneidungen. Fehlende Zuordnung nachvollziehbar anzeigen und keine zusätzliche Energie buchen. Ursache im konkreten Fall noch ungeklärt.
+
 ## 29.12.2026 · Offen in 3.7.1 · Ladequelle im Tagesüberblick des Roller-Ladejournals
 
 Die Tageszeile zeigt immer „auswärts“ mit einer Teilsumme oder einem Strich. Das wirkt wie eine Zuordnung der gesamten Ladung. In roller-ui.js zählt parkedJournal nur gemessene, ausdrücklich als auswärts markierte Abschnitte ohne Überschneidung mit einer Sondernutzung. Bei zeitlicher Überschneidung zeigt die Detailzeile automatisch „Wohnwagen“ und sperrt die Auswahl. Die manuelle Kennzeichnung ist eine Notiz ohne Auswirkung auf Akkustand und Wohnwagenbilanz.
