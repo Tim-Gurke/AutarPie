@@ -1,5 +1,15 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 29.12.2026 · Dringend offen · Fahr-Cockpit während der Rollerfahrt beendet
+
+Praxisbericht zur bestehenden App: Mitten in der Fahrt schloss sich das Fahr-Cockpit. Unmittelbar nach erneutem Öffnen fehlten die Werte. Anschließend begann eine neue Aufzeichnung, sichtbar waren nur die letzten rund 300 Meter. Geräteversion und Abbruchgrund sind noch zu prüfen. Ob der erste Teil separat im Fahrtenbuch oder nur als Rohdatei vorliegt, ist offen. Der frühere Speicherfehler der Solarplanung ist damit nicht erneut belegt.
+
+Befund am Quellstand 3.7.1: TripRecorder schreibt pro Standortpunkt CSV und GPX und leert beide Schreibpuffer. Die JSON-Zusammenfassung und der Export in den gewählten Ordner folgen beim Abschluss. TripJournal.list sucht nur JSON-Dateien. Fehlt bei einem abrupten Ende der Abschluss, kann eine lesbare Teilfahrt im lokalen Profilordner liegen, die das Fahrtenbuch nicht zeigt. Ein neuer Start hat eigene Dateinamen und setzt den laufenden Zähler zurück. Die Verbindungsdiagnose enthält höchstens 80 Ereignisse des aktuellen Prozesses.
+
+Fehlerursache und Datenrettung getrennt prüfen. Zuerst Fahrtenbuch und private lokale Dateien nach Startzeit abgleichen. Keine Rohdaten überschreiben. Android-Beendigungsgrund und Zeitpunkt mit Dienststart und Wiederverbindung abgleichen, soweit verfügbar. Beim Neustart unvollständige Fahrten erkennen, lesbare Abschnitte wiederherstellbar machen, Lücken kennzeichnen und Dubletten verhindern. Keine erfundene Überbrückung der Strecke oder Energie. Schutz vor stillen Schreibfehlern prüfen.
+
+Prüffälle: Nur Oberfläche neu erstellen, Bluetooth-Ausfall, geordnetes Dienstende, harter Prozessabbruch während der Aufzeichnung, fehlende oder beschädigte JSON-Datei, abgebrochene letzte CSV-Zeile und erneuter Start mit kurzer Reststrecke. Fahrtenbuch, Kilometerzähler, Verbrauchslernen und Gerätesynchronisation auf Doppelzählung prüfen. Bisher Quellprüfung, keine Reproduktion auf dem betroffenen Gerät.
+
 ## 29.12.2026 · Konzept · AutarPie, ScootPit und ReisePit
 
 **Namenswunsch** AutarPie bleibt der Name der Hauptanwendung. Für das integrierte Fahr-Cockpit den ursprünglichen Namen ScootPit aufgreifen, für die Reiseplanung ReisePit verwenden. Für die direkt startbaren Bereiche innerhalb der AutarPie-Installation sind „ScootPit AP“ und „ReisePit AP“ als sichtbare Namen vorgeschlagen. Der Zusatz AP kennzeichnet die integrierte Fassung. Bei der Umsetzung Menü und Startbildschirm aufeinander abstimmen. Vorhandene Verknüpfungen, Einstellungen und Fahrtenbuch erhalten. Keine Umbenennung der separat installierten ScootPit-App. Eine separate ReisePit-APK ist damit nicht beauftragt.
