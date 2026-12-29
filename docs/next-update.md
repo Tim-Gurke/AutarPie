@@ -8,6 +8,10 @@ In einem JavaScript-Test mit zwei aufeinanderfolgenden Abschnitten (Schätzung u
 
 Für die Prüfung kurze manuelle und automatisch erkannte Ladevorgänge getrennt betrachten. Start und Ende im Rollerjournal der Zentrale mit dem Stand am Fahrhandy vor und nach erneutem Abgleich vergleichen. Messabschnitte und Funklücken einzeln prüfen, auch bei Teilüberschneidungen. Fehlende Zuordnung nachvollziehbar anzeigen und keine zusätzliche Energie buchen. Ursache im konkreten Fall noch ungeklärt.
 
+### Gewünschte Dokumentation von Auswärtsladungen
+
+Eine zusammenhängende externe Ladung soll im Journal auch bei mehreren Messabschnitten und Funklücken eindeutig als „Auswärts“ dokumentierbar sein. In 3.7.1 beginnt jeder neue Abschnitt mit „Quelle offen“. Die am Fahrhandy gespeicherte Kennzeichnung gilt nur für den jeweiligen Abschnitt. Für das Sammelupdate eine gemeinsame Bestätigung pro Ladevorgang prüfen. Fehlender Kontakt zur Zentrale oder ein fehlender Sondernutzungseintrag allein belegen keine externe Quelle. Später eintreffende Zuordnungen berücksichtigen, Messung und Schätzung getrennt halten und die Wohnwagenbilanz auf Doppelzählung prüfen.
+
 ## 29.12.2026 · Offen in 3.7.1 · Ladequelle im Tagesüberblick des Roller-Ladejournals
 
 Die Tageszeile zeigt immer „auswärts“ mit einer Teilsumme oder einem Strich. Das wirkt wie eine Zuordnung der gesamten Ladung. In roller-ui.js zählt parkedJournal nur gemessene, ausdrücklich als auswärts markierte Abschnitte ohne Überschneidung mit einer Sondernutzung. Bei zeitlicher Überschneidung zeigt die Detailzeile automatisch „Wohnwagen“ und sperrt die Auswahl. Die manuelle Kennzeichnung ist eine Notiz ohne Auswirkung auf Akkustand und Wohnwagenbilanz.
