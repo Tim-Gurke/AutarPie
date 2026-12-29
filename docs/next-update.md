@@ -48,6 +48,14 @@ Im JavaScript-Test mit sechs synthetischen Fällen erschien „auswärts —“ 
 
 ## 29.12.2026 · Offen in 3.7.1 · Lokale Rollerwerte bei getrennter Zentrale
 
+### Ergänzung am 29.12.2026 · Laufende Ladung unterwegs im Dashboard
+
+Auch ohne Verbindung zum G5 die auf dem Fahrhandy verfügbaren Werte sofort auf dem aktiven Dashboard anzeigen. Praxisfall ist die Zugfahrt mit einem im Stand ladenden Roller. Die App muss dafür keine Rollerfahrt aufzeichnen. Die Aktualität je Messwert anhand der benötigten Quellen prüfen. Bei frischem lokalem BMS Akkustand, Spannung, Strom und Leistung farbig anzeigen. Schätzwerte wie Restladezeit und Reichweite nur mit ausreichender Grundlage aktualisieren. Die Meldung zur unerreichbaren Zentrale eindeutig auf die Zentrale beziehen.
+
+Für den laufenden Ladevorgang die seit Ladebeginn am Roller gemessenen Wh fortlaufend anzeigen, auch vor der Zuordnung. Bei „Quelle offen“ als solche kennzeichnen und die Quelle direkt am Fahrhandy für den Vorgang bestätigbar machen. Nach Zuordnung zu „Auswärts“ bereits erfasste und neu eintreffende Messabschnitte in den passenden Zählerkacheln berücksichtigen. Keine automatische Zuordnung aufgrund der Trennung vom G5. Geschätzte Lücken separat halten. Fehlende Wohnwagenmessungen und unvollständige Archivstände mit ihrem tatsächlichen Datenstand kennzeichnen.
+
+Prüfen mit mehreren Zeiträumen desselben Zählers, Funklücke, Ladepause, Handy-Neustart, nachträglich eingehender Sondernutzung und wiederholtem Abgleich. Keine doppelte Zählung oder Verwechslung mit der letzten Wohnwagenladung. Der erneute JavaScript-Test in 3.7.1 bestätigt die falsche Grau-Markierung bei Reichweite und Restladezeit. Er belegt keine vollständige Ausgrauung aller Kacheln am Gerät.
+
 Bei aktuellen BMS-Daten aus dem lokalen Fahr-Cockpit erscheinen Restladezeit und Restreichweite grau mit „Letzter Stand“, sobald die Anzeige keine Verbindung zur Zentrale hat. Die direkten Messwerte bleiben farbig. Im JavaScript-Test mit identischen Eingaben und wechselndem Verbindungsstatus blieben beide Rechenergebnisse gleich. Nur ihre Aktualitätsanzeige wechselte. Kein Gerätetest.
 
 In dashboard-core.js prüft dataStatus die BMS-Aktualität auch für berechnete Rollerwerte, nimmt bei getrennter Zentrale aber nur direkte Rollerwerte von der Offline-Markierung aus. Für Restladezeit und Reichweite die tatsächlich benötigten lokalen Daten berücksichtigen. „Geschätzt“ beibehalten. Bei veralteten Messungen, fehlender Ladeleistung oder unbekanntem Ziel keine aktuelle Ladezeit vortäuschen. Zentralenabhängige Werte weiter getrennt behandeln.
