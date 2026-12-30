@@ -1,6 +1,10 @@
 # Nächstes gemeinsames AutarPie-Update
 
-## 30.12.2026 · Umfang des nächsten Sammelupdates
+## 30.12.2026 · Spätere Entscheidung · Gemeinsames Update zurückgestellt
+
+Tim möchte vorerst auch auf das separate Bestandsupdate für AutarPie und ScootPit AP verzichten. Die vorhandene Version 3.7.1 bleibt im Einsatz. Alle gesammelten Fehlerberichte und Wünsche einschließlich des vollständigen ReisePit-AP-Konzepts bleiben erhalten. Zu einem späteren Zeitpunkt das gemeinsame Update einschließlich ReisePit AP erneut vorbereiten und den dann offenen Umfang abstimmen. Bis dahin keine Umsetzung, kein APK-Bau und keine Veröffentlichung beauftragt. Die nachfolgende frühere Abgrenzung ist damit historisch; die fachlichen Anforderungen bleiben bestehen.
+
+## 30.12.2026 · Frühere Umfangsauswahl (überholt durch spätere Entscheidung)
 
 Tim möchte zunächst das Bestandsupdate für AutarPie einschließlich des integrierten ScootPit AP durchführen. ReisePit AP bleibt als eigener späterer Entwicklungsschritt vorgemerkt. Die Reiseplanung, Auslastungsbewertung, Bahnhofszubringer und Reise-Lernfunktion gehören ausdrücklich nicht zum nächsten Update. Die vorhandenen ReisePit-Konzeptabschnitte bleiben vollständig erhalten. Die Benennung des integrierten Fahr-Cockpits kann unabhängig davon erfolgen.
 
