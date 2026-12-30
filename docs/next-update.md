@@ -111,6 +111,16 @@ Im Stand 3.7.1 veröffentlicht der BmsMonitorService Messungen über LocalBms. D
 
 **Bevorzugte Variante zur Prüfung · ReisePit AP** Als eigenständig nutzbaren Bereich innerhalb der AutarPie-Installation nach dem Vorbild des Fahr-Cockpits vorsehen. Direktstart über eine eigene Android-Startbildschirmverknüpfung sowie Einstieg aus AutarPie. Eigene Ansicht für Planung und laufende Reise, Profile, Erinnerungen und Lernwerte. Beim Direktstart keine Einrichtung der Wohnwagenanlage, keine Zentrale und keine Rollerkopplung voraussetzen. Bei aktiver Reise direkt zur Reisebegleitung zurückkehren. Lokale Rollerdaten des Fahrhandys nur bei Bedarf verwenden. Prüfen mit frischer Installation ohne Anlagenkonfiguration, manuell angegebenem Start und ohne BMS sowie beim Wiedereinstieg während einer Reise. Das ist zunächst ein Konzept innerhalb derselben APK. Fahrplandaten und Updateumfang sind noch offen.
 
+## 30.12.2026 · Wunsch · BMS-Entsperrung in ScootPit AP vorbereiten
+
+Tim möchte schon vor dem Gang zum Roller, beispielsweise im Laden, die Entladefreigabe bewusst anfordern. Bei anschließender direkter BMS-Verbindung soll der bestätigte Auftrag selbstständig ausgeführt werden, auch mit gesperrtem Display und ohne erreichbares G5.
+
+In 3.7.1 unterstützt PendingDischarge einen bestätigten, ans ausgewählte BMS gebundenen Schaltwunsch während der Verbindungsübernahme. Er verfällt nach 20 Sekunden. RideActivity zeigt einen abbrechbaren Warte-Dialog. Für die gewünschte vorbereitete Freigabe einen eigenen einmaligen, befristeten Auftrag vorsehen. Vorschlag: einstellbare Gültigkeitsdauer mit 5 Minuten als Startwert. Restzeit, Zielroller, Warten auf Verbindung, Abbruch, Ablauf und zurückgelesenen Hardwarezustand deutlich anzeigen. Bei ausgeschaltetem Display warten dürfen; Bedienbarkeit des übrigen Cockpits erhalten. Keine automatische Entsperrung bei jeder Annäherung. Keine erneute Bestätigung am Roller nötig, sofern der bewusst bestätigte Auftrag noch gültig ist und die Prüfungen erfüllt sind.
+
+Bei Verbindung zuerst Gerätezuordnung, aktuelle Freigaben, Zuständigkeit und zulässigen Zustand prüfen; vorhandene Schutzprüfungen erhalten und die Ladefreigabe unverändert lassen. Ist die Entladefreigabe schon aktiv, den Auftrag ohne erneutes Schalten als erfüllt abschließen. Auftrag durch Abbruch, Ablauf, erneute Sperre, Profilwechsel, beendete Bereitschaft oder Prozess-/Geräteneustart verwerfen. Nach unklarer BMS-Antwort den tatsächlichen Zustand prüfen; kein blindes Nachsenden. Die bestehende kurze Frist für unmittelbare Schaltaufträge getrennt erhalten.
+
+Prüffälle: bestätigten Auftrag ohne Reichweite anlegen, später mit ausgeschaltetem Display verbinden, anderer Roller in Reichweite, Ablauf vor Verbindung, Abbruch, Sperre, ausgeschaltetes G5, bereits freigegebenes BMS, unbekannter Schutzstatus, Neustart sowie bestätigte und unbestätigte Hardwareantwort. Noch nicht umgesetzt.
+
 ## 29.12.2026 · Offen in 3.7.1 · Roller-BMS im Dashboard bedienen
 
 Gewünscht ist eine frei platzierbare Kachel „Roller-BMS“ mit zwei getrennten Bedienelementen für Laden und Entladen. Jeweils die vom BMS gemeldete Freigabe, Sperre oder einen unbekannten Zustand zeigen. Ladefreigabe und tatsächlichen Stromfluss unterscheiden. Bei Entladen die Wirkung auf den gesamten Roller einschließlich Fahrfreigabe deutlich machen. Eine Änderung darf die jeweils andere Freigabe nicht unbemerkt ändern.
@@ -174,6 +184,12 @@ Im Tagesüberblick die erkannten Quellen verständlich benennen. Die gemessene A
 Im JavaScript-Test mit sechs synthetischen Fällen erschien „auswärts —“ auch bei erkannter Sondernutzung, manueller Wohnwagenzuordnung, offener Quelle und reiner Schätzung. Nur die gemessene Auswärtsladung ohne Überschneidung lieferte eine Summe. Diese Fälle sowie gemischte Tage nach der Korrektur prüfen. Die Zuordnung im konkreten Gerätearchiv ist anhand der Tageszeile allein nicht prüfbar.
 
 ## 29.12.2026 · Offen in 3.7.1 · Letzten Rollerstand nach Rückkehr in den Anlagenverbund abgleichen
+
+### 30.12.2026 · Ergänzung · Lokales Fahrtenbuch unmittelbar im Roller-Dashboard
+
+Erneute Praxisrückmeldung: Zwei heutige Fahrten fehlen im E-Scooter-Dashboard des S20. Auf dem Fahrhandy stehen lokale Fahrtdaten unabhängig vom Zentralenabgleich zur Verfügung. In 3.7.1 bezieht rollerSnapshot im Viewerbetrieb den Rollerblock von LanSync; RideExchange.annotate ergänzt Ladungen und Abstellstand, lässt rideSummary jedoch unverändert. RideExchange.completed speichert regulär abgeschlossene Fahrten auch lokal. Diese Daten sowie geeignete lokal wiederhergestellte oder importierte Fahrten für das eigene Dashboard nutzen. Keine Voraussetzung, dass der Upload ans G5 bereits abgeschlossen ist. Die konkrete Ursache des fehlenden Abgleichs bleibt separat zu untersuchen.
+
+Lokale und zentral empfangene Zusammenfassungen desselben Rollerprofils anhand stabiler Fahrtidentität zusammenführen und nach Ende sortieren. Den sichtbaren Status „lokal gespeichert · Abgleich ausstehend“ bis zur bestätigten Übernahme kennzeichnen. Abgleichstatus und gespeicherte Messdaten trennen. Lokale Historie auch bei unerreichbarer Zentrale und leerem Zentralencache anzeigen können. Nach der Rückkehr zur Zentrale denselben Eintrag ohne zusätzliche Zählung weiterführen. Den Import und die Wiederherstellung aus dem vorherigen Fahrabbruch berücksichtigen. Keine fehlenden Messwerte erfinden. Prüfen mit zwei neuen regulären lokalen Fahrten, älterer Liste vom G5, ausgeblendetem Netz, Neustart der Anzeige und anschließendem Abgleich. Noch nicht umgesetzt.
 
 Nach etwa einer Stunde im gemeinsamen Hotspot zeigt die zweite Anzeige noch den morgendlichen Ladestand der Zentrale. Das Fahrhandy kennt bereits einen neueren Stand vom Abend. Beide Messungen sind als alt markiert. Die letzte Fahrt bestätigt den neueren Prozentwert. Der Live-Status der Wohnwagenmessung belegt keinen erfolgreichen Abgleich der Rollerwerte.
 
