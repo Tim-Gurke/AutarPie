@@ -1,5 +1,11 @@
 # Nächstes gemeinsames AutarPie-Update
 
+## 30.12.2026 · Umfang des nächsten Sammelupdates
+
+Tim möchte zunächst das Bestandsupdate für AutarPie einschließlich des integrierten ScootPit AP durchführen. ReisePit AP bleibt als eigener späterer Entwicklungsschritt vorgemerkt. Die Reiseplanung, Auslastungsbewertung, Bahnhofszubringer und Reise-Lernfunktion gehören ausdrücklich nicht zum nächsten Update. Die vorhandenen ReisePit-Konzeptabschnitte bleiben vollständig erhalten. Die Benennung des integrierten Fahr-Cockpits kann unabhängig davon erfolgen.
+
+Schwerpunkte sind Aufzeichnungssicherheit, Wiederherstellung und Diagnose bei Fahrtabbrüchen, unmittelbare lokale Fahrten- und BMS-Anzeige, zuverlässiger Abgleich zwischen Fahrhandy, Zentrale und weiteren Anzeigen, die drei frei konfigurierbaren Energierichtungszähler, Ladejournal und Sondernutzung, vorbereitete Entsperrung und getrennte lokale BMS-Freigaben sowie Anwesenheitsrückschau. Die übrigen offenen Bestandspunkte zu Ladegrenzen, 608PD, Zentralenneustart und Solardatenqualität vor Umsetzung mit späteren Abschlüssen abgleichen. Reine Praxisprüfungen gesondert halten; Wirkungsgrad und Prognosegewichtung benötigen geeignete Vergleichsdaten. Konkrete Versionsnummer und abschließender Umfang bleiben bis zur Vorbereitung offen. Keine APK-Bau- oder Veröffentlichungsfreigabe aus dieser Eingrenzung ableiten.
+
 ## 29.12.2026 · Dringend offen · Fahr-Cockpit während der Rollerfahrt beendet
 
 Praxisbericht zu AutarPie 3.7.1 unter Android 13. Das BMS war bereits vor Fahrtantritt entsperrt. Während der Fahrt schloss sich das Fahr-Cockpit. Unmittelbar nach erneutem Öffnen fehlten die Werte. Im Fahrtenbuch desselben Profils ist nur die kurze Reststrecke eingetragen. Die Auswertung der privaten Rohdateien bestätigt, dass die Aufzeichnung des ersten Abschnitts lief. CSV und GPX enthalten dieselben vollständigen Streckenpunkte bis zum Abbruch in Bewegung. Der GPX-Abschluss fehlt, eine zugehörige JSON-Zusammenfassung lag nicht vor. Die Folgefahrt hat einen eigenen vollständigen Dateisatz. Die Ursache des Abbruchs ist noch offen.
