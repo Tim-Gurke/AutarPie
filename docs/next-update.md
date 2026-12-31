@@ -2752,3 +2752,8 @@ Tim entscheidet für das Gestaltungskonzept: AutarPie „Autark leben“, ScootP
 ### Ergänzung 31.12.2026 · Einheitliche Ausrichtung der vier Markenfelder
 
 Tim wünscht für den abschließenden Viererblock einheitliche Symbolhöhe und optische Icon-Größe, gemeinsame horizontale Grundlinien für alle App-Namen und Unterzeilen sowie gleich große Karten mit identischen Abständen. Kurze bestätigte Unterzeilen und Farbzuordnung unverändert bewahren. Erst einmal wirken lassen; keine weitere Gestaltungs-/Umsetzungsentscheidung oder Veröffentlichung beauftragt.
+
+
+### Ergänzung 31.12.2026 · Letzte Anpassung der Kurzbezeichnungen und Scooter-Grafik
+
+Tim entscheidet für FahrPit die schlichte funktionale Unterzeile „Fahrtenbuch“ statt „Auto & Gespann“. Das Autosymbol bleibt; Auto-/Gespannprofile gehören weiterhin zum möglichen Funktionsumfang. ScootPit-Symbol soll ein optisch ansprechender, eindeutig erkennbarer E-Tretroller sein (ausgewogene Proportionen, klarer Lenker, Trittbrett und zwei Räder), in gleicher optischer Größe und Strichstärke wie die anderen drei Symbole. Die übrigen Unterzeilen, Farben und gleichen Textgrundlinien unverändert lassen. Gestaltungskonzept, keine bestehenden App-Icons geändert, keine Umsetzung oder Veröffentlichung.
