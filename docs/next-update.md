@@ -2742,3 +2742,8 @@ Tim bevorzugt ReisePit ausdrücklich gegenüber BahnPit, da der weitere Name unt
 ### Ergänzung 31.12.2026 · Gestaltung des Viererblocks der Mobilitäts-/Autarkie-Apps
 
 Tim gefällt der gemeinsame Viererblock unter „Pit-Apps“ mit vier individuell erkennbaren Produktnamen, unterscheidbaren Farben und kurzen Funktionsbezeichnungen. AutarPie: „Energie & Wohnen“; ScootPit: „E-Scooter“, ausdrücklich ein stilisiertes E-Tretroller-Symbol statt Fahrrad; FahrPit: „Auto & Gespann“ mit Autosymbol; ReisePit: bevorzugt „Reiseplanung & Community“ statt „Navigation“, da Letzteres zu stark mit Autonavigation assoziiert wird. Die gemeinsame Optik soll die vier Fach-Apps als Familie erkennbar machen, ohne Einzelfunktionen oder eigenständige Nutzung einzuschränken. Der Viererblock ist ein akzeptierter Gestaltungsvorschlag, keine neue/ersetzte App-Icon-Datei, kein Website- oder App-Umbau beauftragt. Namen zusätzlicher noch nicht veröffentlichter Apps bleiben vorbehaltlich der vereinbarten Namensprüfung.
+
+
+### Ergänzung 31.12.2026 · Kurze Produktunterzeilen im Viererblock
+
+Tim entscheidet für das Gestaltungskonzept: AutarPie „Autark leben“, ScootPit „E-Scooter“, FahrPit „Auto & Gespann“, ReisePit „Reiseplanung“. Diese kurzen Unterzeilen ersetzen die früheren Texte des Viererblocks. ReisePit-Community bleibt funktional ein wesentlicher Baustein für genauere und dynamische Reiseplanung, nicht primärer Zweck oder notwendiger Teil der sichtbaren Kurzbezeichnung. Zug-Symbol verdeutlicht den Bahn-Schwerpunkt, ohne andere Verkehrsmittel auszuschließen. Kein Wegfall der geplanten Community-Funktionen; keine Implementierung, keine Änderung bestehender App-Namen oder Icons, keine Veröffentlichung.
