@@ -2629,3 +2629,12 @@ vorhandene Implementierung und noch fehlende Geräteprüfung bleiben unterscheid
 3. Gewählten Umfang zusammen umsetzen, passende Prüfungen ausführen und Zwischenstände sichern.
 4. Konkreten fertigen Umfang bauen/veröffentlichen, nachdem die dafür nötige Freigabe vorliegt.
 5. Jeden erledigten Punkt mit Version und Nachweis abhaken; Verschobenes sichtbar erhalten.
+
+
+## 31.12.2026 · ReisePit AP · Interaktives Liniennetz und vorausschauende Umstiegsalternativen
+
+Tim wünscht eine schematische Liniennetzansicht nach dem Prinzip der Netzpläne im Zug. Parallel auf einem Streckenabschnitt verkehrende Linien, Abzweigungen, gemeinsam bediente Halte und mögliche Umsteigeknoten sollen direkt erkennbar sein. Nicht nur die bereits ausgewählte Verbindung, sondern auch das relevante Netz um die Reise zeigen. Eine eigene, übersichtliche Darstellung mit Liniennummern, Textkennzeichnung zusätzlich zur Farbe, verschiebbarem/zoombarem Ausschnitt und antippbaren Stationen vorsehen. Zwischenhalt oder alternativen Umstiegsort dort direkt auswählen; allgemeine Fahr-/Ticketfilter erhalten. Optional zwischen Gesamtübersicht und auf die aktuelle Route/deren Korridor begrenzter Ansicht wechseln.
+
+Netzverlauf, tatsächliche Halte eines konkreten Zuges, Fahrtrichtung und verfügbare Abfahrten unterscheiden. Aus Sicht der laufenden Reise bereits vor einem möglichen Anschlussverlust alternative erreichbare Umsteigepunkte (auch vor oder hinter dem ursprünglich geplanten Knoten) ermitteln, vorhandene Fahrtabschnitte und Ziel/Anschluss soweit möglich erhalten. Live-Zeiten, persönliche Umstiegszeit, Gleis-/Wegeinformationen, verfügbare Verkehrsmittel und Ticketgültigkeit berücksichtigen. Keine Empfehlung zum riskanten Ausstieg allein aufgrund einer parallelen Linie; unbekannte Echtzeitdaten kennzeichnen und Wechsel nur bei nachvollziehbar geeigneter Alternative zur Auswahl anbieten. Offlinedarstellung aus zuletzt verfügbarer Netzgrundlage mit Datenstand, nicht als Live-Aussage. Datenquellen vor Umsetzung wie oben vereinbart prüfen.
+
+Beispiel für einen neutralen Prüffall: Marburg/Cölbe, Verzweigung RB94/RB97 und Main-Weser-Bahn; Linienverlauf allein beweist weder Halt noch verfügbaren Anschluss. Zweiter Prüffall: RE70 und S7/S8/S9 im Raum Frankfurt; frühere Ausstiegsmöglichkeit nur bei zeitlich tatsächlich erreichbarem Anschluss bewerten. Status: Konzept vorgemerkt, keine Implementierung, kein APK-Bau, keine Veröffentlichung.
